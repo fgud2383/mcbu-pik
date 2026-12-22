@@ -78,6 +78,87 @@
     return !!(r && Array.isArray(r.permissions) && r.permissions.includes(permId));
   }
 
+  function isSiteAdmin() {
+    return hasPerm('manage_roles') || hasPerm('manage_members');
+  }
+
+  function getSettings() {
+    state.settings = Object.assign(
+      {
+        clubName: 'MCBÜ PİK',
+        clubSubtitle: 'Manisa Celal Bayar Üniversitesi • Yönetim Portalı',
+        allowRegistration: true,
+        requireApproval: false,
+        maintenanceBanner: ''
+      },
+      state.settings || {}
+    );
+    return state.settings;
+  }
+
+  function logAudit(action, detail) {
+    const u = currentUser();
+    state.auditLogs = state.auditLogs || [];
+    state.auditLogs.unshift({
+      id: 'log-' + Date.now(),
+      action,
+      detail,
+      actor: u ? u.name : 'Sistem',
+      time: new Date().toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+    });
+    if (state.auditLogs.length > 40) state.auditLogs.pop();
+  }
+
+  function getNavItems() {
+    const items = NAV_ITEMS.slice();
+    if (isSiteAdmin()) {
+      items.splice(1, 0, { id: 'admin', label: 'Admin', icon: ICONS.shield });
+    }
+    return items;
+  }
+
+  function downloadFile(filename, content, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportMembersCsv() {
+    const headers = ['Ogrenci No', 'Ad Soyad', 'Bolum', 'Birim', 'E-posta', 'Rol', 'Durum', 'E-posta Dogrulandi', 'Kayit Tarihi'];
+    const rows = state.users.map((u) => [
+      u.studentNo,
+      u.name,
+      u.department,
+      u.team || '-',
+      u.email,
+      getUserRole(u).name,
+      u.status === 'active' ? 'Aktif' : 'Onay Bekliyor',
+      u.emailVerified ? 'Evet' : 'Hayir',
+      u.joinedAt || ''
+    ]);
+    const csv = '\uFEFF' + [headers, ...rows].map((r) => r.map((v) => `"${String(v || '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
+    downloadFile('mcbu-pik-uyeler.csv', csv, 'text/csv;charset=utf-8;');
+    logAudit('Dışa Aktarım', `${state.users.length} üye CSV olarak indirildi.`);
+    persist();
+    if (ui.activeTab === 'admin') renderCurrentView();
+    showToast('Üye listesi Excel (CSV) olarak indirildi.');
+  }
+
+  function exportBackupJson() {
+    const backup = JSON.stringify(state, null, 2);
+    downloadFile(`mcbu-pik-yedek-${new Date().toISOString().slice(0, 10)}.json`, backup, 'application/json');
+    logAudit('Sistem Yedeği', 'Tam portal yedeği (JSON) indirildi.');
+    persist();
+    if (ui.activeTab === 'admin') renderCurrentView();
+    showToast('Sistem yedeği (JSON) indirildi.');
+  }
+
   function roleBadgeClass(color) {
     const valid = ['blue', 'purple', 'green', 'amber', 'red', 'gray'];
     return 'badge-' + (valid.includes(color) ? color : 'blue');
@@ -395,6 +476,11 @@
     // Kayıt Formu
     document.getElementById('register-form').addEventListener('submit', (e) => {
       e.preventDefault();
+      const settings = getSettings();
+      if (state.users.length > 0 && !settings.allowRegistration) {
+        setAuthAlert('Yeni üye kayıtları şu anda site yönetimi tarafından geçici olarak kapatılmıştır.');
+        return;
+      }
       const studentNo = document.getElementById('reg-student-no').value.trim();
       const team = document.getElementById('reg-team').value;
       const name = document.getElementById('reg-name').value.trim();
@@ -442,7 +528,7 @@
         department,
         team,
         roleId: isFirstUser ? 'role-admin' : 'role-member',
-        status: 'active',
+        status: isFirstUser ? 'active' : getSettings().requireApproval ? 'pending' : 'active',
         emailVerified: false,
         phone: '',
         bio: 'MCBÜ PİK üyesi.',
@@ -450,6 +536,7 @@
       };
 
       state.users.unshift(newUser);
+      logAudit('Yeni Kayıt', `${name} (${studentNo}) hesap oluşturdu.`);
       state.notifications.unshift({
         id: 'n-' + Date.now(),
         text: `${name} (${studentNo}) MCBÜ PİK portalına kayıt oldu!`,
@@ -594,13 +681,14 @@
 
     const openTasksCount = state.tasks.filter((t) => t.status !== 'done').length;
     const pendingMembersCount = state.users.filter((u) => u.status === 'pending').length;
+    const navItems = getNavItems();
 
     const sidebarNav = document.getElementById('sidebar-nav');
-    sidebarNav.innerHTML = NAV_ITEMS.map((item) => {
+    sidebarNav.innerHTML = navItems.map((item) => {
       let badge = '';
       if (item.id === 'tasks' && openTasksCount > 0) {
         badge = `<span class="nav-badge">${openTasksCount}</span>`;
-      } else if (item.id === 'members' && hasPerm('manage_members') && pendingMembersCount > 0) {
+      } else if ((item.id === 'members' || item.id === 'admin') && hasPerm('manage_members') && pendingMembersCount > 0) {
         badge = `<span class="nav-badge" style="background:var(--warning)">${pendingMembersCount}</span>`;
       }
       return `
@@ -625,7 +713,8 @@
     document.getElementById('sidebar-logout').addEventListener('click', logout);
 
     const bottomNav = document.getElementById('bottom-nav');
-    bottomNav.innerHTML = NAV_ITEMS.map(
+    bottomNav.classList.toggle('cols-6', navItems.length === 6);
+    bottomNav.innerHTML = navItems.map(
       (item) => `
       <button type="button" class="bottom-nav-btn ${ui.activeTab === item.id ? 'active' : ''}" data-nav="${item.id}">
         ${item.icon}
@@ -643,8 +732,8 @@
       });
     });
 
-    const activeItem = NAV_ITEMS.find((n) => n.id === ui.activeTab) || NAV_ITEMS[0];
-    document.getElementById('topbar-title').textContent = activeItem.label;
+    const activeItem = navItems.find((n) => n.id === ui.activeTab) || navItems[0];
+    document.getElementById('topbar-title').textContent = activeItem.id === 'admin' ? 'Admin Kontrol Merkezi' : activeItem.label;
     document.getElementById('topbar-subtitle').textContent = `MCBÜ PİK • ${role.name}`;
 
     const unreadCount = state.notifications.filter((n) => !n.read).length;
@@ -654,6 +743,233 @@
     document.getElementById('btn-profile-shortcut').textContent = getInitials(user.name);
     updateMailboxButtons();
     applyTheme();
+  }
+
+  // ========================================================================
+  // SAYFA 0: SİTE ADMİNİ ÖZEL DASHBOARD (YÖNETİM MERKEZİ)
+  // ========================================================================
+  function renderAdminDashboard() {
+    if (!isSiteAdmin()) {
+      return `<div class="empty-state">Bu alana erişim için site yöneticisi yetkisi gereklidir.</div>`;
+    }
+
+    const settings = getSettings();
+    const totalUsers = state.users.length;
+    const verifiedUsers = state.users.filter((u) => u.emailVerified).length;
+    const verifiedPct = totalUsers ? Math.round((verifiedUsers / totalUsers) * 100) : 0;
+    const pendingUsers = state.users.filter((u) => u.status === 'pending');
+
+    const totalRsvps = state.events.reduce((acc, ev) => acc + (ev.attendees ? ev.attendees.length : 0), 0);
+    const todoTasks = state.tasks.filter((t) => t.status === 'todo').length;
+    const inProgTasks = state.tasks.filter((t) => t.status === 'in_progress').length;
+    const doneTasks = state.tasks.filter((t) => t.status === 'done').length;
+    const totalTasks = state.tasks.length;
+    const donePct = totalTasks ? Math.round((doneTasks / totalTasks) * 100) : 0;
+    const inProgPct = totalTasks ? Math.round((inProgTasks / totalTasks) * 100) : 0;
+    const todoPct = totalTasks ? Math.max(0, 100 - donePct - inProgPct) : 0;
+
+    const colorVarMap = {
+      purple: '#a78bfa',
+      blue: '#3b82f6',
+      green: '#10b981',
+      amber: '#f59e0b',
+      red: '#ef4444',
+      gray: '#64748b'
+    };
+
+    const roleChartHtml = state.roles
+      .map((r) => {
+        const count = state.users.filter((u) => u.roleId === r.id).length;
+        const pct = totalUsers ? Math.round((count / totalUsers) * 100) : 0;
+        return `
+          <div class="chart-row">
+            <div class="chart-label">
+              <span>${escapeHtml(r.name)}</span>
+              <span style="color:var(--text-muted)">${count} üye (%${pct})</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width:${pct}%;background:${colorVarMap[r.color] || '#3b82f6'}"></div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    const logs = state.auditLogs || [];
+
+    return `
+      <section class="admin-hero">
+        <div class="hero-top">
+          <div>
+            <div style="font-size:0.74rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#fde047;margin-bottom:4px">★ SİTE YÖNETİCİSİ ÖZEL PANELİ</div>
+            <div class="hero-greeting">MCBÜ PİK Kontrol Merkezi</div>
+            <div class="hero-sub">Tüm üyeler, özel roller, site güvenlik ayarları ve canlı sistem istatistikleri</div>
+          </div>
+          <span class="hero-pill" style="background:rgba(16,185,129,0.22);color:#6ee7b7">● Sistem Aktif</span>
+        </div>
+
+        <div class="admin-actions-row">
+          ${hasPerm('manage_roles') ? `<button type="button" class="admin-chip-btn" id="adm-new-role">+ Yeni Rol</button>` : ''}
+          ${hasPerm('manage_announcements') ? `<button type="button" class="admin-chip-btn" id="adm-new-ann">+ Duyuru</button>` : ''}
+          ${hasPerm('manage_events') ? `<button type="button" class="admin-chip-btn" id="adm-new-event">+ Etkinlik</button>` : ''}
+          <button type="button" class="admin-chip-btn" id="adm-export-csv">📊 Üyeleri Excel (CSV) İndir</button>
+          <button type="button" class="admin-chip-btn" id="adm-export-json">💾 Yedek Al (JSON)</button>
+        </div>
+      </section>
+
+      <section class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-header">
+            <span class="stat-label">Toplam Üye</span>
+            <div class="stat-icon" style="background:var(--purple-soft);color:var(--purple)">${ICONS.users}</div>
+          </div>
+          <div class="stat-value">${totalUsers}</div>
+          <div class="stat-trend">${pendingUsers.length} onay bekliyor</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-header">
+            <span class="stat-label">E-posta Doğrulama</span>
+            <div class="stat-icon" style="background:var(--success-soft);color:var(--success)">${ICONS.mail}</div>
+          </div>
+          <div class="stat-value">%${verifiedPct}</div>
+          <div class="stat-trend">${verifiedUsers}/${totalUsers} doğrulanmış hesap</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-header">
+            <span class="stat-label">Etkinlik & Katılım</span>
+            <div class="stat-icon" style="background:var(--brand-soft);color:var(--brand-primary)">${ICONS.calendar}</div>
+          </div>
+          <div class="stat-value">${state.events.length}</div>
+          <div class="stat-trend">Toplam ${totalRsvps} kayıtlı katılım</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-header">
+            <span class="stat-label">Aktif Roller</span>
+            <div class="stat-icon" style="background:var(--warning-soft);color:var(--warning)">${ICONS.shield}</div>
+          </div>
+          <div class="stat-value">${state.roles.length}</div>
+          <div class="stat-trend">${logs.length} sistem kaydı</div>
+        </div>
+      </section>
+
+      <div class="grid-2" style="margin-bottom:14px">
+        <!-- Rol Dağılımı -->
+        <div class="card">
+          <div class="section-header" style="margin-bottom:14px">
+            <h3 class="section-title">Rol Dağılımı</h3>
+            <button type="button" class="section-link" id="adm-goto-roles">Rolleri Yönet →</button>
+          </div>
+          ${roleChartHtml}
+        </div>
+
+        <!-- Görev Performansı -->
+        <div class="card">
+          <div class="section-header" style="margin-bottom:8px">
+            <h3 class="section-title">Görev İlerleme Durumu</h3>
+            <span class="badge badge-green">%${donePct} Tamamlandı</span>
+          </div>
+          <p style="font-size:0.78rem;color:var(--text-muted)">Toplam ${totalTasks} görevin durum dağılımı</p>
+          <div class="segmented-bar">
+            <div style="width:${donePct}%;background:var(--success)" title="Tamamlandı"></div>
+            <div style="width:${inProgPct}%;background:var(--brand-primary)" title="Devam Ediyor"></div>
+            <div style="width:${todoPct}%;background:var(--warning)" title="Yapılacak"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:var(--text-secondary)">
+            <span>🟢 Biten: <strong>${doneTasks}</strong></span>
+            <span>🔵 Süren: <strong>${inProgTasks}</strong></span>
+            <span>🟡 Bekleyen: <strong>${todoTasks}</strong></span>
+          </div>
+
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <strong style="font-size:0.86rem">Onay Bekleyen Üyeler</strong>
+              <span class="badge ${pendingUsers.length ? 'badge-amber' : 'badge-green'}">${pendingUsers.length} kişi</span>
+            </div>
+            ${
+              pendingUsers.length
+                ? pendingUsers
+                    .map(
+                      (u) => `
+                  <div class="audit-item">
+                    <div>
+                      <strong>${escapeHtml(u.name)}</strong> <span style="color:var(--text-muted)">(${escapeHtml(u.studentNo)})</span>
+                      <div style="font-size:0.74rem;color:var(--text-muted)">${escapeHtml(u.department)}</div>
+                    </div>
+                    <div style="display:flex;gap:6px">
+                      <button type="button" class="btn btn-primary btn-sm" data-approve-member="${u.id}">Onayla</button>
+                      <button type="button" class="btn btn-danger btn-sm" data-remove-member="${u.id}">Reddet</button>
+                    </div>
+                  </div>
+                `
+                    )
+                    .join('')
+                : `<div style="font-size:0.8rem;color:var(--text-muted)">Onay bekleyen yeni üyelik başvurusu yok.</div>`
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Site Yönetimi & Güvenlik Kontrolleri -->
+        <div class="card">
+          <h3 class="section-title" style="margin-bottom:10px">Site Ayarları & Kayıt Kontrolü</h3>
+          <div class="settings-list" style="margin-bottom:12px">
+            <div class="settings-row">
+              <div>
+                <div style="font-weight:600;font-size:0.86rem">Yeni Üye Kayıtları Açık</div>
+                <div style="font-size:0.75rem;color:var(--text-muted)">Kapatılırsa dışarıdan yeni hesap açılamaz</div>
+              </div>
+              <button type="button" id="adm-toggle-reg" class="switch ${settings.allowRegistration ? 'on' : ''}" aria-label="Yeni Kayıtlar"></button>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div style="font-weight:600;font-size:0.86rem">Üyelik Onayı Zorunlu</div>
+                <div style="font-size:0.75rem;color:var(--text-muted)">Yeni kayıtlar admin onayına düşsün</div>
+              </div>
+              <button type="button" id="adm-toggle-approval" class="switch ${settings.requireApproval ? 'on' : ''}" aria-label="Üyelik Onayı"></button>
+            </div>
+          </div>
+
+          <form id="adm-settings-form">
+            <div class="form-group">
+              <label class="form-label" for="adm-banner-input">Site Üst Duyuru Bandı (İsteğe Bağlı)</label>
+              <input id="adm-banner-input" class="form-input" type="text" value="${escapeHtml(settings.maintenanceBanner || '')}" placeholder="Örn: Genel kurul Cuma 16:00'da yapılacaktır." />
+            </div>
+            <button type="submit" class="btn btn-primary btn-full btn-sm">Site Ayarlarını Kaydet</button>
+          </form>
+        </div>
+
+        <!-- Canlı İşlem Kayıtları (Audit Log) -->
+        <div class="card">
+          <div class="section-header" style="margin-bottom:8px">
+            <h3 class="section-title">Son İşlem Kayıtları</h3>
+            <span class="badge badge-gray">Son ${Math.min(logs.length, 8)}</span>
+          </div>
+          ${
+            logs.length
+              ? logs
+                  .slice(0, 8)
+                  .map(
+                    (l) => `
+                <div class="audit-item">
+                  <div>
+                    <span class="badge badge-blue" style="margin-right:6px">${escapeHtml(l.action)}</span>
+                    <span>${escapeHtml(l.detail)}</span>
+                    <div style="font-size:0.72rem;color:var(--text-muted);margin-top:2px">İşlemi yapan: ${escapeHtml(l.actor)}</div>
+                  </div>
+                  <span style="font-size:0.72rem;color:var(--text-muted);white-space:nowrap">${escapeHtml(l.time)}</span>
+                </div>
+              `
+                  )
+                  .join('')
+              : `<div class="empty-state" style="padding:20px">Henüz sistem hareketi kaydedilmedi.</div>`
+          }
+        </div>
+      </div>
+    `;
   }
 
   // ========================================================================
@@ -669,8 +985,10 @@
     const doneTasks = state.tasks.filter((t) => t.status === 'done').length;
     const completionRate = state.tasks.length ? Math.round((doneTasks / state.tasks.length) * 100) : 100;
     const nextEvent = upcomingEvents[0];
+    const banner = getSettings().maintenanceBanner;
 
     return `
+      ${banner ? `<div class="site-banner"><span>📢</span><span>${escapeHtml(banner)}</span></div>` : ''}
       <section class="hero-banner">
         <div class="hero-top">
           <div>
@@ -1307,6 +1625,7 @@
         role.name = name;
         role.color = color;
         role.permissions = permissions;
+        logAudit('Rol Düzenlendi', `"${name}" rolü güncellendi.`);
         showToast(`"${name}" rolü güncellendi.`);
       } else {
         state.roles.push({
@@ -1316,6 +1635,7 @@
           system: false,
           permissions
         });
+        logAudit('Rol Oluşturuldu', `"${name}" özel rolü eklendi.`);
         showToast(`"${name}" rolü oluşturuldu!`);
       }
       persist();
@@ -1351,6 +1671,7 @@
       const fd = new FormData(e.target);
       member.roleId = fd.get('roleId').toString();
       const newRole = getRoleById(member.roleId);
+      logAudit('Rol Atandı', `${member.name} → ${newRole.name}`);
       persist();
       closeModal();
       renderCurrentView();
@@ -1763,6 +2084,61 @@
   function bindViewEvents() {
     const content = document.getElementById('app-content');
 
+    // Site Admin Dashboard olayları
+    const admNewRole = document.getElementById('adm-new-role');
+    if (admNewRole) admNewRole.addEventListener('click', () => openRoleModal(null));
+    const admNewAnn = document.getElementById('adm-new-ann');
+    if (admNewAnn) admNewAnn.addEventListener('click', openNewAnnouncementModal);
+    const admNewEvent = document.getElementById('adm-new-event');
+    if (admNewEvent) admNewEvent.addEventListener('click', openNewEventModal);
+    const admExportCsv = document.getElementById('adm-export-csv');
+    if (admExportCsv) admExportCsv.addEventListener('click', exportMembersCsv);
+    const admExportJson = document.getElementById('adm-export-json');
+    if (admExportJson) admExportJson.addEventListener('click', exportBackupJson);
+    const admGotoRoles = document.getElementById('adm-goto-roles');
+    if (admGotoRoles) {
+      admGotoRoles.addEventListener('click', () => {
+        ui.activeTab = 'members';
+        ui.memberSubTab = 'roles';
+        renderShellChrome();
+        renderCurrentView();
+      });
+    }
+    const admToggleReg = document.getElementById('adm-toggle-reg');
+    if (admToggleReg) {
+      admToggleReg.addEventListener('click', () => {
+        const s = getSettings();
+        s.allowRegistration = !s.allowRegistration;
+        logAudit('Site Ayarı', `Yeni üye kayıtları ${s.allowRegistration ? 'açıldı' : 'kapatıldı'}.`);
+        persist();
+        renderCurrentView();
+        showToast(`Yeni kayıtlar ${s.allowRegistration ? 'açıldı' : 'kapatıldı'}.`);
+      });
+    }
+    const admToggleApp = document.getElementById('adm-toggle-approval');
+    if (admToggleApp) {
+      admToggleApp.addEventListener('click', () => {
+        const s = getSettings();
+        s.requireApproval = !s.requireApproval;
+        logAudit('Site Ayarı', `Üyelik onayı zorunluluğu ${s.requireApproval ? 'açıldı' : 'kapatıldı'}.`);
+        persist();
+        renderCurrentView();
+        showToast(`Üyelik onayı ${s.requireApproval ? 'zorunlu yapıldı' : 'kaldırıldı'}.`);
+      });
+    }
+    const admSettingsForm = document.getElementById('adm-settings-form');
+    if (admSettingsForm) {
+      admSettingsForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const s = getSettings();
+        s.maintenanceBanner = document.getElementById('adm-banner-input').value.trim();
+        logAudit('Site Ayarı', s.maintenanceBanner ? 'Üst duyuru bandı güncellendi.' : 'Üst duyuru bandı kaldırıldı.');
+        persist();
+        renderCurrentView();
+        showToast('Site ayarları kaydedildi.');
+      });
+    }
+
     const qaTask = document.getElementById('qa-task');
     if (qaTask) qaTask.addEventListener('click', openNewTaskModal);
 
@@ -2022,7 +2398,8 @@
 
   function renderCurrentView() {
     const content = document.getElementById('app-content');
-    if (ui.activeTab === 'dashboard') content.innerHTML = renderDashboard();
+    if (ui.activeTab === 'admin') content.innerHTML = renderAdminDashboard();
+    else if (ui.activeTab === 'dashboard') content.innerHTML = renderDashboard();
     else if (ui.activeTab === 'events') content.innerHTML = renderEvents();
     else if (ui.activeTab === 'tasks') content.innerHTML = renderTasks();
     else if (ui.activeTab === 'members') content.innerHTML = renderMembers();
