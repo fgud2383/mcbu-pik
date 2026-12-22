@@ -279,15 +279,21 @@
       }
 
       if (postsRes && postsRes.data) {
-        state.posts = postsRes.data.map((p) => ({
-          id: p.id,
-          authorId: p.author_id,
-          caption: p.caption || '',
-          imageUrl: p.image_url || '',
-          likes: Array.isArray(p.likes) ? p.likes : [],
-          comments: Array.isArray(p.comments) ? p.comments : [],
-          createdAt: p.created_at
-        }));
+        state.posts = postsRes.data.map((p) => {
+          const urls = Array.isArray(p.image_urls) && p.image_urls.length
+            ? p.image_urls
+            : (p.image_url ? [p.image_url] : []);
+          return {
+            id: p.id,
+            authorId: p.author_id,
+            caption: p.caption || '',
+            imageUrl: urls[0] || '',
+            imageUrls: urls,
+            likes: Array.isArray(p.likes) ? p.likes : [],
+            comments: Array.isArray(p.comments) ? p.comments : [],
+            createdAt: p.created_at
+          };
+        });
       } else {
         state.posts = state.posts || [];
       }
@@ -2299,12 +2305,14 @@
   function openNewPostModal() {
     const u = currentUser();
     if (!u) return;
+    let selectedFiles = [];
+
     openModal('Yeni Gönderi Paylaş', `
       <form id="modal-new-post-form">
         <div class="form-group">
-          <label class="form-label" for="post-photo-input">Fotoğraf Seç (İsteğe Bağlı)</label>
-          <input id="post-photo-input" type="file" accept="image/jpeg,image/png,image/webp" class="form-input" />
-          <img id="post-photo-preview" class="hidden" alt="Önizleme" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:8px" />
+          <label class="form-label" for="post-photo-input">Fotoğraf Seç (Birden fazla seçebilirsin — En fazla 6)</label>
+          <input id="post-photo-input" type="file" multiple accept="image/jpeg,image/png,image/webp" class="form-input" />
+          <div id="post-preview-grid" class="post-preview-grid hidden"></div>
         </div>
         <div class="form-group">
           <label class="form-label" for="post-caption">Açıklama</label>
@@ -2315,52 +2323,80 @@
     `);
 
     const fileInp = document.getElementById('post-photo-input');
-    const preview = document.getElementById('post-photo-preview');
-    fileInp?.addEventListener('change', () => {
-      const f = fileInp.files && fileInp.files[0];
-      if (f) {
-        preview.src = URL.createObjectURL(f);
-        preview.classList.remove('hidden');
-      } else {
-        preview.classList.add('hidden');
+    const previewGrid = document.getElementById('post-preview-grid');
+
+    function renderPreviews() {
+      if (!selectedFiles.length) {
+        previewGrid.classList.add('hidden');
+        previewGrid.innerHTML = '';
+        return;
       }
+      previewGrid.classList.remove('hidden');
+      previewGrid.innerHTML = selectedFiles.map((item, idx) => `
+        <div class="post-preview-item">
+          <img src="${item.previewUrl}" alt="Önizleme ${idx + 1}" />
+          <button type="button" class="post-preview-remove" data-rm-preview="${idx}" aria-label="Kaldır">✕</button>
+        </div>
+      `).join('');
+      previewGrid.querySelectorAll('[data-rm-preview]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-rm-preview'));
+          if (selectedFiles[i]) URL.revokeObjectURL(selectedFiles[i].previewUrl);
+          selectedFiles.splice(i, 1);
+          renderPreviews();
+        });
+      });
+    }
+
+    fileInp?.addEventListener('change', () => {
+      const incoming = Array.from(fileInp.files || []);
+      for (const f of incoming) {
+        if (selectedFiles.length >= 6) {
+          showToast('Bir gönderide en fazla 6 fotoğraf paylaşılabilir.');
+          break;
+        }
+        selectedFiles.push({ file: f, previewUrl: URL.createObjectURL(f) });
+      }
+      fileInp.value = '';
+      renderPreviews();
     });
 
     document.getElementById('modal-new-post-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const file = fileInp?.files && fileInp.files[0];
       const caption = (document.getElementById('post-caption')?.value || '').trim();
-      if (!file && !caption) return showToast('Lütfen bir fotoğraf seçin veya açıklama yazın.');
+      if (!selectedFiles.length && !caption) return showToast('Lütfen en az bir fotoğraf seçin veya açıklama yazın.');
 
       const btn = document.getElementById('btn-submit-post');
       btn.disabled = true;
-      btn.textContent = 'Paylaşılıyor...';
+      btn.textContent = selectedFiles.length > 1 ? `${selectedFiles.length} fotoğraf yükleniyor...` : 'Paylaşılıyor...';
 
       try {
-        let imageUrl = '';
-        if (file) {
-          const blob = await compressChatPhoto(file);
-          const path = `${u.id}/post_${Date.now()}.jpg`;
+        const uploadedUrls = [];
+        for (let i = 0; i < selectedFiles.length; i++) {
+          const blob = await compressChatPhoto(selectedFiles[i].file);
+          const path = `${u.id}/post_${Date.now()}_${i}.jpg`;
           const { error: upErr } = await sb.storage.from('avatars').upload(path, blob, {
             contentType: 'image/jpeg',
             upsert: false
           });
           if (upErr) throw upErr;
           const { data } = sb.storage.from('avatars').getPublicUrl(path);
-          imageUrl = data.publicUrl;
+          uploadedUrls.push(data.publicUrl);
         }
 
         const { error: insErr } = await sb.from('posts').insert({
           author_id: u.id,
           caption,
-          image_url: imageUrl
+          image_url: uploadedUrls[0] || '',
+          image_urls: uploadedUrls
         });
         if (insErr) throw insErr;
 
+        selectedFiles.forEach((it) => URL.revokeObjectURL(it.previewUrl));
         await syncFromCloud();
         closeModal();
         renderCurrentView();
-        showToast('Gönderin kulüp akışında paylaşıldı! 📸');
+        showToast(uploadedUrls.length > 1 ? `${uploadedUrls.length} fotoğraflı gönderin paylaşıldı! 📸` : 'Gönderin kulüp akışında paylaşıldı! 📸');
       } catch (err) {
         showToast('Paylaşım hatası: ' + (err.message || 'Bilinmeyen hata'));
         btn.disabled = false;
@@ -2399,7 +2435,26 @@
                 </button>
                 ${canDelete ? `<button type="button" class="icon-btn" style="width:30px;height:30px" data-del-post="${post.id}" title="Gönderiyi Sil">${ICONS.trash}</button>` : ''}
               </div>
-              ${post.imageUrl ? `<img src="${escapeHtml(post.imageUrl)}" alt="Paylaşım" class="feed-photo" data-preview-img="${escapeHtml(post.imageUrl)}" loading="lazy" />` : ''}
+              ${(() => {
+                const imgs = post.imageUrls && post.imageUrls.length ? post.imageUrls : (post.imageUrl ? [post.imageUrl] : []);
+                if (!imgs.length) return '';
+                if (imgs.length === 1) {
+                  return `<img src="${escapeHtml(imgs[0])}" alt="Paylaşım" class="feed-photo" data-preview-img="${escapeHtml(imgs[0])}" loading="lazy" />`;
+                }
+                return `
+                  <div class="feed-carousel" data-carousel="${post.id}">
+                    <div class="feed-carousel-track">
+                      ${imgs.map((src, i) => `
+                        <div class="feed-carousel-slide">
+                          <img src="${escapeHtml(src)}" alt="Paylaşım ${i + 1}" class="feed-photo" data-preview-img="${escapeHtml(src)}" loading="lazy" />
+                        </div>
+                      `).join('')}
+                    </div>
+                    <span class="feed-carousel-counter">1 / ${imgs.length}</span>
+                    <button type="button" class="feed-carousel-nav prev" data-cdir="-1" aria-label="Önceki">‹</button>
+                    <button type="button" class="feed-carousel-nav next" data-cdir="1" aria-label="Sonraki">›</button>
+                  </div>`;
+              })()}
               <div class="feed-card-body">
                 <div class="feed-actions">
                   <button type="button" class="feed-action-btn ${liked ? 'liked' : ''}" data-like-post="${post.id}">${liked ? '❤️' : '🤍'} ${post.likes.length}</button>
@@ -4152,6 +4207,24 @@
       if (hidden) hidden.value = val;
       content.querySelectorAll('[data-cover-pick]').forEach((b) => b.classList.toggle('active', b === btn));
     }));
+
+    content.querySelectorAll('[data-carousel]').forEach((wrap) => {
+      const track = wrap.querySelector('.feed-carousel-track');
+      const counter = wrap.querySelector('.feed-carousel-counter');
+      const total = track ? track.children.length : 1;
+      const updateCounter = () => {
+        if (!track || !counter) return;
+        const idx = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)) + 1;
+        counter.textContent = `${Math.min(total, Math.max(1, idx))} / ${total}`;
+      };
+      track?.addEventListener('scroll', updateCounter, { passive: true });
+      wrap.querySelectorAll('[data-cdir]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const dir = Number(btn.getAttribute('data-cdir'));
+          track?.scrollBy({ left: dir * track.clientWidth, behavior: 'smooth' });
+        });
+      });
+    });
 
     content.querySelectorAll('[data-like-post]').forEach((btn) => btn.addEventListener('click', async () => {
       const pid = btn.getAttribute('data-like-post');
