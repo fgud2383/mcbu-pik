@@ -2,15 +2,15 @@
    MCBÜ PİK — Service Worker (PWA Uygulama Desteği)
    ========================================================================== */
 
-const CACHE_NAME = 'mcbu-pik-pwa-v15';
+const CACHE_NAME = 'mcbu-pik-pwa-v16';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/styles.css?v=15',
-  './js/supabase-client.js?v=15',
-  './js/data.js?v=15',
-  './js/app.js?v=15',
+  './css/styles.css?v=16',
+  './js/supabase-client.js?v=16',
+  './js/data.js?v=16',
+  './js/app.js?v=16',
   './assets/logo.jpg?v=15',
   './assets/icon-192.png',
   './assets/icon-512.png',
@@ -59,4 +59,16 @@ self.addEventListener('fetch', (event) => {
         .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
     );
   }
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      if (clients.length > 0) {
+        return clients[0].focus();
+      }
+      return self.clients.openWindow('./index.html?portal=1');
+    })
+  );
 });

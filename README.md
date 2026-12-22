@@ -15,7 +15,7 @@
       <img src="https://img.shields.io/badge/Yeni%20%C3%9Cye-Hemen%20Kat%C4%B1l-059669?style=for-the-badge" alt="Hemen Katıl" />
     </a>
     <img src="https://img.shields.io/badge/Platform-Web%20%7C%20Android%20%7C%20iOS-0f172a?style=for-the-badge" alt="Platform Desteği" />
-    <img src="https://img.shields.io/badge/S%C3%BCr%C3%BCm-v2.0.0-6d28d9?style=for-the-badge" alt="Sürüm v2.0.0" />
+    <img src="https://img.shields.io/badge/S%C3%BCr%C3%BCm-v2.1.0-6d28d9?style=for-the-badge" alt="Sürüm v2.1.0" />
   </p>
 
   <p>
@@ -39,14 +39,17 @@ Ziyaretçiler için kulübü tanıtan herkese açık bir vitrin sunarken; kulüp
 
 ---
 
-## ✨ Özellikler (v2.0.0)
+## ✨ Özellikler (v2.1.0)
 
 | Modül | Açıklama |
 | :--- | :--- |
 | **🌐 Herkese Açık Tanıtım Sayfası** | Ziyaretçiler, yeni öğrenciler ve sponsorlar için kulüp vizyonu, **Üye / Yetkili** yapılanması, faaliyetler ve doğrudan portal erişimi. |
 | **📲 iOS & Android Uygulama Kurulumu (PWA)** | Mağaza veya APK dosyası olmadan **Android** (tek dokunuşla kurulum) ve **iOS** (`Paylaş → Ana Ekrana Ekle`) cihazlara tam ekran uygulama olarak kurulur; web tarayıcısından da birebir aynı deneyimle girilir. |
-| **🚌 Gezi QR Yoklama & Dijital Sorumluluk İmzası** | Yetkililer her gezi/etkinlik için özel QR kodu (`?yoklama=...`) oluşturur. Katılımcılar QR kodu okutarak **Bireysel Sorumluluk Taahhütnamesi**ni onaylar ve ekranda parmağıyla **dijital imzasını** atar. |
-| **📋 Başkan & Admin İmza Tutanağı** | Sadece **Başkan ve Admin**, QR okutup imzalayan tüm katılımcıları, imza saatlerini ve el yazısı imzalarını görüntüleyebilir; **Excel (CSV)** olarak indirebilir veya **yazdırılabilir tutanak** alabilir. |
+| **🚌 Gidiş + Dönüş Çift QR Yoklama & Dijital İmza** | Gidişte **Bireysel Sorumluluk Taahhütnamesi**, **Acil Durum İletişim** ve parmakla **dijital imza** alınır; dönüşte **Dönüş QR** (`?donus=...`) ile **"Dönüşte Eksik Olanlar"** listesi anında görülür. |
+| **📋 Başkan & Admin İmza Tutanağı** | Sadece **Başkan ve Admin**, katılımcı imzalarını, dönüş durumunu ve tek tıkla aranabilir acil durum telefonlarını görür; **Excel (CSV)** indirir veya **Yazdırılabilir Tutanak** alır. |
+| **🏆 Otomatik Katılım Sertifikası (PDF / QR)** | QR yoklama ile katılınan her etkinlik/gezi için profil ekranında tek tıkla indirilebilir, QR doğrulamalı **MCBÜ PİK Katılım Belgesi** üretilir. |
+| **📸 Etkinlik Fotoğraf Albümü & 3 Soruluk Anket** | Her etkinlik kartında katılımcıların fotoğraf paylaşabildiği ortak albüm ve 5 yıldızlı memnuniyet anketi. |
+| **🔔 Anlık Bildirimler (Web / Mobil Push)** | Yeni duyuru, etkinlik veya mesaj geldiğinde bildirim izni açık olan cihazlara anında sistem bildirimi gönderilir. |
 | **🖼️ Etkileşimli Profil Fotoğrafı Kırpıcı** | Profil fotoğrafı yüklerken dairesel rehber üzerinde sürükleme, kaydırıcıyla veya iki parmakla (pinch-to-zoom) büyütüp küçültme ve `512×512` yüksek kaliteli kırpma. |
 | **👥 Sadeleştirilmiş Birim Yapısı** | Hızlı ve net koordinasyon için tüm portalda yalnızca **Üye** ve **Yetkili** birimleri kullanılır; detaylı yetkiler çoklu rol sistemi üzerinden yönetilir. |
 | **🎓 Öğrenci No & E-posta Doğrulama** | Her öğrenci kendi öğrenci numarası, e-postası ve şifresiyle kayıt olur; gerçek Supabase e-posta doğrulaması ve şifre sıfırlama desteklenir. |
