@@ -1,10 +1,10 @@
 /* ==========================================================================
-   MCBÜ PİK — Proje ve İnovasyon Kulübü Veri Modeli (v4)
-   Sadece Admin ve Başkan tam yetkilidir; varsayılan birim: Üye
+   MCBÜ PİK — Proje ve İnovasyon Kulübü Veri Modeli (v5)
+   Çoklu Rol (roleIds), Rol İstekleri (roleRequests) ve Sabit Admin Hesabı
    ========================================================================== */
 
 (function (global) {
-  const STORAGE_KEY = 'mcbu_pik_portal_v4';
+  const STORAGE_KEY = 'mcbu_pik_portal_v5';
 
   const PERMISSION_DEFS = [
     { id: 'manage_events', label: 'Etkinlik oluşturma ve silme' },
@@ -25,6 +25,7 @@
       maintenanceBanner: ''
     },
     auditLogs: [],
+    roleRequests: [],
     roles: [
       {
         id: 'role-admin',
@@ -59,7 +60,23 @@
         permissions: []
       }
     ],
-    users: [],
+    users: [
+      {
+        id: 'u-admin',
+        name: 'MCBÜ PİK Admin',
+        email: 'admin@mcbupik.org',
+        password: 'PikAdmin2026!',
+        studentNo: '000000000',
+        department: 'Proje ve İnovasyon Kulübü',
+        team: 'Yönetim Kurulu',
+        roleIds: ['role-admin'],
+        status: 'active',
+        emailVerified: true,
+        phone: '',
+        bio: 'MCBÜ PİK Site Yöneticisi',
+        joinedAt: '2026-12-22'
+      }
+    ],
     mailbox: [],
     announcements: [],
     events: [],
@@ -76,7 +93,16 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return clone(DEFAULT_DATA);
       const parsed = JSON.parse(raw);
-      return Object.assign(clone(DEFAULT_DATA), parsed);
+      const merged = Object.assign(clone(DEFAULT_DATA), parsed);
+      // Migrate any legacy single roleId to roleIds array
+      merged.users = (merged.users || []).map((u) => {
+        if (!Array.isArray(u.roleIds) || u.roleIds.length === 0) {
+          u.roleIds = [u.roleId || 'role-member'];
+        }
+        return u;
+      });
+      merged.roleRequests = Array.isArray(merged.roleRequests) ? merged.roleRequests : [];
+      return merged;
     } catch (e) {
       return clone(DEFAULT_DATA);
     }
