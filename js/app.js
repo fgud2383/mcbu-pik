@@ -1697,7 +1697,7 @@
           <h3 class="section-title" style="margin-bottom:10px">Site Ayarları & Kayıt Kontrolü</h3>
           <div class="settings-list" style="margin-bottom:12px">
             <div class="settings-row">
-              <div><div style="font-weight:600;font-size:0.86rem">🛠️ Bakım / Güncelleme Ekranı</div><div style="font-size:0.75rem;color:var(--text-muted)">Açıldığında ziyaretçiler “Sizin için sitemizi güncelliyoruz” ekranını görür</div></div>
+              <div><div style="font-weight:600;font-size:0.86rem">🛠️ Bakım / Güncelleme Ekranı</div><div style="font-size:0.75rem;color:var(--text-muted)">Açıldığında ziyaretçiler “Size daha iyi hizmet verebilmek için sitemizi güncelliyoruz” ekranını görür</div></div>
               <button type="button" id="adm-toggle-maint" class="switch ${isMaintenanceModeOn() ? 'on' : ''}"></button>
             </div>
             <div class="settings-row">
@@ -3197,7 +3197,7 @@
     on('adm-goto-roles', () => { ui.activeTab = 'members'; ui.memberSubTab = 'roles'; renderShellChrome(); renderCurrentView(); });
     on('adm-toggle-maint', async () => {
       const turningOn = !isMaintenanceModeOn();
-      const defaultMsg = 'Daha hızlı ve yeni özelliklerle dolu bir deneyim için kısa bir bakım çalışması yapıyoruz. Birazdan tekrar yayındayız!';
+      const defaultMsg = 'Size daha iyi hizmet verebilmek için sitemizi güncelliyoruz. Yeni özellikler ve iyileştirmelerle birazdan tekrar yayındayız!';
       const nextVal = turningOn ? `MAINT_ON::${defaultMsg}` : '';
       await sb.from('site_settings').update({ maintenance_banner: nextVal }).eq('id', 1);
       await logAudit('Site Ayarı', `Bakım / güncelleme ekranı ${turningOn ? 'açıldı' : 'kapatıldı'}.`);
@@ -3621,7 +3621,7 @@
   function getMaintenanceMessage() {
     const raw = String(state.settings.maintenanceBanner || '');
     const custom = raw.startsWith('MAINT_ON::') ? raw.slice('MAINT_ON::'.length).trim() : '';
-    return custom || 'Daha hızlı ve yeni özelliklerle dolu bir deneyim için kısa bir bakım çalışması yapıyoruz. Birazdan tekrar yayındayız!';
+    return custom || 'Size daha iyi hizmet verebilmek için sitemizi güncelliyoruz. Yeni özellikler ve iyileştirmelerle birazdan tekrar yayındayız!';
   }
 
   function getPublicBannerText() {
@@ -3650,7 +3650,7 @@
         navigator.serviceWorker.addEventListener('controllerchange', () => {
           if (refreshing) return;
           refreshing = true;
-          showUpdatingOverlay('Sizin İçin Sitemizi Güncelliyoruz', 'Yeni sürüm indirildi, uygulama güncelleniyor...');
+          showUpdatingOverlay('Size Daha İyi Hizmet Verebilmek İçin Sitemizi Güncelliyoruz', 'Yeni sürüm indirildi, uygulama güncelleniyor...');
           setTimeout(() => window.location.reload(), 1200);
         });
       }
@@ -3721,7 +3721,7 @@
     const appShell = document.getElementById('app-shell');
 
     if (isMaintenanceModeOn() && !isSiteAdmin() && !ui.maintAdminBypass) {
-      showUpdatingOverlay('Sizin İçin Sitemizi Güncelliyoruz', getMaintenanceMessage());
+      showUpdatingOverlay('Size Daha İyi Hizmet Verebilmek İçin Sitemizi Güncelliyoruz', getMaintenanceMessage());
       landingScreen?.classList.add('hidden');
       authScreen.classList.add('hidden');
       appShell.classList.add('hidden');
