@@ -204,7 +204,9 @@
           id: m.id,
           senderId: m.sender_id,
           recipientId: m.recipient_id,
-          body: m.body,
+          body: m.body || '',
+          imageUrl: m.image_url || '',
+          imageApproved: m.image_approved !== false,
           createdAt: m.created_at
         }));
       }
@@ -224,10 +226,13 @@
             id: m.id,
             senderId: m.sender_id,
             recipientId: m.recipient_id,
-            body: m.body,
+            body: m.body || '',
+            imageUrl: m.image_url || '',
+            imageApproved: m.image_approved !== false,
             createdAt: m.created_at
           }));
-          if (ui.activeTab === 'messages') renderCurrentView();
+          if (ui.activeTab === 'messages' || ui.activeTab === 'admin') renderCurrentView();
+          renderShellChrome();
         }
       })
       .subscribe();
@@ -402,6 +407,106 @@
         img.src = reader.result;
       };
       reader.readAsDataURL(file);
+    });
+  }
+
+  async function compressChatPhoto(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          const maxDim = 960;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Fotoğraf işlenemedi'))), 'image/jpeg', 0.82);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function sendChatPhoto(file) {
+    const u = currentUser();
+    if (!u || !sb || !file) return;
+    if (!file.type.startsWith('image/')) return showToast('Lütfen JPG, PNG veya WebP görsel seçin.');
+    if (file.size > 10 * 1024 * 1024) return showToast('Fotoğraf boyutu 10 MB’dan küçük olmalıdır.');
+
+    try {
+      showToast('Fotoğraf yükleniyor...');
+      const blob = await compressChatPhoto(file);
+      const path = `${u.id}/${Date.now()}.jpg`;
+      const { error: upErr } = await sb.storage.from('chat-media').upload(path, blob, {
+        contentType: 'image/jpeg',
+        upsert: false
+      });
+      if (upErr) throw upErr;
+
+      const { data } = sb.storage.from('chat-media').getPublicUrl(path);
+      const captionInput = document.getElementById('chat-input');
+      const caption = captionInput ? captionInput.value.trim() : '';
+      if (captionInput) captionInput.value = '';
+
+      const { error: insErr } = await sb.from('messages').insert({
+        sender_id: u.id,
+        recipient_id: ui.chatPeerId || null,
+        body: caption,
+        image_url: data.publicUrl
+      });
+      if (insErr) throw insErr;
+
+      await syncFromCloud();
+      renderShellChrome();
+      renderCurrentView();
+      if (isSiteAdmin()) {
+        showToast('Fotoğraf paylaşıldı! 📸');
+      } else {
+        showToast('Fotoğrafınız gönderildi — Admin/Başkan onayından sonra herkese görünecek.');
+      }
+    } catch (err) {
+      console.error('Sohbet fotoğrafı hatası:', err);
+      showToast('Fotoğraf gönderilemedi: ' + (err.message || 'Bilinmeyen hata'));
+    }
+  }
+
+  function openInviteModal() {
+    const inviteUrl = 'https://fgud2383.github.io/mcbu-pik/?kayit=1';
+    const waText = encodeURIComponent(
+      `🚀 MCBÜ PİK — Proje ve İnovasyon Kulübü resmi yönetim portalına hemen katıl!\n\nÖğrenci numaranla hesabını oluştur, etkinliklere katıl ve kulüp sohbetine bağlan:\n${inviteUrl}`
+    );
+    const waUrl = `https://wa.me/?text=${waText}`;
+
+    openModal('Yeni Üye Davet Et (QR & WhatsApp)', `
+      <div style="text-align:center">
+        <div class="qr-big-box">${generateQrSvg(inviteUrl, 210)}</div>
+        <div style="font-weight:800;font-size:0.98rem;margin-bottom:4px">MCBÜ PİK Kayıt QR Kodu</div>
+        <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:14px">
+          Yeni üyeler bu QR kodu telefon kamerasıyla okutarak doğrudan <strong>Hesap Oluştur</strong> ekranına geçebilir.
+        </p>
+        <div class="form-group">
+          <input class="form-input" type="text" value="${inviteUrl}" readonly style="text-align:center;font-size:0.82rem" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-full" style="background:linear-gradient(135deg,#16a34a,#22c55e)">💬 WhatsApp'tan At</a>
+          <button type="button" id="btn-copy-invite-url" class="btn btn-secondary btn-full">📋 Linki Kopyala</button>
+        </div>
+      </div>
+    `);
+
+    document.getElementById('btn-copy-invite-url').addEventListener('click', () => {
+      if (navigator.clipboard) navigator.clipboard.writeText(inviteUrl).catch(() => {});
+      showToast('Davet bağlantısı kopyalandı! 🔗');
     });
   }
 
@@ -844,6 +949,20 @@
             jumpTab: 'admin'
           });
         });
+
+      state.messages
+        .filter((m) => m.imageUrl && !m.imageApproved)
+        .forEach((m) => {
+          const s = state.users.find((x) => x.id === m.senderId);
+          items.push({
+            id: 'img-' + m.id,
+            badge: 'Fotoğraf Onayı',
+            badgeClass: 'badge-amber',
+            text: `${s ? s.name : 'Bir üye'} sohbete fotoğraf gönderdi — onay bekliyor.`,
+            time: formatDateTR(m.createdAt),
+            jumpTab: 'admin'
+          });
+        });
     }
 
     state.roleRequests
@@ -967,7 +1086,8 @@
     const openTasksCount = state.tasks.filter((t) => t.status !== 'done').length;
     const pendingMembersCount = state.users.filter((u) => u.status === 'pending').length;
     const pendingRoleReqsCount = state.roleRequests.filter((rq) => rq.status === 'pending').length;
-    const adminPendingTotal = pendingMembersCount + pendingRoleReqsCount;
+    const pendingPhotosCount = state.messages.filter((m) => m.imageUrl && !m.imageApproved).length;
+    const adminPendingTotal = pendingMembersCount + pendingRoleReqsCount + pendingPhotosCount;
     const navItems = getNavItems();
 
     document.getElementById('sidebar-nav').innerHTML = navItems.map((item) => {
@@ -1042,6 +1162,7 @@
     const verifiedPct = totalUsers ? Math.round((verifiedUsers / totalUsers) * 100) : 0;
     const pendingUsers = state.users.filter((u) => u.status === 'pending');
     const pendingRoleReqs = state.roleRequests.filter((rq) => rq.status === 'pending');
+    const pendingPhotos = state.messages.filter((m) => m.imageUrl && !m.imageApproved);
     const totalRsvps = state.events.reduce((acc, ev) => acc + (ev.attendees ? ev.attendees.length : 0), 0);
     const todoTasks = state.tasks.filter((t) => t.status === 'todo').length;
     const inProgTasks = state.tasks.filter((t) => t.status === 'in_progress').length;
@@ -1073,11 +1194,12 @@
           <span class="hero-pill" style="background:rgba(16,185,129,0.22);color:#6ee7b7">● Bulut Aktif</span>
         </div>
         <div class="admin-actions-row">
+          <button type="button" class="admin-chip-btn" id="adm-invite-qr">🔗 Yeni Üye Davet (QR / WhatsApp)</button>
           <button type="button" class="admin-chip-btn" id="adm-new-role">+ Yeni Rol</button>
           <button type="button" class="admin-chip-btn" id="adm-new-ann">+ Duyuru</button>
           <button type="button" class="admin-chip-btn" id="adm-new-event">+ Etkinlik</button>
-          <button type="button" class="admin-chip-btn" id="adm-export-csv">📊 Üyeleri Excel (CSV) İndir</button>
-          <button type="button" class="admin-chip-btn" id="adm-export-json">💾 Yedek Al (JSON)</button>
+          <button type="button" class="admin-chip-btn" id="adm-export-csv">📊 Üyeleri Excel (CSV)</button>
+          <button type="button" class="admin-chip-btn" id="adm-export-json">💾 Yedek (JSON)</button>
         </div>
       </section>
 
@@ -1127,6 +1249,30 @@
             <span>🟢 Biten: <strong>${doneTasks}</strong></span>
             <span>🔵 Süren: <strong>${inProgTasks}</strong></span>
             <span>🟡 Bekleyen: <strong>${todoTasks}</strong></span>
+          </div>
+
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <strong style="font-size:0.86rem">Onay Bekleyen Sohbet Fotoğrafları</strong>
+              <span class="badge ${pendingPhotos.length ? 'badge-amber' : 'badge-green'}">${pendingPhotos.length} fotoğraf</span>
+            </div>
+            ${pendingPhotos.length ? pendingPhotos.map((pm) => {
+              const s = state.users.find((u) => u.id === pm.senderId);
+              return `
+                <div class="audit-item" style="align-items:center">
+                  <div style="display:flex;align-items:center;gap:10px;min-width:0">
+                    <img src="${escapeHtml(pm.imageUrl)}" alt="Onay bekleyen" style="width:52px;height:52px;border-radius:10px;object-fit:cover;border:1px solid var(--border)" />
+                    <div style="min-width:0">
+                      <strong>${escapeHtml(s ? s.name : 'Üye')}</strong>
+                      <div style="font-size:0.74rem;color:var(--text-muted)">${pm.recipientId ? 'Özel Mesaj' : 'Genel Sohbet'}${pm.body ? ' • ' + escapeHtml(pm.body) : ''}</div>
+                    </div>
+                  </div>
+                  <div style="display:flex;gap:6px;flex-shrink:0">
+                    <button type="button" class="btn btn-primary btn-sm" data-approve-photo="${pm.id}">✓ Onayla</button>
+                    <button type="button" class="btn btn-danger btn-sm" data-del-msg="${pm.id}">✕ Reddet</button>
+                  </div>
+                </div>`;
+            }).join('') : `<div style="font-size:0.8rem;color:var(--text-muted)">Onay bekleyen sohbet fotoğrafı yok.</div>`}
           </div>
 
           <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
@@ -1410,7 +1556,8 @@
     return `
       <div class="section-header">
         <div><h2 class="section-title">Üyeler & Rol Yönetimi</h2><p style="font-size:0.8rem;color:var(--text-muted)">Üye listesi, çoklu rol atama ve rol istekleri</p></div>
-        <div style="display:flex;gap:8px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-invite-qr">🔗 Davet Et (QR / WP)</button>
           ${!isSiteAdmin() ? `<button type="button" class="btn btn-primary btn-sm" id="btn-request-role">+ Rol İste</button>` : ''}
           ${canRoles && ui.memberSubTab === 'roles' ? `<button type="button" class="btn btn-primary btn-sm" id="btn-create-role">+ Rol Oluştur</button>` : ''}
         </div>
@@ -1445,11 +1592,16 @@
     const activePeer = ui.chatPeerId ? state.users.find((u) => u.id === ui.chatPeerId) : null;
 
     const visibleMessages = state.messages.filter((m) => {
-      if (!ui.chatPeerId) return !m.recipientId;
-      return (
-        (m.senderId === me.id && m.recipientId === ui.chatPeerId) ||
-        (m.senderId === ui.chatPeerId && m.recipientId === me.id)
-      );
+      const inRoom = !ui.chatPeerId
+        ? !m.recipientId
+        : (m.senderId === me.id && m.recipientId === ui.chatPeerId) ||
+          (m.senderId === ui.chatPeerId && m.recipientId === me.id);
+      if (!inRoom) return false;
+      // Onaylanmamış fotoğrafları yalnızca gönderen kişi ve Admin/Başkan görebilir
+      if (m.imageUrl && !m.imageApproved && m.senderId !== me.id && !isSiteAdmin()) {
+        return false;
+      }
+      return true;
     });
 
     return `
@@ -1505,12 +1657,31 @@
                       const isMe = m.senderId === me.id;
                       const sender = state.users.find((u) => u.id === m.senderId);
                       const timeStr = new Date(m.createdAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+                      let photoBlock = '';
+                      if (m.imageUrl) {
+                        if (m.imageApproved) {
+                          photoBlock = `<img src="${escapeHtml(m.imageUrl)}" alt="Sohbet fotoğrafı" class="chat-photo-img" data-preview-img="${escapeHtml(m.imageUrl)}" />`;
+                        } else if (isSiteAdmin()) {
+                          photoBlock = `
+                            <div class="chat-photo-pending">
+                              <div style="margin-bottom:6px">⏳ Onay Bekleyen Fotoğraf</div>
+                              <img src="${escapeHtml(m.imageUrl)}" alt="Onay bekleyen" class="chat-photo-img" />
+                              <div style="display:flex;gap:6px;margin-top:6px">
+                                <button type="button" class="btn btn-primary btn-sm" data-approve-photo="${m.id}">✓ Onayla</button>
+                                <button type="button" class="btn btn-danger btn-sm" data-del-msg="${m.id}">✕ Reddet</button>
+                              </div>
+                            </div>`;
+                        } else {
+                          photoBlock = `<div class="chat-photo-pending">⏳ Fotoğrafınız Admin / Başkan onayı bekliyor. Onaylandığında herkese görünecektir.</div>`;
+                        }
+                      }
                       return `
                         <div class="chat-bubble-row ${isMe ? 'me' : ''}">
                           <div class="avatar" style="width:30px;height:30px;font-size:0.7rem">${renderAvatarInner(sender)}</div>
                           <div class="chat-bubble">
                             ${!isMe && !activePeer ? `<div class="chat-sender">${escapeHtml(sender ? sender.name : 'Üye')}</div>` : ''}
-                            <div>${escapeHtml(m.body)}</div>
+                            ${photoBlock}
+                            ${m.body ? `<div>${escapeHtml(m.body)}</div>` : ''}
                             <div class="chat-time">
                               <span>${timeStr}</span>
                               ${isMe || isSiteAdmin() ? `<button type="button" data-del-msg="${m.id}" title="Sil" style="opacity:0.7;font-size:0.7rem">✕</button>` : ''}
@@ -1524,7 +1695,9 @@
           </div>
 
           <form class="chat-composer" id="chat-form">
-            <input type="text" id="chat-input" maxlength="1000" placeholder="${activePeer ? escapeHtml(activePeer.name) + ' kişisine mesaj yaz...' : 'Kulüp genel sohbetine mesaj yaz...'}" autocomplete="off" required />
+            <input type="file" id="chat-photo-input" accept="image/jpeg,image/png,image/webp" class="hidden" />
+            <button type="button" id="btn-chat-photo" class="icon-btn" title="Fotoğraf Gönder (Admin/Başkan Onaylı)" aria-label="Fotoğraf Gönder" style="width:42px;height:42px;flex-shrink:0">📷</button>
+            <input type="text" id="chat-input" maxlength="1000" placeholder="${activePeer ? escapeHtml(activePeer.name) + ' kişisine mesaj yaz...' : 'Kulüp genel sohbetine mesaj yaz...'}" autocomplete="off" />
             <button type="submit" class="btn btn-primary btn-sm">Gönder</button>
           </form>
         </div>
@@ -2021,6 +2194,8 @@
     const content = document.getElementById('app-content');
 
     const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+    on('adm-invite-qr', openInviteModal);
+    on('btn-invite-qr', openInviteModal);
     on('adm-new-role', () => openRoleModal(null));
     on('adm-new-ann', openNewAnnouncementModal);
     on('adm-new-event', openNewEventModal);
@@ -2124,6 +2299,35 @@
         renderCurrentView();
       });
     }
+
+    on('btn-chat-photo', () => {
+      const inp = document.getElementById('chat-photo-input');
+      if (inp) inp.click();
+    });
+    const chatPhotoInput = document.getElementById('chat-photo-input');
+    if (chatPhotoInput) {
+      chatPhotoInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          sendChatPhoto(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+    }
+
+    content.querySelectorAll('[data-approve-photo]').forEach((el) => el.addEventListener('click', async () => {
+      const mid = el.getAttribute('data-approve-photo');
+      await sb.from('messages').update({ image_approved: true }).eq('id', mid);
+      await logAudit('Fotoğraf Onaylandı', 'Bir sohbet fotoğrafı onaylanıp yayınlandı.');
+      await syncFromCloud();
+      renderShellChrome();
+      renderCurrentView();
+      showToast('Fotoğraf onaylandı ve sohbette yayınlandı! ✓');
+    }));
+
+    content.querySelectorAll('[data-preview-img]').forEach((el) => el.addEventListener('click', () => {
+      const src = el.getAttribute('data-preview-img');
+      openModal('Fotoğraf Önizleme', `<img src="${escapeHtml(src)}" alt="Fotoğraf" style="width:100%;border-radius:14px;display:block" />`);
+    }));
 
     content.querySelectorAll('[data-del-msg]').forEach((el) => el.addEventListener('click', async () => {
       await sb.from('messages').delete().eq('id', el.getAttribute('data-del-msg'));
@@ -2333,6 +2537,11 @@
     setupAuthEvents();
     setupPasswordToggles(document);
 
+    // Davet linki (?kayit=1) ile gelenleri doğrudan Kayıt Ol sekmesine yönlendir
+    if (new URLSearchParams(window.location.search).get('kayit') === '1') {
+      showAuthPanel('register-form');
+    }
+
     document.getElementById('btn-theme').addEventListener('click', toggleTheme);
     document.getElementById('auth-theme-btn').addEventListener('click', toggleTheme);
     document.getElementById('btn-notifs').addEventListener('click', openNotificationsModal);
@@ -2348,23 +2557,25 @@
     });
 
     if (sb) {
+      let authBootstrapped = false;
+
       sb.auth.onAuthStateChange((event, session) => {
         if (event === 'PASSWORD_RECOVERY') {
           ui.isRecoveryMode = true;
           renderApp();
           showAuthPanel('forgot-step2-form');
         } else if (event === 'SIGNED_IN' && session && session.user && !ui.isRecoveryMode) {
-          // Supabase JS v2 auth lock deadlock'ını önlemek için setTimeout ile çalıştır
           setTimeout(() => {
             handleSignedIn(session.user);
           }, 0);
-        } else if (event === 'SIGNED_OUT') {
+        } else if (event === 'SIGNED_OUT' && authBootstrapped) {
           state.currentUserId = null;
           renderApp();
         }
       });
 
       const { data } = await sb.auth.getSession();
+      authBootstrapped = true;
       if (data && data.session && data.session.user && !ui.isRecoveryMode) {
         await handleSignedIn(data.session.user);
       } else {
