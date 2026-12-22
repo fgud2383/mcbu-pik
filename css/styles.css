@@ -733,6 +733,28 @@ a { color: inherit; text-decoration: none; }
   margin: 8px auto 12px;
 }
 
+.chat-photo-img {
+  display: block;
+  max-width: 240px;
+  max-height: 260px;
+  width: 100%;
+  border-radius: 11px;
+  object-fit: cover;
+  margin-bottom: 6px;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.chat-photo-pending {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px dashed rgba(245, 158, 11, 0.55);
+  font-size: 0.78rem;
+  color: #fbbf24;
+  margin-bottom: 4px;
+}
+
 .content { width: 100%; max-width: 1100px; margin: 0 auto; padding: 18px 16px 24px; }
 
 .bottom-nav {
