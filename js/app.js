@@ -1141,7 +1141,7 @@
       if (password.length < 6) return setAuthAlert('Şifreniz en az 6 karakter olmalıdır.');
       if (password !== confirmPass) return setAuthAlert('Şifreler birbiriyle eşleşmiyor.');
 
-      setAuthAlert('Hesabınız oluşturuluyor ve doğrulama e-postası gönderiliyor...', 'info');
+      setAuthAlert('Hesabınız oluşturuluyor...', 'info');
       const { data, error } = await sb.auth.signUp({
         email,
         password,
@@ -1152,6 +1152,13 @@
       });
 
       if (error) {
+        const raw = (error.message || '').toLowerCase();
+        if (raw.includes('confirmation email') || raw.includes('rate limit')) {
+          return setAuthAlert('E-posta gönderim limiti doldu. Yönetici Supabase panelinden "Confirm email" ayarını kapattığında veya SMTP bağladığında kayıt anında açılacaktır.');
+        }
+        if (raw.includes('already registered') || raw.includes('already been registered')) {
+          return setAuthAlert('Bu e-posta adresiyle zaten kayıtlı bir hesap var. Giriş Yap sekmesini kullanın.');
+        }
         return setAuthAlert('Kayıt hatası: ' + error.message);
       }
 
