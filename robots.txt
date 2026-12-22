@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://fgud2383.github.io/mcbu-pik/sitemap.xml
