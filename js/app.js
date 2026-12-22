@@ -67,8 +67,27 @@
     return state.roles.find((r) => r.id === roleId) || state.roles[state.roles.length - 1];
   }
 
-  function getUserRole(user) {
-    return getRoleById(user ? user.roleId : 'role-member');
+  function getUserRoles(user) {
+    if (!user) return [getRoleById('role-member')];
+    const ids = Array.isArray(user.roleIds) && user.roleIds.length ? user.roleIds : [user.roleId || 'role-member'];
+    const found = ids.map((id) => state.roles.find((r) => r.id === id)).filter(Boolean);
+    return found.length ? found : [getRoleById('role-member')];
+  }
+
+  function getUserPrimaryRole(user) {
+    const roles = getUserRoles(user);
+    return (
+      roles.find((r) => r.id === 'role-admin') ||
+      roles.find((r) => r.id === 'role-baskan') ||
+      roles.find((r) => r.id !== 'role-member') ||
+      roles[0]
+    );
+  }
+
+  function formatUserRoleNames(user) {
+    return getUserRoles(user)
+      .map((r) => r.name)
+      .join(', ');
   }
 
   function isFullAccessRole(role) {
@@ -78,16 +97,15 @@
   function hasPerm(permId) {
     const u = currentUser();
     if (!u) return false;
-    const r = getUserRole(u);
-    if (!r) return false;
-    if (isFullAccessRole(r)) return true;
+    const roles = getUserRoles(u);
+    if (roles.some((r) => isFullAccessRole(r))) return true;
     if (permId === 'manage_members' || permId === 'manage_roles') return false;
-    return !!(Array.isArray(r.permissions) && r.permissions.includes(permId));
+    return roles.some((r) => Array.isArray(r.permissions) && r.permissions.includes(permId));
   }
 
   function isSiteAdmin() {
     const u = currentUser();
-    return u ? isFullAccessRole(getUserRole(u)) : false;
+    return u ? getUserRoles(u).some((r) => isFullAccessRole(r)) : false;
   }
 
   function getSettings() {
@@ -145,7 +163,7 @@
       u.department,
       u.team || '-',
       u.email,
-      getUserRole(u).name,
+      formatUserRoleNames(u),
       u.status === 'active' ? 'Aktif' : 'Onay Bekliyor',
       u.emailVerified ? 'Evet' : 'Hayir',
       u.joinedAt || ''
@@ -394,11 +412,7 @@
 
     document.getElementById('tab-login').classList.toggle('active', panel === 'login-form');
     document.getElementById('tab-register').classList.toggle('active', panel === 'register-form');
-    if (panel === 'register-form' && state.users.length === 0) {
-      setAuthAlert('İlk oluşturulan hesap otomatik olarak Admin (tam yetki) olur. Sadece Admin ve Başkan tüm yetkilere sahiptir.', 'info');
-    } else {
-      setAuthAlert('');
-    }
+    setAuthAlert('');
   }
 
   function setAuthAlert(msg, type = 'error') {
@@ -526,7 +540,6 @@
         return;
       }
 
-      const isFirstUser = state.users.length === 0;
       const newUser = {
         id: 'u-' + Date.now(),
         name,
@@ -534,9 +547,9 @@
         password,
         studentNo,
         department,
-        team,
-        roleId: isFirstUser ? 'role-admin' : 'role-member',
-        status: isFirstUser ? 'active' : getSettings().requireApproval ? 'pending' : 'active',
+        team: team || 'Üye',
+        roleIds: ['role-member'],
+        status: getSettings().requireApproval ? 'pending' : 'active',
         emailVerified: false,
         phone: '',
         bio: 'MCBÜ PİK üyesi.',
@@ -685,10 +698,12 @@
   function renderShellChrome() {
     const user = currentUser();
     if (!user) return;
-    const role = getUserRole(user);
+    const roleLabelText = formatUserRoleNames(user);
 
     const openTasksCount = state.tasks.filter((t) => t.status !== 'done').length;
     const pendingMembersCount = state.users.filter((u) => u.status === 'pending').length;
+    const pendingRoleReqsCount = (state.roleRequests || []).filter((rq) => rq.status === 'pending').length;
+    const adminPendingTotal = pendingMembersCount + pendingRoleReqsCount;
     const navItems = getNavItems();
 
     const sidebarNav = document.getElementById('sidebar-nav');
@@ -696,7 +711,9 @@
       let badge = '';
       if (item.id === 'tasks' && openTasksCount > 0) {
         badge = `<span class="nav-badge">${openTasksCount}</span>`;
-      } else if ((item.id === 'members' || item.id === 'admin') && hasPerm('manage_members') && pendingMembersCount > 0) {
+      } else if (item.id === 'admin' && adminPendingTotal > 0) {
+        badge = `<span class="nav-badge" style="background:var(--warning)">${adminPendingTotal}</span>`;
+      } else if (item.id === 'members' && hasPerm('manage_members') && pendingMembersCount > 0) {
         badge = `<span class="nav-badge" style="background:var(--warning)">${pendingMembersCount}</span>`;
       }
       return `
@@ -712,7 +729,7 @@
       <div class="avatar">${escapeHtml(getInitials(user.name))}</div>
       <div class="sidebar-user-info">
         <div class="sidebar-user-name">${escapeHtml(user.name)}</div>
-        <div class="sidebar-user-role">${escapeHtml(role.name)}</div>
+        <div class="sidebar-user-role">${escapeHtml(roleLabelText)}</div>
       </div>
       <button type="button" class="icon-btn" id="sidebar-logout" title="Çıkış Yap" style="width:34px;height:34px">
         ${ICONS.logout}
@@ -742,7 +759,7 @@
 
     const activeItem = navItems.find((n) => n.id === ui.activeTab) || navItems[0];
     document.getElementById('topbar-title').textContent = activeItem.id === 'admin' ? 'Admin Kontrol Merkezi' : activeItem.label;
-    document.getElementById('topbar-subtitle').textContent = `MCBÜ PİK • ${role.name}`;
+    document.getElementById('topbar-subtitle').textContent = `MCBÜ PİK • ${getUserPrimaryRole(user).name}`;
 
     const unreadCount = state.notifications.filter((n) => !n.read).length;
     document.getElementById('btn-notifs').innerHTML =
@@ -787,7 +804,7 @@
 
     const roleChartHtml = state.roles
       .map((r) => {
-        const count = state.users.filter((u) => u.roleId === r.id).length;
+        const count = state.users.filter((u) => getUserRoles(u).some((ur) => ur.id === r.id)).length;
         const pct = totalUsers ? Math.round((count / totalUsers) * 100) : 0;
         return `
           <div class="chart-row">
@@ -803,6 +820,7 @@
       })
       .join('');
 
+    const pendingRoleReqs = (state.roleRequests || []).filter((rq) => rq.status === 'pending');
     const logs = state.auditLogs || [];
 
     return `
@@ -889,6 +907,36 @@
             <span>🟢 Biten: <strong>${doneTasks}</strong></span>
             <span>🔵 Süren: <strong>${inProgTasks}</strong></span>
             <span>🟡 Bekleyen: <strong>${todoTasks}</strong></span>
+          </div>
+
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <strong style="font-size:0.86rem">Bekleyen Rol İstekleri</strong>
+              <span class="badge ${pendingRoleReqs.length ? 'badge-amber' : 'badge-green'}">${pendingRoleReqs.length} istek</span>
+            </div>
+            ${
+              pendingRoleReqs.length
+                ? pendingRoleReqs
+                    .map((rq) => {
+                      const reqUser = state.users.find((u) => u.id === rq.userId);
+                      const reqRole = getRoleById(rq.roleId);
+                      return `
+                  <div class="audit-item">
+                    <div>
+                      <strong>${escapeHtml(reqUser ? reqUser.name : 'Üye')}</strong>
+                      <span class="badge ${roleBadgeClass(reqRole.color)}" style="margin-left:6px">${escapeHtml(reqRole.name)}</span>
+                      ${rq.note ? `<div style="font-size:0.74rem;color:var(--text-muted);margin-top:3px">"${escapeHtml(rq.note)}"</div>` : ''}
+                    </div>
+                    <div style="display:flex;gap:6px;flex-shrink:0">
+                      <button type="button" class="btn btn-primary btn-sm" data-approve-rolereq="${rq.id}">Kabul Et</button>
+                      <button type="button" class="btn btn-danger btn-sm" data-reject-rolereq="${rq.id}">Reddet</button>
+                    </div>
+                  </div>
+                `;
+                    })
+                    .join('')
+                : `<div style="font-size:0.8rem;color:var(--text-muted)">Bekleyen rol isteği bulunmuyor.</div>`
+            }
           </div>
 
           <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
@@ -985,7 +1033,7 @@
   // ========================================================================
   function renderDashboard() {
     const user = currentUser();
-    const role = getUserRole(user);
+    const userRoles = getUserRoles(user);
     const activeMembers = state.users.filter((u) => u.status === 'active').length;
     const upcomingEvents = state.events.filter((e) => e.status === 'upcoming');
     const openTasks = state.tasks.filter((t) => t.status !== 'done');
@@ -1003,7 +1051,9 @@
             <div class="hero-greeting">Merhaba, ${escapeHtml(user.name.split(' ')[0])} 👋</div>
             <div class="hero-sub">MCBÜ PİK • ${escapeHtml(user.department)}${user.team ? ' (' + escapeHtml(user.team) + ')' : ''}</div>
           </div>
-          <span class="hero-pill">${escapeHtml(role.name)}</span>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end">
+            ${userRoles.map((r) => `<span class="hero-pill">${escapeHtml(r.name)}</span>`).join('')}
+          </div>
         </div>
       </section>
 
@@ -1059,8 +1109,8 @@
           <span>${hasPerm('manage_announcements') ? 'Duyuru Yap' : 'Bildirimler'}</span>
         </button>
         <button type="button" class="quick-btn" id="qa-card">
-          <div class="quick-icon" style="background:var(--success-soft);color:var(--success)">${hasPerm('manage_roles') ? ICONS.shield : ICONS.card}</div>
-          <span>${hasPerm('manage_roles') ? 'Roller' : 'Üye Kartım'}</span>
+          <div class="quick-icon" style="background:var(--success-soft);color:var(--success)">${ICONS.shield}</div>
+          <span>${hasPerm('manage_roles') ? 'Roller' : 'Rol İste'}</span>
         </button>
       </section>
 
@@ -1310,6 +1360,7 @@
           <p style="font-size:0.8rem;color:var(--text-muted)">Üye listesi, özel rol oluşturma ve yetki atama</p>
         </div>
         <div style="display:flex;gap:8px">
+          ${!isSiteAdmin() ? `<button type="button" class="btn btn-primary btn-sm" id="btn-request-role">+ Rol İste</button>` : ''}
           ${canRoles && ui.memberSubTab === 'roles' ? `<button type="button" class="btn btn-primary btn-sm" id="btn-create-role">+ Rol Oluştur</button>` : ''}
           ${canMembers && ui.memberSubTab === 'list' ? `<button type="button" class="btn btn-primary btn-sm" id="btn-add-member">+ Üye Ekle</button>` : ''}
         </div>
@@ -1329,8 +1380,8 @@
     const teams = ['all', 'Üye', 'Yönetim Kurulu', 'Proje & Ar-Ge', 'Organizasyon', 'İletişim & Medya', 'Sponsorluk & Dış İlişkiler'];
 
     const filtered = state.users.filter((u) => {
-      const teamOk = ui.memberTeamFilter === 'all' || u.team === ui.memberTeamFilter;
-      const roleName = getUserRole(u).name.toLowerCase();
+      const teamOk = ui.memberTeamFilter === 'all' || (u.team || 'Üye') === ui.memberTeamFilter;
+      const roleName = formatUserRoleNames(u).toLowerCase();
       const queryOk =
         !q ||
         u.name.toLowerCase().includes(q) ||
@@ -1367,7 +1418,7 @@
   function renderMemberCard(m) {
     const me = currentUser();
     const isSelf = m.id === me.id;
-    const role = getUserRole(m);
+    const roles = getUserRoles(m);
     const canAssignRole = hasPerm('manage_roles');
     const canManageMembers = hasPerm('manage_members');
 
@@ -1377,7 +1428,7 @@
         <div class="member-info">
           <div class="member-name">
             <span>${escapeHtml(m.name)}</span>
-            <span class="badge ${roleBadgeClass(role.color)}">${escapeHtml(role.name)}</span>
+            ${roles.map((r) => `<span class="badge ${roleBadgeClass(r.color)}">${escapeHtml(r.name)}</span>`).join('')}
             ${m.status === 'pending' ? `<span class="badge badge-amber">Onay Bekliyor</span>` : ''}
             ${m.emailVerified ? `<span class="badge badge-green" title="E-posta doğrulandı">✓ Doğrulanmış</span>` : `<span class="badge badge-red">E-posta Onaysız</span>`}
           </div>
@@ -1393,7 +1444,7 @@
                   }
                   ${
                     canAssignRole
-                      ? `<button type="button" class="btn btn-secondary btn-sm" data-assign-role="${m.id}">Rol Ata</button>`
+                      ? `<button type="button" class="btn btn-secondary btn-sm" data-assign-role="${m.id}">Rolleri Yönet</button>`
                       : ''
                   }
                   ${
@@ -1417,7 +1468,7 @@
       <div class="grid-2">
         ${state.roles
           .map((r) => {
-            const count = state.users.filter((u) => u.roleId === r.id).length;
+            const count = state.users.filter((u) => getUserRoles(u).some((ur) => ur.id === r.id)).length;
             return `
               <div class="card">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
@@ -1452,9 +1503,10 @@
   // ========================================================================
   function renderProfile() {
     const u = currentUser();
-    const role = getUserRole(u);
+    const userRoles = getUserRoles(u);
     const myEvents = state.events.filter((e) => e.attendees.includes(u.id)).length;
     const myDoneTasks = state.tasks.filter((t) => t.assigneeId === u.id && t.status === 'done').length;
+    const myRoleReqs = (state.roleRequests || []).filter((rq) => rq.userId === u.id);
 
     return `
       <div class="grid-2">
@@ -1462,13 +1514,15 @@
           <div class="id-card">
             <div class="id-card-top">
               <div style="display:flex;align-items:center;gap:10px">
-                <img src="./assets/icon.svg" alt="PİK" style="width:36px;height:36px;border-radius:10px" />
+                <img src="./assets/logo.jpg?v=5" alt="PİK" style="width:38px;height:38px;border-radius:10px;object-fit:cover;border:1px solid rgba(255,255,255,0.2)" />
                 <div>
                   <div style="font-weight:800;font-size:0.95rem;letter-spacing:0.02em">MCBÜ PİK</div>
                   <div style="font-size:0.7rem;opacity:0.85">DİJİTAL ÜYE KARTI</div>
                 </div>
               </div>
-              <span class="hero-pill">${escapeHtml(role.name)}</span>
+              <div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">
+                ${userRoles.map((r) => `<span class="hero-pill">${escapeHtml(r.name)}</span>`).join('')}
+              </div>
             </div>
 
             <div class="id-card-body">
@@ -1492,6 +1546,35 @@
               <div style="font-size:1.4rem;font-weight:800;color:var(--success)">${myDoneTasks}</div>
               <div style="font-size:0.78rem;color:var(--text-muted)">Tamamlanan Görev</div>
             </div>
+          </div>
+
+          <div class="card">
+            <div class="section-header" style="margin-bottom:8px">
+              <h3 style="font-size:0.95rem;font-weight:800">Rollerim & Rol İsteği</h3>
+              <button type="button" id="btn-profile-req-role" class="btn btn-primary btn-sm">+ Rol İste</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+              ${userRoles.map((r) => `<span class="badge ${roleBadgeClass(r.color)}">${escapeHtml(r.name)}</span>`).join('')}
+            </div>
+            ${
+              myRoleReqs.length
+                ? `<div style="border-top:1px solid var(--border);padding-top:8px">
+                    ${myRoleReqs
+                      .slice(0, 4)
+                      .map((rq) => {
+                        const rr = getRoleById(rq.roleId);
+                        const stMap = {
+                          pending: ['badge-amber', 'Bekliyor'],
+                          approved: ['badge-green', 'Onaylandı'],
+                          rejected: ['badge-red', 'Reddedildi']
+                        };
+                        const [sc, st] = stMap[rq.status] || stMap.pending;
+                        return `<div class="audit-item"><span>${escapeHtml(rr.name)}</span><span class="badge ${sc}">${st}</span></div>`;
+                      })
+                      .join('')}
+                  </div>`
+                : `<div style="font-size:0.78rem;color:var(--text-muted)">Yeni bir kulüp rolü için istek gönderdiğinizde Admin / Başkan onayına düşer.</div>`
+            }
           </div>
 
           <div class="card">
@@ -1664,22 +1747,29 @@
   }
 
   function openAssignRoleModal(member) {
+    const currentIds = getUserRoles(member).map((r) => r.id);
     openModal(
-      'Üyeye Rol Ata',
+      'Üyeye Roller Ata (Çoklu Seçim)',
       `
       <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:14px">
-        <strong>${escapeHtml(member.name)}</strong> (${escapeHtml(member.studentNo)}) için yeni rol seçin:
+        <strong>${escapeHtml(member.name)}</strong> (${escapeHtml(member.studentNo)}) için birden fazla rol seçebilirsiniz:
       </p>
       <form id="modal-assign-role-form">
         <div class="form-group">
-          <label class="form-label">Rol Seçimi</label>
-          <select name="roleId" class="form-select">
+          <div class="perm-grid">
             ${state.roles
-              .map((r) => `<option value="${r.id}" ${member.roleId === r.id ? 'selected' : ''}>${escapeHtml(r.name)}</option>`)
+              .map(
+                (r) => `
+              <label class="perm-item">
+                <input type="checkbox" name="roleIds" value="${r.id}" ${currentIds.includes(r.id) ? 'checked' : ''} />
+                <span class="badge ${roleBadgeClass(r.color)}">${escapeHtml(r.name)}</span>
+              </label>
+            `
+              )
               .join('')}
-          </select>
+          </div>
         </div>
-        <button type="submit" class="btn btn-primary btn-full">Rolü Ata</button>
+        <button type="submit" class="btn btn-primary btn-full">Rolleri Kaydet</button>
       </form>
       `
     );
@@ -1687,13 +1777,85 @@
     document.getElementById('modal-assign-role-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
-      member.roleId = fd.get('roleId').toString();
-      const newRole = getRoleById(member.roleId);
-      logAudit('Rol Atandı', `${member.name} → ${newRole.name}`);
+      const selected = fd.getAll('roleIds').map((x) => x.toString());
+      member.roleIds = selected.length ? selected : ['role-member'];
+      const names = formatUserRoleNames(member);
+      logAudit('Rol Atandı', `${member.name} → ${names}`);
       persist();
       closeModal();
+      renderShellChrome();
       renderCurrentView();
-      showToast(`${member.name} yeni rolü: ${newRole.name}`);
+      showToast(`${member.name} rolleri güncellendi: ${names}`);
+    });
+  }
+
+  function openRoleRequestModal() {
+    const u = currentUser();
+    const myRoleIds = getUserRoles(u).map((r) => r.id);
+    const available = state.roles.filter((r) => r.id !== 'role-admin' && !myRoleIds.includes(r.id));
+
+    if (!available.length) {
+      showToast('İsteyebileceğiniz yeni bir rol bulunmuyor.');
+      return;
+    }
+
+    openModal(
+      'Rol İsteği Gönder',
+      `
+      <p style="font-size:0.84rem;color:var(--text-secondary);margin-bottom:12px">
+        Talep ettiğiniz rol Admin veya Başkan tarafından onaylandığında hesabınıza eklenir.
+      </p>
+      <form id="modal-rolereq-form">
+        <div class="form-group">
+          <label class="form-label">İstenen Rol</label>
+          <select name="roleId" class="form-select">
+            ${available.map((r) => `<option value="${r.id}">${escapeHtml(r.name)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Kısa Açıklama (İsteğe Bağlı)</label>
+          <textarea name="note" class="form-textarea" placeholder="Örn: Proje geliştirme ve etkinlik ekibinde yer almak istiyorum."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">İsteği Admin Onayına Gönder</button>
+      </form>
+      `
+    );
+
+    document.getElementById('modal-rolereq-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const roleId = fd.get('roleId').toString();
+      const note = fd.get('note').toString().trim();
+      const exists = (state.roleRequests || []).some(
+        (rq) => rq.userId === u.id && rq.roleId === roleId && rq.status === 'pending'
+      );
+      if (exists) {
+        showToast('Bu rol için zaten bekleyen bir isteğiniz var.');
+        return;
+      }
+
+      state.roleRequests = state.roleRequests || [];
+      state.roleRequests.unshift({
+        id: 'rq-' + Date.now(),
+        userId: u.id,
+        roleId,
+        note,
+        status: 'pending',
+        createdAt: new Date().toISOString()
+      });
+      const rName = getRoleById(roleId).name;
+      state.notifications.unshift({
+        id: 'n-' + Date.now(),
+        text: `${u.name}, "${rName}" rolü için istek gönderdi.`,
+        time: 'Az önce',
+        read: false
+      });
+      logAudit('Rol İsteği', `${u.name} → "${rName}" rolünü talep etti.`);
+      persist();
+      closeModal();
+      renderShellChrome();
+      renderCurrentView();
+      showToast(`"${rName}" rol isteğiniz gönderildi!`);
     });
   }
 
@@ -2038,7 +2200,7 @@
         id: 'u-' + Date.now(),
         name: fd.get('name').toString().trim(),
         studentNo: fd.get('studentNo').toString().trim(),
-        roleId: fd.get('roleId').toString(),
+        roleIds: [fd.get('roleId').toString()],
         department: fd.get('department').toString().trim(),
         team: fd.get('team').toString(),
         email: fd.get('email').toString().trim().toLowerCase(),
@@ -2186,13 +2348,52 @@
         if (hasPerm('manage_roles')) {
           ui.activeTab = 'members';
           ui.memberSubTab = 'roles';
+          renderShellChrome();
+          renderCurrentView();
         } else {
-          ui.activeTab = 'profile';
+          openRoleRequestModal();
         }
-        renderShellChrome();
-        renderCurrentView();
       });
     }
+
+    const btnReqRole = document.getElementById('btn-request-role');
+    if (btnReqRole) btnReqRole.addEventListener('click', openRoleRequestModal);
+
+    const btnProfReqRole = document.getElementById('btn-profile-req-role');
+    if (btnProfReqRole) btnProfReqRole.addEventListener('click', openRoleRequestModal);
+
+    // Rol isteği kabul / reddet
+    content.querySelectorAll('[data-approve-rolereq]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const rq = (state.roleRequests || []).find((x) => x.id === el.getAttribute('data-approve-rolereq'));
+        if (!rq) return;
+        const member = state.users.find((u) => u.id === rq.userId);
+        if (member) {
+          member.roleIds = Array.isArray(member.roleIds) ? member.roleIds : ['role-member'];
+          if (!member.roleIds.includes(rq.roleId)) member.roleIds.push(rq.roleId);
+        }
+        rq.status = 'approved';
+        const rName = getRoleById(rq.roleId).name;
+        logAudit('Rol Onaylandı', `${member ? member.name : 'Üye'} → ${rName}`);
+        persist();
+        renderShellChrome();
+        renderCurrentView();
+        showToast(`Rol isteği onaylandı: ${rName}`);
+      });
+    });
+
+    content.querySelectorAll('[data-reject-rolereq]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const rq = (state.roleRequests || []).find((x) => x.id === el.getAttribute('data-reject-rolereq'));
+        if (!rq) return;
+        rq.status = 'rejected';
+        logAudit('Rol Reddedildi', `${getRoleById(rq.roleId).name} rol isteği reddedildi.`);
+        persist();
+        renderShellChrome();
+        renderCurrentView();
+        showToast('Rol isteği reddedildi.');
+      });
+    });
 
     const btnNewAnn = document.getElementById('btn-new-ann');
     if (btnNewAnn) btnNewAnn.addEventListener('click', openNewAnnouncementModal);
@@ -2377,7 +2578,8 @@
         const rid = el.getAttribute('data-del-role');
         if (!confirm('Bu rolü silmek istediğinize emin misiniz? Bu roldeki üyeler "Üye" rolüne aktarılacaktır.')) return;
         state.users.forEach((u) => {
-          if (u.roleId === rid) u.roleId = 'role-member';
+          u.roleIds = (Array.isArray(u.roleIds) ? u.roleIds : ['role-member']).filter((id) => id !== rid);
+          if (!u.roleIds.length) u.roleIds = ['role-member'];
         });
         state.roles = state.roles.filter((r) => r.id !== rid);
         persist();
