@@ -87,7 +87,7 @@
     if (!sb || !state.currentUserId) return;
 
     try {
-      const [rolesRes, profilesRes, reqsRes, annRes, evRes, taskRes, setRes, logRes, metaLogsRes, msgRes] = await Promise.all([
+      const [rolesRes, profilesRes, reqsRes, annRes, evRes, taskRes, setRes, logRes, metaLogsRes, groupsRes, msgRes] = await Promise.all([
         sb.from('roles').select('*').order('created_at', { ascending: true }),
         sb.from('profiles').select('*').order('created_at', { ascending: false }),
         sb.from('role_requests').select('*').order('created_at', { ascending: false }),
@@ -97,7 +97,8 @@
         sb.from('site_settings').select('*').eq('id', 1).maybeSingle(),
         sb.from('audit_logs').select('*').not('action', 'in', '("Gezi QR İmza","Gezi Dönüş Yoklama","Etkinlik Fotoğrafı","Etkinlik Anketi")').order('created_at', { ascending: false }).limit(30),
         sb.from('audit_logs').select('*').in('action', ['Gezi QR İmza', 'Gezi Dönüş Yoklama', 'Etkinlik Fotoğrafı', 'Etkinlik Anketi']).order('created_at', { ascending: false }).limit(500),
-        sb.from('messages').select('*').order('created_at', { ascending: true }).limit(150)
+        sb.from('chat_groups').select('*').order('created_at', { ascending: false }),
+        sb.from('messages').select('*').order('created_at', { ascending: true }).limit(200)
       ]);
 
       if (rolesRes.data && rolesRes.data.length) {
@@ -257,11 +258,24 @@
         });
       }
 
+      if (groupsRes && groupsRes.data) {
+        state.chatGroups = groupsRes.data.map((g) => ({
+          id: g.id,
+          name: g.name,
+          createdBy: g.created_by,
+          memberIds: g.member_ids || [],
+          createdAt: g.created_at
+        }));
+      } else {
+        state.chatGroups = state.chatGroups || [];
+      }
+
       if (msgRes.data) {
         state.messages = msgRes.data.map((m) => ({
           id: m.id,
           senderId: m.sender_id,
           recipientId: m.recipient_id,
+          groupId: m.group_id || null,
           body: m.body || '',
           imageUrl: m.image_url || '',
           imageApproved: m.image_approved !== false,
@@ -320,12 +334,13 @@
     realtimeChannel = sb
       .channel('pik-messages-live')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, async (payload) => {
-        const { data } = await sb.from('messages').select('*').order('created_at', { ascending: true }).limit(150);
+        const { data } = await sb.from('messages').select('*').order('created_at', { ascending: true }).limit(200);
         if (data) {
           state.messages = data.map((m) => ({
             id: m.id,
             senderId: m.sender_id,
             recipientId: m.recipient_id,
+            groupId: m.group_id || null,
             body: m.body || '',
             imageUrl: m.image_url || '',
             imageApproved: m.image_approved !== false,
@@ -338,6 +353,10 @@
           if (ui.activeTab === 'messages' || ui.activeTab === 'admin') renderCurrentView();
           renderShellChrome();
         }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_groups' }, async () => {
+        await syncFromCloud();
+        if (ui.activeTab === 'messages') renderCurrentView();
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcements' }, async (payload) => {
         await syncFromCloud();
@@ -578,7 +597,8 @@
 
       const { error: insErr } = await sb.from('messages').insert({
         sender_id: u.id,
-        recipient_id: ui.chatPeerId || null,
+        recipient_id: ui.chatGroupId ? null : (ui.chatPeerId || null),
+        group_id: ui.chatGroupId || null,
         body: caption,
         image_url: data.publicUrl
       });
@@ -1532,7 +1552,58 @@
     const unreadNotifsCount = getLiveNotifications().filter((n) => !seenIds.has(n.id)).length;
     document.getElementById('btn-notifs').innerHTML = ICONS.bell + (unreadNotifsCount > 0 ? `<span class="notif-dot">${unreadNotifsCount}</span>` : '');
     document.getElementById('btn-profile-shortcut').innerHTML = renderAvatarInner(user);
+    renderEmailVerifyBanner(user);
     applyTheme();
+  }
+
+  function renderEmailVerifyBanner(user) {
+    const banner = document.getElementById('email-verify-banner');
+    if (!banner) return;
+    if (!user || user.emailVerified) {
+      banner.classList.add('hidden');
+      banner.innerHTML = '';
+      return;
+    }
+    banner.classList.remove('hidden');
+    banner.innerHTML = `
+      <div>📧 <strong>E-posta adresiniz henüz doğrulanmamış</strong> (${escapeHtml(user.email)}). Hesabınızı doğrulamak için lütfen e-posta onayı yapın.</div>
+      <div class="email-verify-actions">
+        <button type="button" id="btn-banner-resend-email" class="btn btn-primary btn-sm">Doğrulama Maili Gönder</button>
+        <button type="button" id="btn-banner-check-email" class="btn btn-secondary btn-sm">✓ Doğruladım</button>
+      </div>
+    `;
+
+    document.getElementById('btn-banner-resend-email')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      try {
+        const { error } = await sb.auth.resend({
+          type: 'signup',
+          email: user.email,
+          options: { emailRedirectTo: REDIRECT_URL }
+        });
+        if (error) {
+          showToast('Doğrulama maili gönderilemedi (SMTP ayarını kontrol edin): ' + error.message);
+        } else {
+          showToast(`${maskEmail(user.email)} adresine doğrulama bağlantısı gönderildi! 📧`);
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('btn-banner-check-email')?.addEventListener('click', async () => {
+      const { data } = await sb.auth.getUser();
+      if (data && data.user && data.user.email_confirmed_at) {
+        await sb.from('profiles').update({ email_verified: true }).eq('id', user.id);
+        await syncFromCloud();
+        renderShellChrome();
+        renderCurrentView();
+        showToast('E-posta adresiniz doğrulandı! 🎉');
+      } else {
+        showToast('E-postanız henüz onaylanmamış görünüyor. Gelen kutunuzdaki bağlantıya tıklayın.');
+      }
+    });
   }
 
   // ========================================================================
@@ -1982,35 +2053,108 @@
   // ========================================================================
   // SAYFA 3.5: MESAJLAR (KULÜP GENEL SOHBETİ & BİREBİR DM)
   // ========================================================================
+  function openNewGroupModal() {
+    const me = currentUser();
+    const others = state.users.filter((u) => u.id !== me.id);
+    openModal('Yeni Grup Sohbeti Oluştur', `
+      <form id="modal-new-group-form">
+        <div class="form-group">
+          <label class="form-label" for="new-group-name">Grup Adı *</label>
+          <input id="new-group-name" class="form-input" maxlength="60" placeholder="Örn: Gezi Ekibi, MECHATHON Takımı..." required />
+        </div>
+        <label class="form-label">Gruba Eklenecek Üyeler</label>
+        <div class="group-member-picker">
+          ${others.length ? others.map((u) => `
+            <label class="group-member-opt">
+              <input type="checkbox" name="groupMembers" value="${u.id}" />
+              <div class="avatar" style="width:28px;height:28px;font-size:0.68rem">${renderAvatarInner(u)}</div>
+              <div style="min-width:0;flex:1">
+                <div style="font-weight:700">${escapeHtml(u.name)}</div>
+                <div style="font-size:0.72rem;color:var(--text-muted)">${escapeHtml(u.department)}</div>
+              </div>
+            </label>
+          `).join('') : `<div style="font-size:0.8rem;color:var(--text-muted);padding:8px">Eklenebilecek başka üye yok.</div>`}
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Grubu Oluştur 👥</button>
+      </form>
+    `);
+
+    document.getElementById('modal-new-group-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('new-group-name').value.trim();
+      if (!name) return showToast('Lütfen grup adı girin.');
+      const selected = Array.from(e.target.querySelectorAll('input[name="groupMembers"]:checked')).map((el) => el.value);
+      const memberIds = Array.from(new Set([me.id, ...selected]));
+      const { data, error } = await sb.from('chat_groups').insert({
+        name,
+        created_by: me.id,
+        member_ids: memberIds
+      }).select().single();
+
+      if (error) return showToast('Grup oluşturulamadı: ' + error.message);
+      ui.chatPeerId = null;
+      ui.chatGroupId = data.id;
+      await syncFromCloud();
+      closeModal();
+      renderCurrentView();
+      showToast(`"${name}" grup sohbeti oluşturuldu! 👥`);
+    });
+  }
+
   function renderMessages() {
     const me = currentUser();
     const others = state.users.filter((u) => u.id !== me.id);
-    const activePeer = ui.chatPeerId ? state.users.find((u) => u.id === ui.chatPeerId) : null;
+    const groups = state.chatGroups || [];
+    const activeGroup = ui.chatGroupId ? groups.find((g) => g.id === ui.chatGroupId) : null;
+    const activePeer = !activeGroup && ui.chatPeerId ? state.users.find((u) => u.id === ui.chatPeerId) : null;
 
     const visibleMessages = state.messages.filter((m) => {
-      const inRoom = !ui.chatPeerId
-        ? !m.recipientId
-        : (m.senderId === me.id && m.recipientId === ui.chatPeerId) ||
-          (m.senderId === ui.chatPeerId && m.recipientId === me.id);
+      let inRoom = false;
+      if (activeGroup) {
+        inRoom = m.groupId === activeGroup.id;
+      } else if (activePeer) {
+        inRoom = !m.groupId && (
+          (m.senderId === me.id && m.recipientId === activePeer.id) ||
+          (m.senderId === activePeer.id && m.recipientId === me.id)
+        );
+      } else {
+        inRoom = !m.groupId && !m.recipientId;
+      }
       if (!inRoom) return false;
-      // Onaylanmamış fotoğrafları yalnızca gönderen kişi ve Admin/Başkan görebilir
       if (m.imageUrl && !m.imageApproved && m.senderId !== me.id && !isSiteAdmin()) {
         return false;
       }
       return true;
     });
 
+    const headerTitle = activeGroup
+      ? activeGroup.name
+      : activePeer
+        ? activePeer.name
+        : 'MCBÜ PİK — Genel Sohbet';
+    const headerSub = activeGroup
+      ? `Grup Sohbeti • ${(activeGroup.memberIds || []).length} üye`
+      : activePeer
+        ? formatUserRoleNames(activePeer)
+        : 'Canlı topluluk kanalı';
+    const placeholderText = activeGroup
+      ? `${activeGroup.name} grubuna mesaj yaz...`
+      : activePeer
+        ? `${activePeer.name} kişisine mesaj yaz...`
+        : 'Kulüp genel sohbetine mesaj yaz...';
+
     return `
       <div class="section-header">
         <div>
           <h2 class="section-title">Kulüp İçi Mesajlaşma</h2>
-          <p style="font-size:0.8rem;color:var(--text-muted)">Genel topluluk sohbeti ve üyeler arası güvenli özel mesajlaşma</p>
+          <p style="font-size:0.8rem;color:var(--text-muted)">Genel topluluk sohbeti, özel grup sohbetleri ve birebir mesajlaşma</p>
         </div>
+        <button type="button" id="btn-create-group" class="btn btn-primary btn-sm">+ Yeni Grup</button>
       </div>
 
       <div class="chat-layout">
         <div class="chat-list">
-          <button type="button" class="chat-peer ${!ui.chatPeerId ? 'active' : ''}" data-chat-peer="">
+          <button type="button" class="chat-peer ${!activePeer && !activeGroup ? 'active' : ''}" data-chat-peer="">
             <div class="avatar" style="background:linear-gradient(135deg,#000,#2557e8)">PİK</div>
             <div style="min-width:0;flex:1">
               <div style="font-size:0.86rem;font-weight:700">Kulüp Genel Sohbeti</div>
@@ -2018,11 +2162,24 @@
             </div>
           </button>
 
+          <div style="font-size:0.7rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;padding:8px 8px 4px;display:flex;justify-content:space-between;align-items:center">
+            <span>Grup Sohbetleri (${groups.length})</span>
+          </div>
+          ${groups.map((g) => `
+            <button type="button" class="chat-peer ${activeGroup && activeGroup.id === g.id ? 'active' : ''}" data-chat-group="${g.id}">
+              <div class="avatar" style="background:linear-gradient(135deg,#1d4ed8,#0ea5e9)">👥</div>
+              <div style="min-width:0;flex:1">
+                <div style="font-size:0.84rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(g.name)}</div>
+                <div style="font-size:0.72rem;color:var(--text-muted)">${(g.memberIds || []).length} üye</div>
+              </div>
+            </button>
+          `).join('') || `<div style="font-size:0.76rem;color:var(--text-muted);padding:4px 8px 8px">Henüz grup yok — “+ Yeni Grup” ile oluşturabilirsin.</div>`}
+
           <div style="font-size:0.7rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;padding:8px 8px 4px">Üyelerle Özel Mesaj (DM)</div>
           ${others
             .map(
               (u) => `
-            <button type="button" class="chat-peer ${ui.chatPeerId === u.id ? 'active' : ''}" data-chat-peer="${u.id}">
+            <button type="button" class="chat-peer ${activePeer && activePeer.id === u.id ? 'active' : ''}" data-chat-peer="${u.id}">
               <div class="avatar">${renderAvatarInner(u)}</div>
               <div style="min-width:0;flex:1">
                 <div style="font-size:0.84rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(u.name)}</div>
@@ -2036,13 +2193,16 @@
         <div class="chat-window">
           <div class="chat-header">
             <div style="display:flex;align-items:center;gap:10px">
-              <div class="avatar">${activePeer ? renderAvatarInner(activePeer) : 'PİK'}</div>
+              <div class="avatar">${activeGroup ? '👥' : activePeer ? renderAvatarInner(activePeer) : 'PİK'}</div>
               <div>
-                <div style="font-weight:800;font-size:0.94rem">${activePeer ? escapeHtml(activePeer.name) : 'MCBÜ PİK — Genel Sohbet'}</div>
-                <div style="font-size:0.74rem;color:var(--text-muted)">${activePeer ? escapeHtml(formatUserRoleNames(activePeer)) : 'Canlı topluluk kanalı'}</div>
+                <div style="font-weight:800;font-size:0.94rem">${escapeHtml(headerTitle)}</div>
+                <div style="font-size:0.74rem;color:var(--text-muted)">${escapeHtml(headerSub)}</div>
               </div>
             </div>
-            <span class="badge badge-green">● Canlı</span>
+            <div style="display:flex;align-items:center;gap:8px">
+              ${activeGroup && (activeGroup.createdBy === me.id || isSiteAdmin()) ? `<button type="button" class="btn btn-danger btn-sm" data-del-group="${activeGroup.id}">Grubu Sil</button>` : ''}
+              <span class="badge badge-green">● Canlı</span>
+            </div>
           </div>
 
           <div class="chat-messages" id="chat-messages-box">
@@ -2093,7 +2253,7 @@
           <form class="chat-composer" id="chat-form">
             <input type="file" id="chat-photo-input" accept="image/jpeg,image/png,image/webp" class="hidden" />
             <button type="button" id="btn-chat-photo" class="icon-btn" title="Fotoğraf Gönder (Admin/Başkan Onaylı)" aria-label="Fotoğraf Gönder" style="width:42px;height:42px;flex-shrink:0">📷</button>
-            <input type="text" id="chat-input" maxlength="1000" placeholder="${activePeer ? escapeHtml(activePeer.name) + ' kişisine mesaj yaz...' : 'Kulüp genel sohbetine mesaj yaz...'}" autocomplete="off" />
+            <input type="text" id="chat-input" maxlength="1000" placeholder="${escapeHtml(placeholderText)}" autocomplete="off" />
             <button type="submit" class="btn btn-primary btn-sm">Gönder</button>
           </form>
         </div>
@@ -3315,9 +3475,27 @@
       renderCurrentView();
     }));
 
+    on('btn-create-group', openNewGroupModal);
+
     content.querySelectorAll('[data-chat-peer]').forEach((el) => el.addEventListener('click', () => {
+      ui.chatGroupId = null;
       ui.chatPeerId = el.getAttribute('data-chat-peer') || null;
       renderCurrentView();
+    }));
+
+    content.querySelectorAll('[data-chat-group]').forEach((el) => el.addEventListener('click', () => {
+      ui.chatPeerId = null;
+      ui.chatGroupId = el.getAttribute('data-chat-group') || null;
+      renderCurrentView();
+    }));
+
+    content.querySelectorAll('[data-del-group]').forEach((el) => el.addEventListener('click', async () => {
+      if (!confirm('Bu grup sohbetini ve mesajlarını silmek istediğinize emin misiniz?')) return;
+      await sb.from('chat_groups').delete().eq('id', el.getAttribute('data-del-group'));
+      ui.chatGroupId = null;
+      await syncFromCloud();
+      renderCurrentView();
+      showToast('Grup sohbeti silindi.');
     }));
 
     const chatForm = document.getElementById('chat-form');
@@ -3332,7 +3510,8 @@
         inp.value = '';
         await sb.from('messages').insert({
           sender_id: currentUser().id,
-          recipient_id: ui.chatPeerId || null,
+          recipient_id: ui.chatGroupId ? null : (ui.chatPeerId || null),
+          group_id: ui.chatGroupId || null,
           body
         });
         await syncFromCloud();
@@ -3415,7 +3594,14 @@
       if (!ev) return;
       const uid = currentUser().id;
       const joined = ev.attendees.includes(uid);
-      if (!joined && ev.attendees.length >= ev.capacity) return showToast('Kontenjan dolu.');
+      if (!joined) {
+        if (ev.attendees.length >= ev.capacity) return showToast('Kontenjan dolu.');
+        // Etkinliğe katılmadan önce kayıt, sorumluluk taahhütnamesi ve dijital imza zorunlu
+        if (!getUserEventWaiver(ev.id, uid)) {
+          openTripWaiverSignModal(ev);
+          return;
+        }
+      }
       const attendees = joined ? ev.attendees.filter((x) => x !== uid) : [...ev.attendees, uid];
       await sb.from('events').update({ attendees }).eq('id', ev.id);
       await syncFromCloud();
