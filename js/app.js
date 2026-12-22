@@ -1992,9 +1992,6 @@
         <div class="event-footer">
           <span class="badge ${joined ? 'badge-green' : 'badge-gray'}">${joined ? '✓ Kayıtlısın' : ev.status === 'completed' ? 'Tamamlandı' : 'Kayıt Açık'}</span>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            ${ev.status === 'upcoming' ? (getUserEventWaiver(ev.id, user.id)
-              ? `<span class="badge badge-green">✍️ İmzalı Yoklama Alındı</span>`
-              : `<button type="button" class="btn btn-sm btn-secondary" data-trip-waiver="${ev.id}">✍️ Yoklama & İmza</button>`) : ''}
             ${ev.status === 'upcoming' && hasPerm('manage_events') ? `<button type="button" class="btn btn-sm btn-secondary" data-trip-qr-share="${ev.id}">📷 Gezi QR</button>` : ''}
             ${isSiteAdmin() ? `<button type="button" class="btn btn-sm btn-outline" data-trip-report="${ev.id}">📋 Yoklama (${getEventWaivers(ev.id).length})</button>` : ''}
             <button type="button" class="btn btn-sm btn-secondary" data-event-hub="${ev.id}">📸 Albüm & Anket</button>
