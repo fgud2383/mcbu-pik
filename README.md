@@ -1,15 +1,18 @@
-# MCBÜ PİK — Yönetim Portalı
+# MCBÜ PİK — Manisa Celal Bayar Üniversitesi PİK Resmi Web Sitesi
 
-Manisa Celal Bayar Üniversitesi **PİK** için geliştirilmiş mobil-öncelikli kulüp yönetim ve üye portalı.
+🌐 **Resmi Web Sitesi & Mobil Yönetim Portalı:** https://fgud2383.github.io/mcbu-pik/
 
-## Özellikler
-- Öğrenci numarası ve kişisel şifre ile hesap oluşturma
-- 6 haneli e-posta doğrulama kodu (OTP) ve e-posta doğrulamalı şifre değiştirme / sıfırlama
-- Özel rol oluşturma, yetki tanımlama ve üyelere rol atama
-- Etkinlik takvimi, kontenjan takibi ve tek dokunuşla katılım (RSVP)
-- Birim bazlı görev ve proje takibi
-- QR kodlu MCBÜ PİK Dijital Üye Kartı
-- Karanlık (Dark Mode) ve Aydınlık tema desteği
+**MCBÜ PİK (Manisa Celal Bayar Üniversitesi PİK)** resmi internet sitesi ve mobil üye yönetim portalıdır. Öğrenciler kendi öğrenci numaralarıyla hesap oluşturabilir, etkinliklere katılabilir, duyuruları ve birim görevlerini takip edebilir.
 
-## Lisans
-**Tüm Hakları Saklıdır (All Rights Reserved).** Ayrıntılar için [LICENSE](./LICENSE) dosyasına bakınız. Bu proje açık kaynak (MIT vb.) değildir; izinsiz kopyalanamaz veya kullanılamaz.
+## Portal Özellikleri
+- **Öğrenci Numarasıyla Hesap Oluşturma:** Her öğrenci kendi öğrenci numarası, e-postası ve şifresiyle kayıt olabilir.
+- **E-posta Doğrulama & Güvenli Şifre Yönetimi:** 6 haneli doğrulama koduyla hesap aktivasyonu ve şifre yenileme.
+- **Özel Rol ve Yetki Sistemi:** Yönetim tarafından özel roller oluşturulabilir ve üyelere atanabilir.
+- **Etkinlik Takvimi ve Katılım (RSVP):** Kampüs içi ve dışı etkinlikler, kontenjan takibi ve tek dokunuşla kayıt.
+- **Görev & Proje Takibi:** Birim bazlı görev atama ve ilerleme kontrolü.
+- **QR Kodlu Dijital Üye Kartı:** Etkinlik girişleri için kişiye özel MCBÜ PİK dijital üye kartı.
+- **Karanlık & Aydınlık Tema:** Mobil uygulama deneyimi sunan modern arayüz.
+
+## Telif Hakkı ve Lisans
+**Copyright © 2026 MCBÜ PİK — Tüm Hakları Saklıdır (All Rights Reserved).**  
+Bu depo açık kaynak (MIT vb.) değildir. Yazılı izin olmadan kopyalanamaz, çoğaltılamaz veya başka projelerde kullanılamaz. Ayrıntılar için [LICENSE](./LICENSE) dosyasına bakınız.
