@@ -68,11 +68,13 @@
     eye: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,
     eyeOff: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`,
     shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
-    chat: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`
+    chat: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+    camera: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`
   };
 
   const NAV_ITEMS = [
     { id: 'dashboard', label: 'Ana Sayfa', icon: ICONS.home },
+    { id: 'feed', label: 'Akış', icon: ICONS.camera },
     { id: 'events', label: 'Etkinlikler', icon: ICONS.calendar },
     { id: 'tasks', label: 'Görevler', icon: ICONS.tasks },
     { id: 'messages', label: 'Mesajlar', icon: ICONS.chat },
@@ -87,7 +89,7 @@
     if (!sb || !state.currentUserId) return;
 
     try {
-      const [rolesRes, profilesRes, reqsRes, annRes, evRes, taskRes, setRes, logRes, metaLogsRes, groupsRes, msgRes] = await Promise.all([
+      const [rolesRes, profilesRes, reqsRes, annRes, evRes, taskRes, setRes, logRes, metaLogsRes, groupsRes, postsRes, msgRes] = await Promise.all([
         sb.from('roles').select('*').order('created_at', { ascending: true }),
         sb.from('profiles').select('*').order('created_at', { ascending: false }),
         sb.from('role_requests').select('*').order('created_at', { ascending: false }),
@@ -98,6 +100,7 @@
         sb.from('audit_logs').select('*').not('action', 'in', '("Gezi QR İmza","Gezi Dönüş Yoklama","Etkinlik Fotoğrafı","Etkinlik Anketi")').order('created_at', { ascending: false }).limit(30),
         sb.from('audit_logs').select('*').in('action', ['Gezi QR İmza', 'Gezi Dönüş Yoklama', 'Etkinlik Fotoğrafı', 'Etkinlik Anketi']).order('created_at', { ascending: false }).limit(500),
         sb.from('chat_groups').select('*').order('created_at', { ascending: false }),
+        sb.from('posts').select('*').order('created_at', { ascending: false }).limit(80),
         sb.from('messages').select('*').order('created_at', { ascending: true }).limit(200)
       ]);
 
@@ -126,6 +129,11 @@
           avatarUrl: p.avatar_url || '',
           phone: p.phone || '',
           bio: p.bio || '',
+          coverTheme: p.cover_theme || 'cobalt',
+          instagramHandle: p.instagram_handle || '',
+          linkedinUrl: p.linkedin_url || '',
+          githubUrl: p.github_url || '',
+          skills: p.skills || '',
           joinedAt: p.joined_at || ''
         }));
       }
@@ -270,6 +278,20 @@
         state.chatGroups = state.chatGroups || [];
       }
 
+      if (postsRes && postsRes.data) {
+        state.posts = postsRes.data.map((p) => ({
+          id: p.id,
+          authorId: p.author_id,
+          caption: p.caption || '',
+          imageUrl: p.image_url || '',
+          likes: Array.isArray(p.likes) ? p.likes : [],
+          comments: Array.isArray(p.comments) ? p.comments : [],
+          createdAt: p.created_at
+        }));
+      } else {
+        state.posts = state.posts || [];
+      }
+
       if (msgRes.data) {
         state.messages = msgRes.data.map((m) => ({
           id: m.id,
@@ -357,6 +379,10 @@
       .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_groups' }, async () => {
         await syncFromCloud();
         if (ui.activeTab === 'messages') renderCurrentView();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, async () => {
+        await syncFromCloud();
+        if (ui.activeTab === 'feed' || ui.activeTab === 'profile') renderCurrentView();
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcements' }, async (payload) => {
         await syncFromCloud();
@@ -2261,6 +2287,223 @@
     `;
   }
 
+  // ========================================================================
+  // SAYFA 1.5: KULÜP AKIŞI (INSTAGRAM TARZI PAYLAŞIMLAR) & ÜYE PROFİL GÖRÜNTÜLEME
+  // ========================================================================
+  const COVER_THEMES = [
+    { id: 'cobalt', label: 'Kobalt' },
+    { id: 'sunset', label: 'Gün Batımı' },
+    { id: 'emerald', label: 'Zümrüt' },
+    { id: 'purple', label: 'Mor' },
+    { id: 'midnight', label: 'Gece' },
+    { id: 'rose', label: 'Gül' }
+  ];
+
+  function openNewPostModal() {
+    const u = currentUser();
+    if (!u) return;
+    openModal('Yeni Gönderi Paylaş', `
+      <form id="modal-new-post-form">
+        <div class="form-group">
+          <label class="form-label" for="post-photo-input">Fotoğraf Seç (İsteğe Bağlı)</label>
+          <input id="post-photo-input" type="file" accept="image/jpeg,image/png,image/webp" class="form-input" />
+          <img id="post-photo-preview" class="hidden" alt="Önizleme" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:8px" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="post-caption">Açıklama</label>
+          <textarea id="post-caption" class="form-textarea" rows="3" maxlength="800" placeholder="Kulüp arkadaşlarınla bir anı, proje veya fotoğraf paylaş..."></textarea>
+        </div>
+        <button type="submit" id="btn-submit-post" class="btn btn-primary btn-full">📸 Paylaş</button>
+      </form>
+    `);
+
+    const fileInp = document.getElementById('post-photo-input');
+    const preview = document.getElementById('post-photo-preview');
+    fileInp?.addEventListener('change', () => {
+      const f = fileInp.files && fileInp.files[0];
+      if (f) {
+        preview.src = URL.createObjectURL(f);
+        preview.classList.remove('hidden');
+      } else {
+        preview.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('modal-new-post-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const file = fileInp?.files && fileInp.files[0];
+      const caption = (document.getElementById('post-caption')?.value || '').trim();
+      if (!file && !caption) return showToast('Lütfen bir fotoğraf seçin veya açıklama yazın.');
+
+      const btn = document.getElementById('btn-submit-post');
+      btn.disabled = true;
+      btn.textContent = 'Paylaşılıyor...';
+
+      try {
+        let imageUrl = '';
+        if (file) {
+          const blob = await compressChatPhoto(file);
+          const path = `${u.id}/post_${Date.now()}.jpg`;
+          const { error: upErr } = await sb.storage.from('avatars').upload(path, blob, {
+            contentType: 'image/jpeg',
+            upsert: false
+          });
+          if (upErr) throw upErr;
+          const { data } = sb.storage.from('avatars').getPublicUrl(path);
+          imageUrl = data.publicUrl;
+        }
+
+        const { error: insErr } = await sb.from('posts').insert({
+          author_id: u.id,
+          caption,
+          image_url: imageUrl
+        });
+        if (insErr) throw insErr;
+
+        await syncFromCloud();
+        closeModal();
+        renderCurrentView();
+        showToast('Gönderin kulüp akışında paylaşıldı! 📸');
+      } catch (err) {
+        showToast('Paylaşım hatası: ' + (err.message || 'Bilinmeyen hata'));
+        btn.disabled = false;
+        btn.textContent = '📸 Paylaş';
+      }
+    });
+  }
+
+  function renderFeed() {
+    const me = currentUser();
+    const posts = state.posts || [];
+    return `
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Kulüp Akışı</h2>
+          <p style="font-size:0.8rem;color:var(--text-muted)">MCBÜ PİK üyelerinin fotoğraf ve proje paylaşımları</p>
+        </div>
+        <button type="button" id="btn-new-post" class="btn btn-primary btn-sm">📸 Paylaş</button>
+      </div>
+
+      <div class="feed-list">
+        ${posts.length ? posts.map((post) => {
+          const author = state.users.find((u) => u.id === post.authorId);
+          const liked = post.likes.includes(me.id);
+          const canDelete = post.authorId === me.id || isSiteAdmin();
+          const timeStr = new Date(post.createdAt).toLocaleString('tr-TR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+          return `
+            <article class="feed-card">
+              <div class="feed-card-header">
+                <button type="button" class="feed-author-btn" data-view-profile="${post.authorId}">
+                  <div class="avatar">${renderAvatarInner(author)}</div>
+                  <div>
+                    <strong>${escapeHtml(author ? author.name : 'MCBÜ PİK Üyesi')}</strong>
+                    <span>${escapeHtml(author ? author.department : '')} • ${timeStr}</span>
+                  </div>
+                </button>
+                ${canDelete ? `<button type="button" class="icon-btn" style="width:30px;height:30px" data-del-post="${post.id}" title="Gönderiyi Sil">${ICONS.trash}</button>` : ''}
+              </div>
+              ${post.imageUrl ? `<img src="${escapeHtml(post.imageUrl)}" alt="Paylaşım" class="feed-photo" data-preview-img="${escapeHtml(post.imageUrl)}" loading="lazy" />` : ''}
+              <div class="feed-card-body">
+                <div class="feed-actions">
+                  <button type="button" class="feed-action-btn ${liked ? 'liked' : ''}" data-like-post="${post.id}">${liked ? '❤️' : '🤍'} ${post.likes.length}</button>
+                  <span class="feed-action-btn">💬 ${post.comments.length}</span>
+                </div>
+                ${post.caption ? `<div class="feed-caption"><strong>${escapeHtml(author ? author.name : 'Üye')}</strong> ${escapeHtml(post.caption)}</div>` : ''}
+                ${post.comments.length ? `
+                  <div class="feed-comments">
+                    ${post.comments.slice(-4).map((c) => `
+                      <div class="feed-comment-item"><strong>${escapeHtml(c.name)}</strong>${escapeHtml(c.text)}</div>
+                    `).join('')}
+                  </div>
+                ` : ''}
+                <form class="feed-comment-form" data-comment-post="${post.id}">
+                  <input type="text" name="comment" maxlength="300" placeholder="Yorum yaz..." autocomplete="off" />
+                  <button type="submit" class="btn btn-secondary btn-sm">Gönder</button>
+                </form>
+              </div>
+            </article>
+          `;
+        }).join('') : `<div class="empty-state">Akışta henüz paylaşım yok. İlk fotoğrafı sen paylaş! 📸</div>`}
+      </div>
+    `;
+  }
+
+  function openMemberProfileModal(userId) {
+    const me = currentUser();
+    const member = state.users.find((u) => u.id === userId);
+    if (!member) return;
+    const roles = getUserRoles(member);
+    const memberPosts = (state.posts || []).filter((p) => p.authorId === member.id);
+    const evCount = state.events.filter((e) => e.attendees.includes(member.id)).length;
+    const skills = (member.skills || '').split(',').map((s) => s.trim()).filter(Boolean);
+    const igClean = (member.instagramHandle || '').replace(/^@/, '').trim();
+    const coverClass = `cover-${member.coverTheme || 'cobalt'}`;
+
+    openModal(`${member.name} — Profil`, `
+      <div style="margin:-8px -4px 0">
+        <div class="profile-cover ${coverClass}"></div>
+        <div class="public-profile-head">
+          <div class="public-profile-avatar avatar">${renderAvatarInner(member)}</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <div>
+              <h3 style="font-size:1.12rem;font-weight:800">${escapeHtml(member.name)}</h3>
+              <div style="font-size:0.78rem;color:var(--text-muted)">${escapeHtml(member.department)}</div>
+            </div>
+            ${member.id !== me.id ? `<button type="button" class="btn btn-primary btn-sm" id="btn-pub-prof-dm">💬 Mesaj Gönder</button>` : ''}
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px">
+            ${roles.map((r) => `<span class="badge ${roleBadgeClass(r.color)}">${escapeHtml(r.name)}</span>`).join('')}
+          </div>
+          ${member.bio ? `<p style="font-size:0.84rem;color:var(--text-secondary);margin-top:10px;line-height:1.5">${escapeHtml(member.bio)}</p>` : ''}
+          ${skills.length ? `<div class="skill-chips">${skills.map((sk) => `<span class="skill-chip">#${escapeHtml(sk)}</span>`).join('')}</div>` : ''}
+          ${(igClean || member.linkedinUrl || member.githubUrl) ? `
+            <div class="social-pills">
+              ${igClean ? `<a href="https://instagram.com/${encodeURIComponent(igClean)}" target="_blank" rel="noopener noreferrer" class="social-pill">📸 @${escapeHtml(igClean)}</a>` : ''}
+              ${member.linkedinUrl ? `<a href="${escapeHtml(member.linkedinUrl.startsWith('http') ? member.linkedinUrl : 'https://' + member.linkedinUrl)}" target="_blank" rel="noopener noreferrer" class="social-pill">💼 LinkedIn</a>` : ''}
+              ${member.githubUrl ? `<a href="${escapeHtml(member.githubUrl.startsWith('http') ? member.githubUrl : 'https://' + member.githubUrl)}" target="_blank" rel="noopener noreferrer" class="social-pill">💻 GitHub</a>` : ''}
+            </div>
+          ` : ''}
+          <div class="return-summary-bar" style="grid-template-columns:1fr 1fr;margin-top:12px">
+            <div class="return-stat-box"><strong>${memberPosts.length}</strong><span>Paylaşım</span></div>
+            <div class="return-stat-box"><strong>${evCount}</strong><span>Etkinlik</span></div>
+          </div>
+          <div style="font-size:0.8rem;font-weight:700;margin-top:12px">Paylaşımlar (${memberPosts.length})</div>
+          ${memberPosts.length ? `
+            <div class="profile-photo-grid">
+              ${memberPosts.map((p) => `
+                <div class="profile-photo-tile" data-pub-post-img="${escapeHtml(p.imageUrl || '')}" data-pub-post-cap="${escapeHtml(p.caption || '')}">
+                  ${p.imageUrl
+                    ? `<img src="${escapeHtml(p.imageUrl)}" alt="Paylaşım" loading="lazy" />`
+                    : `<div style="padding:8px;font-size:0.72rem;color:var(--text-secondary);height:100%;display:flex;align-items:center;justify-content:center;text-align:center">${escapeHtml(p.caption.slice(0, 55))}</div>`}
+                </div>
+              `).join('')}
+            </div>
+          ` : `<div style="font-size:0.78rem;color:var(--text-muted);margin-top:6px">Henüz paylaşım yok.</div>`}
+        </div>
+      </div>
+    `);
+
+    document.getElementById('btn-pub-prof-dm')?.addEventListener('click', () => {
+      closeModal();
+      ui.chatGroupId = null;
+      ui.chatPeerId = member.id;
+      ui.activeTab = 'messages';
+      renderShellChrome();
+      renderCurrentView();
+    });
+
+    document.querySelectorAll('[data-pub-post-img]').forEach((tile) => {
+      tile.addEventListener('click', () => {
+        const src = tile.getAttribute('data-pub-post-img');
+        const cap = tile.getAttribute('data-pub-post-cap');
+        openModal(`${member.name}`, `
+          ${src ? `<img src="${escapeHtml(src)}" alt="Paylaşım" style="width:100%;border-radius:14px;display:block;margin-bottom:10px" />` : ''}
+          ${cap ? `<p style="font-size:0.88rem;line-height:1.5">${escapeHtml(cap)}</p>` : ''}
+        `);
+      });
+    });
+  }
+
   function renderMemberCard(m) {
     const me = currentUser();
     const isSelf = m.id === me.id;
@@ -2269,22 +2512,22 @@
     const canManageMembers = hasPerm('manage_members');
     return `
       <div class="member-card">
-        <div class="avatar">${renderAvatarInner(m)}</div>
+        <button type="button" class="avatar" data-view-profile="${m.id}" title="Profili Görüntüle">${renderAvatarInner(m)}</button>
         <div class="member-info">
           <div class="member-name">
-            <span>${escapeHtml(m.name)}</span>
+            <button type="button" data-view-profile="${m.id}" style="font-weight:800;text-align:left">${escapeHtml(m.name)}</button>
             ${roles.map((r) => `<span class="badge ${roleBadgeClass(r.color)}">${escapeHtml(r.name)}</span>`).join('')}
             ${m.status === 'pending' ? `<span class="badge badge-amber">Onay Bekliyor</span>` : ''}
           </div>
-          <div class="member-sub">${escapeHtml(m.department)}${m.team ? ' • ' + escapeHtml(m.team) : ''}</div>
+          <div class="member-sub">${escapeHtml(m.department)}</div>
           <div class="member-sub">Öğrenci No: <strong>${escapeHtml(m.studentNo)}</strong> • ${escapeHtml(m.email)}</div>
-          ${!isSelf ? `
-            <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
-              <button type="button" class="btn btn-primary btn-sm" data-dm-member="${m.id}">💬 Mesaj</button>
-              ${canManageMembers && m.status === 'pending' ? `<button type="button" class="btn btn-secondary btn-sm" data-approve-member="${m.id}">Onayla</button>` : ''}
-              ${canAssignRole ? `<button type="button" class="btn btn-secondary btn-sm" data-assign-role="${m.id}">Rolleri Yönet</button>` : ''}
-              ${canManageMembers ? `<button type="button" class="btn btn-danger btn-sm" data-remove-member="${m.id}">Çıkar</button>` : ''}
-            </div>` : ''}
+          <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
+            <button type="button" class="btn btn-secondary btn-sm" data-view-profile="${m.id}">👤 Profili Gör</button>
+            ${!isSelf ? `<button type="button" class="btn btn-primary btn-sm" data-dm-member="${m.id}">💬 Mesaj</button>` : ''}
+            ${!isSelf && canManageMembers && m.status === 'pending' ? `<button type="button" class="btn btn-secondary btn-sm" data-approve-member="${m.id}">Onayla</button>` : ''}
+            ${!isSelf && canAssignRole ? `<button type="button" class="btn btn-secondary btn-sm" data-assign-role="${m.id}">Rolleri Yönet</button>` : ''}
+            ${!isSelf && canManageMembers ? `<button type="button" class="btn btn-danger btn-sm" data-remove-member="${m.id}">Çıkar</button>` : ''}
+          </div>
         </div>
       </div>`;
   }
@@ -2434,9 +2677,40 @@
             <div class="form-group"><label class="form-label" for="prof-name">Ad Soyad</label><input id="prof-name" class="form-input" value="${escapeHtml(u.name)}" required /></div>
             <div class="form-group"><label class="form-label" for="prof-dept">Bölüm</label><input id="prof-dept" class="form-input" value="${escapeHtml(u.department)}" required /></div>
             <div class="form-group"><label class="form-label" for="prof-phone">Telefon</label><input id="prof-phone" class="form-input" value="${escapeHtml(u.phone || '')}" placeholder="05XX XXX XX XX" /></div>
-            <div class="form-group"><label class="form-label" for="prof-bio">Hakkımda</label><textarea id="prof-bio" class="form-textarea">${escapeHtml(u.bio || '')}</textarea></div>
-            <button type="submit" class="btn btn-primary btn-full">Bilgileri Güncelle</button>
+            <div class="form-group"><label class="form-label" for="prof-bio">Hakkımda</label><textarea id="prof-bio" class="form-textarea" placeholder="Kendinden, projelerinden ve ilgi alanlarından bahset...">${escapeHtml(u.bio || '')}</textarea></div>
+            <div class="form-group">
+              <label class="form-label">Profil Kapak Teması</label>
+              <input type="hidden" id="prof-cover-theme" value="${escapeHtml(u.coverTheme || 'cobalt')}" />
+              <div class="cover-swatches">
+                ${COVER_THEMES.map((ct) => `<button type="button" class="cover-swatch cover-${ct.id} ${(u.coverTheme || 'cobalt') === ct.id ? 'active' : ''}" data-cover-pick="${ct.id}" title="${ct.label}"></button>`).join('')}
+              </div>
+            </div>
+            <div class="form-group"><label class="form-label" for="prof-skills">Yetenekler / İlgi Alanları (Virgülle ayır)</label><input id="prof-skills" class="form-input" value="${escapeHtml(u.skills || '')}" placeholder="Örn: Mekatronik, Python, SolidWorks, Tasarım" /></div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label" for="prof-instagram">Instagram (@kullanici)</label><input id="prof-instagram" class="form-input" value="${escapeHtml(u.instagramHandle || '')}" placeholder="kullaniciadi" /></div>
+              <div class="form-group"><label class="form-label" for="prof-github">GitHub / Portfolyo</label><input id="prof-github" class="form-input" value="${escapeHtml(u.githubUrl || '')}" placeholder="github.com/kullanici" /></div>
+            </div>
+            <div class="form-group"><label class="form-label" for="prof-linkedin">LinkedIn Profili</label><input id="prof-linkedin" class="form-input" value="${escapeHtml(u.linkedinUrl || '')}" placeholder="linkedin.com/in/kullanici" /></div>
+            <button type="submit" class="btn btn-primary btn-full">Profili Kaydet</button>
           </form>
+        </div>
+
+        <div class="card">
+          <div class="section-header" style="margin-bottom:8px">
+            <h3 style="font-size:0.95rem;font-weight:800">📸 Paylaşımlarım</h3>
+            <button type="button" id="btn-profile-new-post" class="btn btn-primary btn-sm">+ Fotoğraf Paylaş</button>
+          </div>
+          ${(() => {
+            const myPosts = (state.posts || []).filter((p) => p.authorId === u.id);
+            if (!myPosts.length) {
+              return `<div style="font-size:0.78rem;color:var(--text-muted)">Henüz paylaşım yapmadın. Kulüp akışında ilk fotoğrafını paylaş!</div>`;
+            }
+            return `<div class="profile-photo-grid">${myPosts.map((p) => `
+              <div class="profile-photo-tile" data-preview-img="${escapeHtml(p.imageUrl || '')}">
+                ${p.imageUrl ? `<img src="${escapeHtml(p.imageUrl)}" alt="Paylaşım" loading="lazy" />` : `<div style="padding:8px;font-size:0.72rem;color:var(--text-secondary)">${escapeHtml(p.caption.slice(0, 50))}</div>`}
+              </div>
+            `).join('')}</div>`;
+          })()}
         </div>
       </div>`;
   }
@@ -3842,6 +4116,60 @@
       showToast('Rol silindi.');
     }));
 
+    on('btn-new-post', openNewPostModal);
+    on('btn-profile-new-post', openNewPostModal);
+
+    content.querySelectorAll('[data-view-profile]').forEach((el) => el.addEventListener('click', () => {
+      openMemberProfileModal(el.getAttribute('data-view-profile'));
+    }));
+
+    content.querySelectorAll('[data-cover-pick]').forEach((btn) => btn.addEventListener('click', () => {
+      const val = btn.getAttribute('data-cover-pick');
+      const hidden = document.getElementById('prof-cover-theme');
+      if (hidden) hidden.value = val;
+      content.querySelectorAll('[data-cover-pick]').forEach((b) => b.classList.toggle('active', b === btn));
+    }));
+
+    content.querySelectorAll('[data-like-post]').forEach((btn) => btn.addEventListener('click', async () => {
+      const pid = btn.getAttribute('data-like-post');
+      const post = (state.posts || []).find((p) => p.id === pid);
+      if (!post) return;
+      const uid = currentUser().id;
+      const likes = post.likes.includes(uid) ? post.likes.filter((x) => x !== uid) : [...post.likes, uid];
+      await sb.from('posts').update({ likes }).eq('id', post.id);
+      await syncFromCloud();
+      renderCurrentView();
+    }));
+
+    content.querySelectorAll('[data-del-post]').forEach((btn) => btn.addEventListener('click', async () => {
+      if (!confirm('Bu gönderiyi silmek istediğinize emin misiniz?')) return;
+      await sb.from('posts').delete().eq('id', btn.getAttribute('data-del-post'));
+      await syncFromCloud();
+      renderCurrentView();
+      showToast('Gönderi silindi.');
+    }));
+
+    content.querySelectorAll('[data-comment-post]').forEach((form) => form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pid = form.getAttribute('data-comment-post');
+      const post = (state.posts || []).find((p) => p.id === pid);
+      const inp = form.querySelector('input[name="comment"]');
+      const text = (inp?.value || '').trim();
+      if (!post || !text) return;
+      const me = currentUser();
+      const comments = [...(post.comments || []), {
+        id: 'c-' + Date.now(),
+        userId: me.id,
+        name: me.name,
+        text,
+        createdAt: new Date().toISOString()
+      }];
+      inp.value = '';
+      await sb.from('posts').update({ comments }).eq('id', post.id);
+      await syncFromCloud();
+      renderCurrentView();
+    }));
+
     const profForm = document.getElementById('profile-form');
     if (profForm) {
       profForm.addEventListener('submit', async (e) => {
@@ -3852,12 +4180,17 @@
           department: document.getElementById('prof-dept').value.trim() || u.department,
           team: u.team || 'Üye',
           phone: document.getElementById('prof-phone').value.trim(),
-          bio: document.getElementById('prof-bio').value.trim()
+          bio: document.getElementById('prof-bio').value.trim(),
+          cover_theme: document.getElementById('prof-cover-theme')?.value || 'cobalt',
+          skills: (document.getElementById('prof-skills')?.value || '').trim(),
+          instagram_handle: (document.getElementById('prof-instagram')?.value || '').trim(),
+          github_url: (document.getElementById('prof-github')?.value || '').trim(),
+          linkedin_url: (document.getElementById('prof-linkedin')?.value || '').trim()
         }).eq('id', u.id);
         await syncFromCloud();
         renderShellChrome();
         renderCurrentView();
-        showToast('Profil bilgileriniz güncellendi.');
+        showToast('Profilin ve özelleştirmelerin kaydedildi! ✨');
       });
     }
   }
@@ -3866,6 +4199,7 @@
     const content = document.getElementById('app-content');
     if (ui.activeTab === 'admin') content.innerHTML = renderAdminDashboard();
     else if (ui.activeTab === 'dashboard') content.innerHTML = renderDashboard();
+    else if (ui.activeTab === 'feed') content.innerHTML = renderFeed();
     else if (ui.activeTab === 'events') content.innerHTML = renderEvents();
     else if (ui.activeTab === 'tasks') content.innerHTML = renderTasks();
     else if (ui.activeTab === 'messages') content.innerHTML = renderMessages();
