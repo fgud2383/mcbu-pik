@@ -68,7 +68,7 @@
         password: 'PikAdmin2026!',
         studentNo: '000000000',
         department: 'Proje ve İnovasyon Kulübü',
-        team: 'Yönetim Kurulu',
+        team: 'Yetkili',
         roleIds: ['role-admin'],
         status: 'active',
         emailVerified: true,

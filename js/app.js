@@ -87,7 +87,7 @@
     if (!sb || !state.currentUserId) return;
 
     try {
-      const [rolesRes, profilesRes, reqsRes, annRes, evRes, taskRes, setRes, logRes, msgRes] = await Promise.all([
+      const [rolesRes, profilesRes, reqsRes, annRes, evRes, taskRes, setRes, logRes, waiverRes, msgRes] = await Promise.all([
         sb.from('roles').select('*').order('created_at', { ascending: true }),
         sb.from('profiles').select('*').order('created_at', { ascending: false }),
         sb.from('role_requests').select('*').order('created_at', { ascending: false }),
@@ -95,7 +95,8 @@
         sb.from('events').select('*').order('event_date', { ascending: true }).limit(50),
         sb.from('tasks').select('*').order('created_at', { ascending: false }).limit(100),
         sb.from('site_settings').select('*').eq('id', 1).maybeSingle(),
-        sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(30),
+        sb.from('audit_logs').select('*').neq('action', 'Gezi QR İmza').order('created_at', { ascending: false }).limit(30),
+        sb.from('audit_logs').select('*').eq('action', 'Gezi QR İmza').order('created_at', { ascending: false }).limit(300),
         sb.from('messages').select('*').order('created_at', { ascending: true }).limit(150)
       ]);
 
@@ -197,6 +198,31 @@
           actor: l.actor,
           time: new Date(l.created_at).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
         }));
+      }
+
+      if (waiverRes && waiverRes.data) {
+        const parsedWaivers = [];
+        waiverRes.data.forEach((row) => {
+          try {
+            const p = JSON.parse(row.detail || '{}');
+            if (p && p.eventId && p.userId) {
+              parsedWaivers.push({
+                id: row.id,
+                eventId: p.eventId,
+                eventTitle: p.eventTitle || '',
+                userId: p.userId,
+                name: p.name || row.actor || '',
+                studentNo: p.studentNo || '',
+                department: p.department || '',
+                signedAt: p.signedAt || row.created_at,
+                sigData: p.sigData || ''
+              });
+            }
+          } catch (_) {}
+        });
+        state.waivers = parsedWaivers;
+      } else {
+        state.waivers = state.waivers || [];
       }
 
       if (msgRes.data) {
@@ -1132,6 +1158,16 @@
         setupRealtimeChat();
         setAuthAlert('');
         renderApp();
+        if (ui.pendingYoklamaEventId) {
+          const targetEv = state.events.find((x) => x.id === ui.pendingYoklamaEventId);
+          ui.pendingYoklamaEventId = null;
+          if (targetEv) {
+            ui.activeTab = 'events';
+            renderShellChrome();
+            renderCurrentView();
+            openTripWaiverSignModal(targetEv);
+          }
+        }
       } catch (err) {
         console.error('Oturum açma hatası:', err);
         setAuthAlert('Profil yüklenirken bir hata oluştu, lütfen sayfayı yenileyin.');
@@ -1742,7 +1778,11 @@
         <div class="event-footer">
           <span class="badge ${joined ? 'badge-green' : 'badge-gray'}">${joined ? '✓ Kayıtlısın' : ev.status === 'completed' ? 'Tamamlandı' : 'Kayıt Açık'}</span>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            ${ev.status === 'upcoming' && hasPerm('manage_events') ? `<button type="button" class="btn btn-sm btn-secondary" data-qr-checkin="${ev.id}">📷 QR Yoklama</button>` : ''}
+            ${ev.status === 'upcoming' ? (getUserEventWaiver(ev.id, user.id)
+              ? `<span class="badge badge-green">✍️ İmzalı Yoklama Alındı</span>`
+              : `<button type="button" class="btn btn-sm btn-secondary" data-trip-waiver="${ev.id}">✍️ Yoklama & İmza</button>`) : ''}
+            ${ev.status === 'upcoming' && hasPerm('manage_events') ? `<button type="button" class="btn btn-sm btn-secondary" data-trip-qr-share="${ev.id}">📷 Gezi QR</button>` : ''}
+            ${isSiteAdmin() ? `<button type="button" class="btn btn-sm btn-outline" data-trip-report="${ev.id}">📋 Yoklama (${getEventWaivers(ev.id).length})</button>` : ''}
             ${ev.status === 'upcoming' ? `<button type="button" class="btn btn-sm ${joined ? 'btn-outline' : 'btn-primary'}" data-rsvp="${ev.id}">${joined ? 'Katılımı İptal Et' : 'Etkinliğe Katıl'}</button>` : ''}
           </div>
         </div>
@@ -1808,9 +1848,10 @@
 
   function renderMembersListSection() {
     const q = ui.memberQuery.trim().toLowerCase();
-    const teams = ['all', 'Üye', 'Yönetim Kurulu', 'Organizasyon', 'Sosyal Medya', 'Sponsorluk ve Kurumsal İletişim', 'Proje ve Strateji Departmanı'];
+    const teams = ['all', 'Üye', 'Yetkili'];
+    const normalizeTeam = (t) => (t === 'Üye' || !t ? 'Üye' : 'Yetkili');
     const filtered = state.users.filter((u) => {
-      const teamOk = ui.memberTeamFilter === 'all' || (u.team || 'Üye') === ui.memberTeamFilter;
+      const teamOk = ui.memberTeamFilter === 'all' || normalizeTeam(u.team) === ui.memberTeamFilter;
       const queryOk = !q || u.name.toLowerCase().includes(q) || u.department.toLowerCase().includes(q) || u.studentNo.toLowerCase().includes(q) || formatUserRoleNames(u).toLowerCase().includes(q);
       return teamOk && queryOk;
     });
@@ -2095,8 +2136,8 @@
               <div class="form-group">
                 <label class="form-label" for="prof-team">Birim</label>
                 <select id="prof-team" class="form-select">
-                  ${['Üye', 'Yönetim Kurulu', 'Organizasyon', 'Sosyal Medya', 'Sponsorluk ve Kurumsal İletişim', 'Proje ve Strateji Departmanı']
-                    .map((t) => `<option value="${t}" ${(u.team || 'Üye') === t ? 'selected' : ''}>${t}</option>`).join('')}
+                  ${['Üye', 'Yetkili']
+                    .map((t) => `<option value="${t}" ${(u.team === 'Üye' || !u.team ? 'Üye' : 'Yetkili') === t ? 'selected' : ''}>${t}</option>`).join('')}
                 </select>
               </div>
             </div>
@@ -2121,6 +2162,288 @@
         <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:10px">Öğrenci No: ${escapeHtml(u.studentNo)} • ${escapeHtml(formatUserRoleNames(u))}</div>
         <div class="alert-box alert-info" style="font-size:0.78rem">Etkinlik girişlerinde organizasyon sorumlusuna bu QR kodu okutarak saniyeler içinde yoklamanızı aldırabilirsiniz.</div>
       </div>`);
+  }
+
+  // ========================================================================
+  // GEZİ QR YOKLAMA + SORUMLULUK TAAHHÜTNAMESİ + DİJİTAL İMZA + RAPOR
+  // ========================================================================
+  function getEventWaivers(eventId) {
+    const list = (state.waivers || []).filter((w) => w.eventId === eventId);
+    const unique = new Map();
+    list.forEach((w) => {
+      if (!unique.has(w.userId)) unique.set(w.userId, w);
+    });
+    return Array.from(unique.values());
+  }
+
+  function getUserEventWaiver(eventId, userId) {
+    return getEventWaivers(eventId).find((w) => w.userId === userId) || null;
+  }
+
+  function openTripQrShareModal(eventObj) {
+    const baseUrl = window.location.origin + window.location.pathname;
+    const checkinUrl = `${baseUrl}?yoklama=${encodeURIComponent(eventObj.id)}`;
+    const waText = encodeURIComponent(`MCBÜ PİK — ${eventObj.title} Gezi QR Yoklama & Sorumluluk İmza Bağlantısı:\n${checkinUrl}`);
+    const signedCount = getEventWaivers(eventObj.id).length;
+
+    openModal(`Gezi QR Yoklama — ${eventObj.title}`, `
+      <div style="text-align:center">
+        <div class="qr-big-box">${generateQrSvg(checkinUrl, 210)}</div>
+        <p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:12px">
+          Katılımcılar bu QR kodu telefon kamerasıyla okutarak <strong>Bireysel Sorumluluk Taahhütnamesi</strong>ni imzalayıp yoklamalarını tamamlayabilir.
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <button type="button" id="btn-copy-trip-qr" class="btn btn-secondary btn-sm" style="flex:1">📋 Bağlantıyı Kopyala</button>
+          <a href="https://wa.me/?text=${waText}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="flex:1">WhatsApp’ta Paylaş</a>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" id="btn-open-cam-scanner" class="btn btn-outline btn-sm" style="flex:1">📷 Üye QR Kartı Tara</button>
+          ${isSiteAdmin() ? `<button type="button" id="btn-open-trip-report-from-qr" class="btn btn-outline btn-sm" style="flex:1">📋 Yoklama Listesi (${signedCount})</button>` : ''}
+        </div>
+      </div>
+    `);
+
+    document.getElementById('btn-copy-trip-qr')?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(checkinUrl);
+        showToast('Gezi yoklama bağlantısı kopyalandı!');
+      } catch (_) {
+        showToast(checkinUrl);
+      }
+    });
+    document.getElementById('btn-open-cam-scanner')?.addEventListener('click', () => openQrCheckinModal(eventObj));
+    document.getElementById('btn-open-trip-report-from-qr')?.addEventListener('click', () => openTripAttendanceReportModal(eventObj));
+  }
+
+  function openTripWaiverSignModal(eventObj) {
+    const u = currentUser();
+    if (!u || !eventObj) return;
+    const existing = getUserEventWaiver(eventObj.id, u.id);
+    if (existing) {
+      openModal('Yoklama & İmza Tamamlandı', `
+        <div class="alert-box alert-success">✓ Bu gezi/etkinlik için sorumluluk taahhütnamesini imzaladınız ve yoklamanız kaydedildi.</div>
+        <div style="font-size:0.84rem;color:var(--text-secondary);margin-bottom:12px">
+          <strong>Etkinlik:</strong> ${escapeHtml(eventObj.title)}<br/>
+          <strong>Katılımcı:</strong> ${escapeHtml(u.name)} (${escapeHtml(u.studentNo)})<br/>
+          <strong>İmza Zamanı:</strong> ${new Date(existing.signedAt).toLocaleString('tr-TR')}
+        </div>
+        ${existing.sigData ? `<div style="text-align:center;margin-bottom:14px"><img src="${existing.sigData}" alt="İmzanız" style="max-width:240px;background:#fff;border-radius:10px;padding:6px;border:1px solid var(--border)" /></div>` : ''}
+        <button type="button" class="btn btn-primary btn-full" id="btn-waiver-done-ok">Kapat</button>
+      `);
+      document.getElementById('btn-waiver-done-ok')?.addEventListener('click', closeModal);
+      return;
+    }
+
+    openModal(`Gezi Yoklama & Sorumluluk Beyanı`, `
+      <div style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:10px">
+        <strong>${escapeHtml(eventObj.title)}</strong> • ${formatDateTR(eventObj.date)} ${escapeHtml(eventObj.time || '')}<br/>
+        Katılımcı: <strong>${escapeHtml(u.name)}</strong> (${escapeHtml(u.studentNo)} — ${escapeHtml(u.department)})
+      </div>
+      <div class="waiver-box">
+        <strong>GEZİ KATILIM VE BİREYSEL SORUMLULUK TAAHHÜTNAMESİ</strong><br/><br/>
+        Manisa Celal Bayar Üniversitesi Proje ve İnovasyon Kulübü (<strong>MCBÜ PİK</strong>) tarafından düzenlenen
+        <strong>"${escapeHtml(eventObj.title)}"</strong> etkinliğine/gezisine kendi özgür irademle katıldığımı beyan ederim.<br/><br/>
+        Gezi ve etkinlik süresi boyunca <strong>tüm bireysel sorumluluğun tarafıma ait olduğunu</strong>; kulüp kurallarına,
+        toplanma/hareket saatlerine, iş güvenliği ve ulaşım kurallarına, rehber ile kulüp yetkililerinin yönlendirmelerine
+        eksiksiz uyacağımı; izinsiz gruptan ayrılmayacağımı ve kendi kusurumdan doğabilecek durumlarda kulüp yönetimini
+        sorumlu tutmayacağımı kabul, beyan ve taahhüt ederim.
+      </div>
+      <label class="waiver-check-label">
+        <input type="checkbox" id="waiver-agree-check" />
+        <span>Yukarıdaki bireysel sorumluluk taahhütnamesini okudum, anladım ve kabul ediyorum.</span>
+      </label>
+      <div class="sig-pad-wrap" id="sig-pad-wrap">
+        <canvas id="waiver-sig-canvas" class="sig-canvas" width="520" height="192"></canvas>
+        <div class="sig-placeholder" id="sig-placeholder">Parmağınızla veya fareyle buraya imzanızı atın</div>
+      </div>
+      <div class="sig-toolbar">
+        <span>Dijital İmza Alanı</span>
+        <button type="button" id="btn-clear-sig" class="link-btn">İmzayı Temizle</button>
+      </div>
+      <div id="waiver-form-error" class="alert-box alert-error hidden" role="alert"></div>
+      <button type="button" id="btn-submit-waiver" class="btn btn-primary btn-full">✍️ İmzala ve Yoklamayı Tamamla</button>
+    `);
+
+    const canvas = document.getElementById('waiver-sig-canvas');
+    const ctx = canvas.getContext('2d');
+    const placeholder = document.getElementById('sig-placeholder');
+    const errBox = document.getElementById('waiver-form-error');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    let drawing = false;
+    let hasInk = false;
+
+    function getPoint(e) {
+      const rect = canvas.getBoundingClientRect();
+      const src = e.touches && e.touches[0] ? e.touches[0] : e;
+      return {
+        x: (src.clientX - rect.left) * (canvas.width / rect.width),
+        y: (src.clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    function startDraw(e) {
+      drawing = true;
+      hasInk = true;
+      placeholder.classList.add('hidden');
+      const pt = getPoint(e);
+      ctx.beginPath();
+      ctx.moveTo(pt.x, pt.y);
+    }
+
+    function moveDraw(e) {
+      if (!drawing) return;
+      if (e.cancelable) e.preventDefault();
+      const pt = getPoint(e);
+      ctx.lineTo(pt.x, pt.y);
+      ctx.stroke();
+    }
+
+    function endDraw() { drawing = false; }
+
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', moveDraw);
+    window.addEventListener('mouseup', endDraw);
+    canvas.addEventListener('touchstart', startDraw, { passive: true });
+    canvas.addEventListener('touchmove', moveDraw, { passive: false });
+    canvas.addEventListener('touchend', endDraw);
+
+    document.getElementById('btn-clear-sig').addEventListener('click', () => {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      hasInk = false;
+      placeholder.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-submit-waiver').addEventListener('click', async () => {
+      const agreed = document.getElementById('waiver-agree-check').checked;
+      errBox.classList.add('hidden');
+      if (!agreed) {
+        errBox.textContent = 'Lütfen önce sorumluluk taahhütnamesi onay kutusunu işaretleyin.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (!hasInk) {
+        errBox.textContent = 'Lütfen beyaz alana parmağınızla veya fareyle imzanızı atın.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const submitBtn = document.getElementById('btn-submit-waiver');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Kaydediliyor...';
+
+      try {
+        // Küçük, net imza görseli (260x96 PNG)
+        const smallCanvas = document.createElement('canvas');
+        smallCanvas.width = 260;
+        smallCanvas.height = 96;
+        const sCtx = smallCanvas.getContext('2d');
+        sCtx.fillStyle = '#ffffff';
+        sCtx.fillRect(0, 0, 260, 96);
+        sCtx.drawImage(canvas, 0, 0, 260, 96);
+        const sigData = smallCanvas.toDataURL('image/png');
+
+        const record = {
+          eventId: eventObj.id,
+          eventTitle: eventObj.title,
+          userId: u.id,
+          name: u.name,
+          studentNo: u.studentNo,
+          department: u.department,
+          signedAt: new Date().toISOString(),
+          sigData
+        };
+
+        // 1. Etkinlik katılımcı listesine ekle
+        if (!eventObj.attendees.includes(u.id)) {
+          const nextAttendees = [...eventObj.attendees, u.id];
+          await sb.from('events').update({ attendees: nextAttendees }).eq('id', eventObj.id);
+          eventObj.attendees = nextAttendees;
+        }
+
+        // 2. İmzalı yoklama kaydını audit_logs tablosuna yaz (Başkan & Admin görebilir)
+        await logAudit('Gezi QR İmza', JSON.stringify(record));
+        await syncFromCloud();
+        closeModal();
+        renderCurrentView();
+        showToast('Sorumluluk beyanınız imzalandı ve yoklamanız alındı! ✍️');
+      } catch (err) {
+        console.error('Yoklama imza hatası:', err);
+        errBox.textContent = 'Yoklama kaydedilemedi: ' + (err.message || 'Bağlantı hatası');
+        errBox.classList.remove('hidden');
+        submitBtn.disabled = false;
+        submitBtn.textContent = '✍️ İmzala ve Yoklamayı Tamamla';
+      }
+    });
+  }
+
+  function openTripAttendanceReportModal(eventObj) {
+    if (!isSiteAdmin()) {
+      return showToast('Yoklama ve imza listesini yalnızca Başkan ve Admin görüntüleyebilir.');
+    }
+    const waivers = getEventWaivers(eventObj.id);
+    const rowsHtml = waivers.length
+      ? waivers.map((w) => `
+          <div class="attendance-row">
+            <div class="attendance-info">
+              <strong>${escapeHtml(w.name)}</strong>
+              <span>No: ${escapeHtml(w.studentNo)} • ${escapeHtml(w.department)}</span>
+              <span>✓ İmzalandı: ${new Date(w.signedAt).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
+            </div>
+            ${w.sigData ? `<img src="${w.sigData}" alt="İmza - ${escapeHtml(w.name)}" class="attendance-sig-img" />` : '<span class="badge badge-green">İmzalı</span>'}
+          </div>
+        `).join('')
+      : `<div class="empty-state" style="padding:20px">Henüz QR okutup sorumluluk beyanını imzalayan katılımcı yok.</div>`;
+
+    openModal(`Yoklama & İmzalar — ${eventObj.title}`, `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.82rem;color:var(--text-secondary)">
+        <span>Toplam İmzalı Yoklama: <strong>${waivers.length}</strong> kişi</span>
+        <span class="badge badge-blue">Başkan / Admin Görünümü</span>
+      </div>
+      <div class="attendance-list">${rowsHtml}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" id="btn-export-waiver-csv" class="btn btn-primary btn-sm" style="flex:1" ${waivers.length ? '' : 'disabled'}>📥 Excel (CSV) İndir</button>
+        <button type="button" id="btn-print-waivers" class="btn btn-secondary btn-sm" style="flex:1" ${waivers.length ? '' : 'disabled'}>🖨️ Tutanak Yazdır</button>
+      </div>
+    `);
+
+    document.getElementById('btn-export-waiver-csv')?.addEventListener('click', () => {
+      const headers = ['Etkinlik', 'Ad Soyad', 'Ogrenci No', 'Bolum', 'Imza Zamani', 'Sorumluluk Beyani'];
+      const rows = waivers.map((w) => [
+        eventObj.title,
+        w.name,
+        w.studentNo,
+        w.department,
+        new Date(w.signedAt).toLocaleString('tr-TR'),
+        'Okundu ve Dijital Imzalandi'
+      ]);
+      const csv = '\uFEFF' + [headers, ...rows].map((r) => r.map((v) => `"${String(v || '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
+      downloadFile(`yoklama-${eventObj.id}.csv`, csv, 'text/csv;charset=utf-8;');
+      showToast('Yoklama listesi CSV olarak indirildi!');
+    });
+
+    document.getElementById('btn-print-waivers')?.addEventListener('click', () => {
+      const win = window.open('', '_blank');
+      if (!win) return showToast('Yazdırma penceresi tarayıcı tarafından engellendi.');
+      win.document.write(`
+        <!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>Yoklama Tutanağı - ${escapeHtml(eventObj.title)}</title>
+        <style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h2{margin:0 0 4px}p{margin:0 0 16px;color:#444;font-size:13px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#f1f5f9}img{height:38px}</style></head>
+        <body>
+          <h2>MCBÜ PİK — Gezi Yoklama ve Sorumluluk İmza Tutanağı</h2>
+          <p><strong>Etkinlik:</strong> ${escapeHtml(eventObj.title)} | <strong>Tarih:</strong> ${formatDateTR(eventObj.date)} | <strong>Toplam:</strong> ${waivers.length} Kişi</p>
+          <table><thead><tr><th>#</th><th>Ad Soyad</th><th>Öğrenci No</th><th>Bölüm</th><th>Tarih / Saat</th><th>İmza</th></tr></thead>
+          <tbody>${waivers.map((w, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(w.name)}</td><td>${escapeHtml(w.studentNo)}</td><td>${escapeHtml(w.department)}</td><td>${new Date(w.signedAt).toLocaleString('tr-TR')}</td><td>${w.sigData ? `<img src="${w.sigData}" />` : 'İmzalı'}</td></tr>`).join('')}</tbody></table>
+          <script>window.onload=function(){window.print();}</script>
+        </body></html>
+      `);
+      win.document.close();
+    });
   }
 
   function openQrCheckinModal(eventObj) {
@@ -2327,7 +2650,7 @@
         <div class="form-group"><label class="form-label">Görev Başlığı</label><input name="title" class="form-input" required /></div>
         <div class="form-group"><label class="form-label">Açıklama</label><textarea name="description" class="form-textarea"></textarea></div>
         <div class="form-row">
-          <div class="form-group"><label class="form-label">Birim</label><select name="team" class="form-select"><option value="Üye">Üye</option><option>Yönetim Kurulu</option><option>Organizasyon</option><option>Sosyal Medya</option><option>Sponsorluk ve Kurumsal İletişim</option><option>Proje ve Strateji Departmanı</option></select></div>
+          <div class="form-group"><label class="form-label">Birim</label><select name="team" class="form-select"><option value="Üye">Üye</option><option value="Yetkili">Yetkili</option></select></div>
           <div class="form-group"><label class="form-label">Öncelik</label><select name="priority" class="form-select"><option value="high">Yüksek</option><option value="medium" selected>Orta</option><option value="low">Düşük</option></select></div>
         </div>
         <div class="form-row">
@@ -2506,6 +2829,21 @@
     content.querySelectorAll('[data-qr-checkin]').forEach((el) => el.addEventListener('click', () => {
       const ev = state.events.find((x) => x.id === el.getAttribute('data-qr-checkin'));
       if (ev) openQrCheckinModal(ev);
+    }));
+
+    content.querySelectorAll('[data-trip-qr-share]').forEach((el) => el.addEventListener('click', () => {
+      const ev = state.events.find((x) => x.id === el.getAttribute('data-trip-qr-share'));
+      if (ev) openTripQrShareModal(ev);
+    }));
+
+    content.querySelectorAll('[data-trip-waiver]').forEach((el) => el.addEventListener('click', () => {
+      const ev = state.events.find((x) => x.id === el.getAttribute('data-trip-waiver'));
+      if (ev) openTripWaiverSignModal(ev);
+    }));
+
+    content.querySelectorAll('[data-trip-report]').forEach((el) => el.addEventListener('click', () => {
+      const ev = state.events.find((x) => x.id === el.getAttribute('data-trip-report'));
+      if (ev) openTripAttendanceReportModal(ev);
     }));
 
     content.querySelectorAll('[data-dm-member]').forEach((el) => el.addEventListener('click', () => {
@@ -2921,6 +3259,12 @@
     initPwaSupport();
 
     const params = new URLSearchParams(window.location.search);
+    const yoklamaParam = params.get('yoklama');
+    if (yoklamaParam) {
+      ui.pendingYoklamaEventId = yoklamaParam;
+      ui.showPortal = true;
+    }
+
     // PWA kurulu uygulama modunda veya ?portal=1 / ?kayit=1 ile açıldığında doğrudan portala git
     if (isStandalonePwa() || params.get('portal') === '1' || params.get('kayit') === '1') {
       ui.showPortal = true;

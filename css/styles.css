@@ -1746,3 +1746,138 @@ html, body {
   background: var(--brand-primary);
   color: #ffffff;
 }
+
+.landing-cards-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+
+@media (max-width: 640px) {
+  .landing-cards-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   GEZİ QR YOKLAMA, SORUMLULUK TAAHHÜTNAMESİ VE DİJİTAL İMZA
+   ========================================================================== */
+.waiver-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 0.82rem;
+  line-height: 1.58;
+  color: var(--text-secondary);
+  max-height: 165px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+
+.waiver-box strong {
+  color: var(--text);
+}
+
+.waiver-check-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  margin-bottom: 12px;
+}
+
+.waiver-check-label input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--brand-primary);
+  flex-shrink: 0;
+}
+
+.sig-pad-wrap {
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 14px;
+  background: #ffffff;
+  overflow: hidden;
+  position: relative;
+  touch-action: none;
+  margin-bottom: 8px;
+}
+
+.sig-canvas {
+  width: 100%;
+  height: 148px;
+  display: block;
+  cursor: crosshair;
+}
+
+.sig-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.sig-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.attendance-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 52vh;
+  overflow-y: auto;
+  margin: 12px 0;
+}
+
+.attendance-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+
+.attendance-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.attendance-info strong {
+  display: block;
+  font-size: 0.86rem;
+}
+
+.attendance-info span {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.attendance-sig-img {
+  width: 104px;
+  height: 44px;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  padding: 2px;
+  flex-shrink: 0;
+}
