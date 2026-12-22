@@ -2302,8 +2302,14 @@
     bindViewEvents();
   }
 
+  function hideSplash() {
+    const splash = document.getElementById('splash-screen');
+    if (splash) splash.classList.add('hidden');
+  }
+
   function renderApp() {
     applyTheme();
+    hideSplash();
     const authScreen = document.getElementById('auth-screen');
     const appShell = document.getElementById('app-shell');
 
