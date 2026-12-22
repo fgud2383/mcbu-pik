@@ -4,8 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#000000" />
-  <meta name="description" content="MCBÜ PİK (Manisa Celal Bayar Üniversitesi PİK) resmi web sitesi, üye girişi, etkinlik takvimi, duyurular ve mobil yönetim portalı." />
-  <meta name="keywords" content="MCBÜ PİK, Mcbü Pik, Manisa Celal Bayar Üniversitesi PİK, MCBÜ öğrenci kulübü, MCBÜ PİK portal, MCBÜ etkinlikler, Manisa Celal Bayar Üniversitesi" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MCBÜ PİK" />
+  <meta name="description" content="MCBÜ PİK (Manisa Celal Bayar Üniversitesi Proje ve İnovasyon Kulübü) resmi web sitesi, üye girişi, etkinlik takvimi, duyurular ve mobil yönetim portalı." />
+  <meta name="keywords" content="MCBÜ PİK, Mcbü Pik, Manisa Celal Bayar Üniversitesi PİK, Proje ve İnovasyon Kulübü, MCBÜ öğrenci kulübü, MCBÜ PİK portal, MECHATHON, ÜNİDES" />
   <meta name="author" content="MCBÜ PİK" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://fgud2383.github.io/mcbu-pik/" />
@@ -15,8 +19,9 @@
   <meta property="og:locale" content="tr_TR" />
   <meta property="og:site_name" content="MCBÜ PİK" />
   <meta property="og:title" content="MCBÜ PİK — Manisa Celal Bayar Üniversitesi PİK Resmi Web Sitesi" />
-  <meta property="og:description" content="Manisa Celal Bayar Üniversitesi PİK resmi web sitesi ve mobil yönetim portalı. Öğrenci numaranızla giriş yapın, etkinliklere katılın ve görevleri takip edin." />
+  <meta property="og:description" content="Manisa Celal Bayar Üniversitesi Proje ve İnovasyon Kulübü resmi web sitesi ve mobil yönetim portalı." />
   <meta property="og:url" content="https://fgud2383.github.io/mcbu-pik/" />
+  <meta property="og:image" content="https://fgud2383.github.io/mcbu-pik/assets/icon-512.png" />
 
   <!-- Twitter / X Kartı -->
   <meta name="twitter:card" content="summary" />
@@ -31,9 +36,10 @@
       "@context": "https://schema.org",
       "@type": "Organization",
       "name": "MCBÜ PİK",
-      "alternateName": ["Mcbü Pik", "MCBÜ PİK", "Manisa Celal Bayar Üniversitesi PİK"],
+      "alternateName": ["Mcbü Pik", "MCBÜ PİK", "Manisa Celal Bayar Üniversitesi Proje ve İnovasyon Kulübü"],
       "url": "https://fgud2383.github.io/mcbu-pik/",
-      "description": "Manisa Celal Bayar Üniversitesi PİK resmi web sitesi ve mobil üye yönetim portalı.",
+      "logo": "https://fgud2383.github.io/mcbu-pik/assets/icon-512.png",
+      "description": "Manisa Celal Bayar Üniversitesi Proje ve İnovasyon Kulübü resmi web sitesi ve mobil üye yönetim portalı.",
       "address": {
         "@type": "PostalAddress",
         "addressLocality": "Manisa",
@@ -42,13 +48,15 @@
     }
   </script>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/jpeg" href="./assets/logo.jpg?v=6" />
+  <link rel="icon" type="image/png" href="./assets/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
+  <meta name="format-detection" content="telephone=no" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=13" />
+  <link rel="stylesheet" href="./css/styles.css?v=15" />
   <style>
-    /* İlk milisaniyede CSS yüklenmeden önce giriş ekranı yanıp sönmesini kesin olarak engelle */
+    /* İlk milisaniyede CSS yüklenmeden önce ekran yanıp sönmesini engelle */
     body { background: #000000; }
     .hidden { display: none !important; }
     .splash-screen { position: fixed; inset: 0; z-index: 300; background: #000000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
@@ -58,11 +66,172 @@
   <!-- Toast Bildirimleri -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- Açılış Yükleme Ekranı (Giriş ekranı yanıp sönmesini önler) -->
+  <!-- Açılış Yükleme Ekranı -->
   <div id="splash-screen" class="splash-screen">
-    <img src="./assets/logo.jpg?v=11" alt="MCBÜ PİK" class="splash-logo" />
+    <img src="./assets/logo.jpg?v=15" alt="MCBÜ PİK" class="splash-logo" />
     <div class="splash-spinner"></div>
     <div class="splash-text">MCBÜ PİK Yükleniyor...</div>
+  </div>
+
+  <!-- =========================================================
+       HERKESE AÇIK TANITIM SAYFASI (LANDING PAGE)
+       ========================================================= -->
+  <div id="landing-screen" class="landing-screen hidden">
+    <header class="landing-nav">
+      <div class="landing-container landing-nav-inner">
+        <a href="#landing-top" class="landing-brand">
+          <img src="./assets/logo.jpg?v=15" alt="MCBÜ PİK Logo" class="landing-logo" />
+          <div>
+            <strong>MCBÜ PİK</strong>
+            <span>Proje ve İnovasyon Kulübü</span>
+          </div>
+        </a>
+
+        <nav id="landing-nav-links" class="landing-links" aria-label="Ana Menü">
+          <a href="#hakkimizda">Hakkımızda</a>
+          <a href="#birimler">Birimler</a>
+          <a href="#faaliyetler">Faaliyetler</a>
+          <a href="#iletisim">İletişim</a>
+        </nav>
+
+        <div class="landing-nav-actions">
+          <button type="button" class="btn btn-outline btn-sm pwa-install-trigger" data-install-pwa title="Uygulamayı Telefona Kur">
+            <span>📲 Uygulamayı Kur</span>
+          </button>
+          <button type="button" id="landing-theme-btn" class="icon-btn" title="Karanlık / Aydınlık Tema" aria-label="Tema Değiştir"></button>
+          <button type="button" id="btn-open-portal" class="btn btn-primary btn-sm">Üye Portalı</button>
+          <button type="button" id="landing-menu-btn" class="icon-btn landing-menu-btn" aria-label="Menüyü Aç/Kapat" aria-expanded="false">☰</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="landing-top">
+      <section class="landing-hero">
+        <div class="landing-container landing-hero-grid">
+          <div class="landing-hero-text">
+            <div class="landing-pill">Manisa Celal Bayar Üniversitesi • Kuruluş 2021</div>
+            <h1>Fikirden Prototipe,<br /><span>Birlikte Üretiyoruz.</span></h1>
+            <p>
+              <strong>MCBÜ Proje ve İnovasyon Kulübü (PİK)</strong>; disiplinlerarası proje takımları,
+              MECHATHON maratonları, ÜNİDES destekli girişimler ve güçlü topluluk ağıyla öğrencileri geleceğe hazırlar.
+            </p>
+            <div class="landing-hero-cta">
+              <button type="button" class="btn btn-primary" data-goto-portal="login-form">Üye Portalına Giriş Yap</button>
+              <button type="button" class="btn btn-secondary pwa-install-trigger" data-install-pwa>📲 Telefona Uygulama Olarak Kur</button>
+            </div>
+            <div class="landing-stats">
+              <div><strong>2021</strong><span>Kuruluş Yılı</span></div>
+              <div><strong>4+</strong><span>Aktif Departman</span></div>
+              <div><strong>100%</strong><span>Öğrenci Odaklı</span></div>
+            </div>
+          </div>
+
+          <div class="landing-hero-card">
+            <div class="landing-preview-badge">MOBİL & WEB PORTAL</div>
+            <h3>Tek Uygulamayla Tüm Kulüp Yönetimi</h3>
+            <p>Web tarayıcısından veya telefonuna tek dokunuşla kurarak anında eriş:</p>
+            <ul class="landing-feature-list">
+              <li>🪪 Dijital QR Üye Kartı ve etkinlik yoklaması</li>
+              <li>📅 Etkinlik takvimi, duyurular ve görev takibi</li>
+              <li>💬 Üyeler arası anlık mesajlaşma ve ekip koordinasyonu</li>
+              <li>📱 Android & iOS ana ekrana kolay kurulum (PWA)</li>
+            </ul>
+            <button type="button" class="btn btn-primary btn-full" data-goto-portal="login-form">Portala Git →</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="hakkimizda" class="landing-section">
+        <div class="landing-container">
+          <div class="landing-sec-head">
+            <span class="landing-kicker">BİZ KİMİZ?</span>
+            <h2>Mühendislik, Girişimcilik ve İnovasyon Kültürü</h2>
+            <p>Teorik eğitimi gerçek proje deneyimiyle birleştiren, paylaşımcı ve üretken öğrenci topluluğu.</p>
+          </div>
+          <div class="landing-cards-3">
+            <article class="landing-card">
+              <div class="landing-card-icon">🚀</div>
+              <h3>Ar-Ge & Proje Üretimi</h3>
+              <p>TÜBİTAK 2209-A/B, ÜNİDES ve ulusal teknoloji yarışmalarına yönelik disiplinlerarası proje takımları kuruyoruz.</p>
+            </article>
+            <article class="landing-card">
+              <div class="landing-card-icon">⚡</div>
+              <h3>MECHATHON & Atölyeler</h3>
+              <p>Gerçek endüstriyel problemlere kısıtlı sürede prototip geliştirilen fikir ve mühendislik maratonları düzenliyoruz.</p>
+            </article>
+            <article class="landing-card">
+              <div class="landing-card-icon">🤝</div>
+              <h3>Sanayi & Kariyer Ağı</h3>
+              <p>Manisa OSB, Teknokent ve sektör profesyonelleriyle teknik geziler ve kariyer buluşmaları gerçekleştiriyoruz.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="birimler" class="landing-section landing-section-alt">
+        <div class="landing-container">
+          <div class="landing-sec-head">
+            <span class="landing-kicker">DEPARTMANLAR</span>
+            <h2>Aktif Çalışma Birimlerimiz</h2>
+          </div>
+          <div class="landing-cards-4">
+            <article class="landing-card">
+              <h3>Proje ve Strateji</h3>
+              <p>Ar-Ge projeleri, yarışma hazırlıkları ve teknik eğitim süreçlerinin planlanması.</p>
+            </article>
+            <article class="landing-card">
+              <h3>Organizasyon</h3>
+              <p>MECHATHON, teknik geziler, söyleşiler ve kampüs etkinliklerinin saha yönetimi.</p>
+            </article>
+            <article class="landing-card">
+              <h3>Sosyal Medya</h3>
+              <p>Marka kimliği, tasarım, video prodüksiyon ve dijital topluluk iletişimi.</p>
+            </article>
+            <article class="landing-card">
+              <h3>Sponsorluk & Kurumsal</h3>
+              <p>Sanayi iş birlikleri, sponsorluk görüşmeleri ve kurumlar arası iletişim.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="faaliyetler" class="landing-section">
+        <div class="landing-container">
+          <div class="landing-sec-head">
+            <span class="landing-kicker">ÖNE ÇIKANLAR</span>
+            <h2>Etkinlikler ve Mobil Uygulama</h2>
+          </div>
+          <div class="landing-app-banner">
+            <div>
+              <h3>MCBÜ PİK Mobil Uygulamasını Telefonuna Kur</h3>
+              <p>Mağaza aramadan, APK dosyasıyla uğraşmadan doğrudan tarayıcı üzerinden telefonuna uygulama gibi kur; hem webden hem telefondan aynı deneyimle giriş yap.</p>
+            </div>
+            <div class="landing-app-banner-actions">
+              <button type="button" class="btn btn-primary pwa-install-trigger" data-install-pwa>📲 Uygulamayı İndir / Kur</button>
+              <button type="button" class="btn btn-outline" data-goto-portal="login-form">Webden Giriş Yap</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer id="iletisim" class="landing-footer">
+      <div class="landing-container landing-footer-inner">
+        <div>
+          <strong>MCBÜ PİK</strong> — Manisa Celal Bayar Üniversitesi Proje ve İnovasyon Kulübü
+          <p class="landing-footer-sub">Hasan Ferdi Turgutlu Teknoloji Fakültesi • Turgutlu / Manisa</p>
+        </div>
+        <div class="landing-footer-links">
+          <a href="#hakkimizda">Hakkımızda</a>
+          <a href="#birimler">Birimler</a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Instagram</a>
+          <a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+          <a href="mailto:iletisim@mcbupik.org">İletişim</a>
+          <button type="button" class="link-btn" data-goto-portal="login-form">Üye Portalı</button>
+        </div>
+        <div class="landing-footer-copy">© 2026 MCBÜ PİK • Tüm Hakları Saklıdır.</div>
+      </div>
+    </footer>
   </div>
 
   <!-- =========================================================
@@ -70,13 +239,17 @@
        ========================================================= -->
   <div id="auth-screen" class="auth-screen hidden">
     <div class="auth-top-controls">
-      <button type="button" id="auth-theme-btn" class="icon-btn" title="Karanlık / Aydınlık Tema" aria-label="Tema Değiştir"></button>
+      <button type="button" id="btn-back-to-landing" class="btn btn-secondary btn-sm" title="Ana Sayfaya Dön">← Ana Sayfa</button>
+      <div class="auth-top-right">
+        <button type="button" class="btn btn-outline btn-sm pwa-install-trigger" data-install-pwa title="Uygulamayı Telefona Kur">📲 Kur</button>
+        <button type="button" id="auth-theme-btn" class="icon-btn" title="Karanlık / Aydınlık Tema" aria-label="Tema Değiştir"></button>
+      </div>
     </div>
 
     <div class="auth-card">
       <div class="auth-hero">
         <div class="auth-brand">
-          <img src="./assets/logo.jpg?v=5" alt="MCBÜ PİK Logo" class="auth-logo" style="object-fit:cover" />
+          <img src="./assets/logo.jpg?v=15" alt="MCBÜ PİK Logo" class="auth-logo" style="object-fit:cover" />
           <div>
             <h1>MCBÜ PİK</h1>
             <p>Proje ve İnovasyon Kulübü • 2021</p>
@@ -90,13 +263,13 @@
           <button type="button" id="tab-register" class="auth-tab" role="tab" aria-selected="false">Hesap Oluştur</button>
         </div>
 
-        <div id="auth-alert" class="alert-box alert-error hidden"></div>
+        <div id="auth-alert" class="alert-box alert-error hidden" role="alert" aria-live="polite"></div>
 
         <!-- 1. GİRİŞ FORMU -->
         <form id="login-form" novalidate>
           <div class="form-group">
             <label class="form-label" for="login-identifier">Öğrenci Numarası veya E-posta</label>
-            <input id="login-identifier" class="form-input" type="text" placeholder="Örn: 2528011004 veya ad@ogr.cbu.edu.tr" required autocomplete="email" />
+            <input id="login-identifier" class="form-input" type="text" placeholder="Örn: 230301045 veya e-posta" required autocomplete="email" />
             <div id="login-id-hint" class="form-hint">Ad soyad yazmayın — yalnızca öğrenci numaranızı veya e-posta adresinizi girin.</div>
           </div>
           <div class="form-group">
@@ -114,16 +287,18 @@
 
         <!-- 2. KAYIT FORMU (ÖĞRENCİ NO + KENDİ ŞİFRESİ) -->
         <form id="register-form" class="hidden" novalidate>
+          <div id="reg-closed-banner" class="alert-box alert-error hidden" role="alert">
+            Yeni üye kayıtları şu anda yönetim tarafından geçici olarak kapatılmıştır.
+          </div>
           <div class="form-row">
             <div class="form-group">
               <label class="form-label" for="reg-student-no">Öğrenci Numarası *</label>
-              <input id="reg-student-no" class="form-input" type="text" inputmode="numeric" maxlength="12" placeholder="230301045" required />
+              <input id="reg-student-no" class="form-input" type="text" inputmode="numeric" maxlength="12" placeholder="Örn: 230301045" required />
             </div>
             <div class="form-group">
               <label class="form-label" for="reg-team">Birim</label>
               <select id="reg-team" class="form-select">
                 <option value="Üye" selected>Üye</option>
-                <option value="Yönetim Kurulu">Yönetim Kurulu</option>
                 <option value="Organizasyon">Organizasyon</option>
                 <option value="Sosyal Medya">Sosyal Medya</option>
                 <option value="Sponsorluk ve Kurumsal İletişim">Sponsorluk ve Kurumsal İletişim</option>
@@ -141,7 +316,7 @@
           </div>
           <div class="form-group">
             <label class="form-label" for="reg-email">E-posta Adresi (Doğrulama için) *</label>
-            <input id="reg-email" class="form-input" type="email" placeholder="ogrencino@ogr.cbu.edu.tr" required />
+            <input id="reg-email" class="form-input" type="email" placeholder="Örn: ad@ogr.cbu.edu.tr" required />
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -150,7 +325,6 @@
                 <input id="reg-password" class="form-input" type="password" placeholder="En az 6 karakter" required />
                 <button type="button" class="pass-toggle" data-toggle-pass="reg-password" aria-label="Şifreyi göster"></button>
               </div>
-              <div class="strength-bar"><div id="reg-pass-strength" class="strength-fill"></div></div>
             </div>
             <div class="form-group">
               <label class="form-label" for="reg-password-confirm">Şifre Tekrar *</label>
@@ -160,12 +334,13 @@
               </div>
             </div>
           </div>
-          <button type="submit" class="btn btn-primary btn-full">Doğrulama Kodu Gönder ve Kayıt Ol</button>
+          <div class="strength-bar strength-bar-full"><div id="reg-pass-strength" class="strength-fill"></div></div>
+          <button type="submit" id="btn-register-submit" class="btn btn-primary btn-full">Doğrulama Kodu Gönder ve Kayıt Ol</button>
         </form>
 
         <!-- 3. E-POSTA DOĞRULAMA EKRANI (GERÇEK SUPABASE E-POSTA) -->
         <form id="verify-email-form" class="hidden" novalidate>
-          <div class="alert-box alert-info" id="verify-email-desc"></div>
+          <div class="alert-box alert-info" id="verify-email-desc" role="status"></div>
           <p style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:14px">
             E-posta gelen kutunuzu (ve gerekirse Spam/Gereksiz klasörünü) kontrol edin. Gönderilen bağlantıya tıklayarak veya 6 haneli kodu aşağıya girerek hesabınızı doğrulayabilirsiniz.
           </p>
@@ -185,7 +360,7 @@
           <div class="alert-box alert-info">Şifrenizi sıfırlamak için kayıtlı öğrenci numaranızı veya e-posta adresinizi girin. E-postanıza şifre sıfırlama bağlantısı gönderilecektir.</div>
           <div class="form-group">
             <label class="form-label" for="forgot-identifier">Öğrenci Numarası veya E-posta</label>
-            <input id="forgot-identifier" class="form-input" type="text" placeholder="230301045 veya ad@ogr.cbu.edu.tr" required />
+            <input id="forgot-identifier" class="form-input" type="text" placeholder="Örn: 230301045 veya e-posta" required />
           </div>
           <button type="submit" class="btn btn-primary btn-full">Şifre Sıfırlama E-postası Gönder</button>
           <div style="text-align:center;margin-top:12px">
@@ -220,9 +395,16 @@
       </div>
     </div>
 
-    <footer style="margin-top:18px;text-align:center;font-size:0.74rem;color:var(--text-muted);max-width:440px;line-height:1.5">
-      <strong>MCBÜ PİK</strong> — Manisa Celal Bayar Üniversitesi PİK Resmi Web Sitesi ve Mobil Yönetim Portalı.<br/>
-      © 2026 MCBÜ PİK • Tüm Hakları Saklıdır.
+    <footer class="auth-footer">
+      <div><strong>MCBÜ PİK</strong> — Manisa Celal Bayar Üniversitesi PİK Resmi Web Sitesi ve Mobil Yönetim Portalı.</div>
+      <div class="auth-footer-links">
+        <button type="button" class="link-btn" id="auth-footer-home">Ana Sayfa</button>
+        <span>•</span>
+        <button type="button" class="link-btn pwa-install-trigger" data-install-pwa>Uygulamayı Kur</button>
+        <span>•</span>
+        <a href="mailto:iletisim@mcbupik.org" class="link-btn">İletişim</a>
+      </div>
+      <div>© 2026 MCBÜ PİK • Tüm Hakları Saklıdır.</div>
     </footer>
   </div>
 
@@ -232,7 +414,7 @@
   <div id="app-shell" class="app-shell hidden">
     <aside class="sidebar" aria-label="Ana Menü">
       <div class="sidebar-brand">
-        <img src="./assets/logo.jpg?v=5" alt="MCBÜ PİK" style="object-fit:cover" />
+        <img src="./assets/logo.jpg?v=15" alt="MCBÜ PİK" style="object-fit:cover" />
         <div>
           <h2>MCBÜ PİK</h2>
           <span>Proje ve İnovasyon</span>
@@ -245,7 +427,7 @@
     <div class="app-main">
       <header class="topbar">
         <div class="topbar-left">
-          <img src="./assets/logo.jpg?v=5" alt="MCBÜ PİK" class="topbar-logo" style="object-fit:cover" />
+          <img src="./assets/logo.jpg?v=15" alt="MCBÜ PİK" class="topbar-logo" style="object-fit:cover" />
           <div>
             <div id="topbar-title" class="topbar-title">Ana Sayfa</div>
             <span id="topbar-subtitle" class="topbar-subtitle">MCBÜ PİK Yönetim</span>
@@ -253,6 +435,7 @@
         </div>
 
         <div class="topbar-actions">
+          <button type="button" class="icon-btn pwa-install-trigger" data-install-pwa title="Uygulamayı Telefona Kur" aria-label="Uygulamayı Kur">📲</button>
           <button type="button" id="btn-theme" class="icon-btn" title="Tema Değiştir" aria-label="Tema Değiştir"></button>
           <button type="button" id="btn-notifs" class="icon-btn" title="Bildirimler" aria-label="Bildirimler"></button>
           <button type="button" id="btn-profile-shortcut" class="avatar" title="Profilim" aria-label="Profilim"></button>
@@ -277,8 +460,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-  <script defer src="./js/supabase-client.js?v=14"></script>
-  <script defer src="./js/data.js?v=14"></script>
-  <script defer src="./js/app.js?v=14"></script>
+  <script defer src="./js/supabase-client.js?v=15"></script>
+  <script defer src="./js/data.js?v=15"></script>
+  <script defer src="./js/app.js?v=15"></script>
 </body>
 </html>

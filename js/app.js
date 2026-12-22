@@ -510,15 +510,12 @@
     });
   }
 
-  async function uploadProfilePhoto(file) {
+  async function uploadProfilePhotoBlob(blob) {
     const u = currentUser();
-    if (!u || !sb || !file) return;
-    if (!file.type.startsWith('image/')) return showToast('Lütfen geçerli bir resim dosyası (JPG/PNG/WebP) seçin.');
-    if (file.size > 8 * 1024 * 1024) return showToast('Görsel boyutu 8 MB’dan küçük olmalıdır.');
+    if (!u || !sb || !blob) return;
 
     try {
       showToast('Fotoğraf yükleniyor...');
-      const blob = await compressImageToBlob(file);
       const path = `${u.id}/avatar.jpg`;
       const { error: upErr } = await sb.storage.from('avatars').upload(path, blob, {
         contentType: 'image/jpeg',
@@ -539,6 +536,221 @@
     }
   }
 
+  function openAvatarCropModal(file) {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) return showToast('Lütfen geçerli bir resim dosyası (JPG/PNG/WebP) seçin.');
+    if (file.size > 12 * 1024 * 1024) return showToast('Görsel boyutu 12 MB’dan küçük olmalıdır.');
+
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      openModal('Profil Fotoğrafını Kırp', `
+        <div class="cropper-wrap">
+          <div class="cropper-stage" id="cropper-stage">
+            <canvas id="cropper-canvas" class="cropper-canvas" width="300" height="300"></canvas>
+          </div>
+          <div class="cropper-hint">Sürükleyerek konumlandırın, kaydırıcıyla veya iki parmakla yakınlaştırıp küçültün.</div>
+          <div class="cropper-zoom-row">
+            <button type="button" class="cropper-zoom-btn" id="crop-zoom-out" aria-label="Küçült">−</button>
+            <input type="range" id="crop-zoom-range" class="cropper-range" min="1" max="3.5" step="0.02" value="1" aria-label="Yakınlaştırma" />
+            <button type="button" class="cropper-zoom-btn" id="crop-zoom-in" aria-label="Yakınlaştır">+</button>
+            <span class="cropper-zoom-label" id="crop-zoom-label">100%</span>
+          </div>
+          <div class="cropper-actions">
+            <button type="button" class="btn btn-secondary" id="crop-reset-btn">Sıfırla</button>
+            <button type="button" class="btn btn-primary" id="crop-save-btn">Kırp ve Kaydet</button>
+          </div>
+        </div>
+      `);
+
+      const canvas = document.getElementById('cropper-canvas');
+      const ctx = canvas.getContext('2d');
+      const stage = document.getElementById('cropper-stage');
+      const range = document.getElementById('crop-zoom-range');
+      const zoomLabel = document.getElementById('crop-zoom-label');
+      const size = canvas.width;
+      const baseScale = Math.max(size / img.naturalWidth, size / img.naturalHeight);
+
+      let zoom = 1;
+      let offsetX = 0;
+      let offsetY = 0;
+      let dragging = false;
+      let lastX = 0;
+      let lastY = 0;
+      let pinchStartDist = 0;
+      let pinchStartZoom = 1;
+
+      function clampOffsets() {
+        const drawW = img.naturalWidth * baseScale * zoom;
+        const drawH = img.naturalHeight * baseScale * zoom;
+        const maxX = Math.max(0, (drawW - size) / 2);
+        const maxY = Math.max(0, (drawH - size) / 2);
+        offsetX = Math.min(maxX, Math.max(-maxX, offsetX));
+        offsetY = Math.min(maxY, Math.max(-maxY, offsetY));
+      }
+
+      function draw() {
+        clampOffsets();
+        ctx.clearRect(0, 0, size, size);
+        ctx.fillStyle = '#0a0e18';
+        ctx.fillRect(0, 0, size, size);
+
+        const drawW = img.naturalWidth * baseScale * zoom;
+        const drawH = img.naturalHeight * baseScale * zoom;
+        const dx = (size - drawW) / 2 + offsetX;
+        const dy = (size - drawH) / 2 + offsetY;
+        ctx.drawImage(img, dx, dy, drawW, drawH);
+
+        // Dairesel kırpma rehberi (dışı karartılmış maske)
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.56)';
+        ctx.beginPath();
+        ctx.rect(0, 0, size, size);
+        ctx.arc(size / 2, size / 2, size / 2 - 4, 0, Math.PI * 2, true);
+        ctx.fill('evenodd');
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(size / 2, size / 2, size / 2 - 4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+        range.value = String(zoom);
+      }
+
+      function setZoom(nextZoom) {
+        zoom = Math.min(3.5, Math.max(1, nextZoom));
+        draw();
+      }
+
+      // Fare ile sürükleme
+      stage.addEventListener('mousedown', (e) => {
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+      window.addEventListener('mousemove', onMouseMove);
+      window.addEventListener('mouseup', onMouseUp);
+
+      function onMouseMove(e) {
+        if (!dragging) return;
+        const rect = stage.getBoundingClientRect();
+        const ratio = size / rect.width;
+        offsetX += (e.clientX - lastX) * ratio;
+        offsetY += (e.clientY - lastY) * ratio;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        draw();
+      }
+      function onMouseUp() { dragging = false; }
+
+      // Fare tekerleği ile yakınlaştırma
+      stage.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        setZoom(zoom + (e.deltaY < 0 ? 0.12 : -0.12));
+      }, { passive: false });
+
+      // Dokunmatik sürükleme & iki parmakla (pinch) yakınlaştırma
+      stage.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          dragging = true;
+          lastX = e.touches[0].clientX;
+          lastY = e.touches[0].clientY;
+        } else if (e.touches.length === 2) {
+          dragging = false;
+          pinchStartDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          pinchStartZoom = zoom;
+        }
+      }, { passive: true });
+
+      stage.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (e.touches.length === 1 && dragging) {
+          const rect = stage.getBoundingClientRect();
+          const ratio = size / rect.width;
+          offsetX += (e.touches[0].clientX - lastX) * ratio;
+          offsetY += (e.touches[0].clientY - lastY) * ratio;
+          lastX = e.touches[0].clientX;
+          lastY = e.touches[0].clientY;
+          draw();
+        } else if (e.touches.length === 2 && pinchStartDist > 0) {
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          setZoom(pinchStartZoom * (dist / pinchStartDist));
+        }
+      }, { passive: false });
+
+      stage.addEventListener('touchend', () => {
+        dragging = false;
+        pinchStartDist = 0;
+      });
+
+      range.addEventListener('input', () => setZoom(parseFloat(range.value)));
+      document.getElementById('crop-zoom-in').addEventListener('click', () => setZoom(zoom + 0.2));
+      document.getElementById('crop-zoom-out').addEventListener('click', () => setZoom(zoom - 0.2));
+      document.getElementById('crop-reset-btn').addEventListener('click', () => {
+        zoom = 1;
+        offsetX = 0;
+        offsetY = 0;
+        draw();
+      });
+
+      function cleanup() {
+        window.removeEventListener('mousemove', onMouseMove);
+        window.removeEventListener('mouseup', onMouseUp);
+        URL.revokeObjectURL(objectUrl);
+      }
+
+      document.getElementById('modal-close')?.addEventListener('click', cleanup);
+      document.getElementById('modal-backdrop')?.addEventListener('click', (e) => {
+        if (e.target.id === 'modal-backdrop') cleanup();
+      });
+
+      document.getElementById('crop-save-btn').addEventListener('click', () => {
+        const outSize = 512;
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = outSize;
+        outCanvas.height = outSize;
+        const outCtx = outCanvas.getContext('2d');
+        const scaleFactor = outSize / size;
+
+        const drawW = img.naturalWidth * baseScale * zoom * scaleFactor;
+        const drawH = img.naturalHeight * baseScale * zoom * scaleFactor;
+        const dx = (outSize - drawW) / 2 + offsetX * scaleFactor;
+        const dy = (outSize - drawH) / 2 + offsetY * scaleFactor;
+
+        outCtx.fillStyle = '#000000';
+        outCtx.fillRect(0, 0, outSize, outSize);
+        outCtx.drawImage(img, dx, dy, drawW, drawH);
+
+        outCanvas.toBlob(
+          async (blob) => {
+            cleanup();
+            closeModal();
+            if (blob) await uploadProfilePhotoBlob(blob);
+            else showToast('Görsel kırpılamadı.');
+          },
+          'image/jpeg',
+          0.88
+        );
+      });
+
+      draw();
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      showToast('Görsel yüklenemedi. Lütfen başka bir dosya seçin.');
+    };
+    img.src = objectUrl;
+  }
+
   function showToast(message) {
     const container = document.getElementById('toast-container');
     const el = document.createElement('div');
@@ -556,10 +768,10 @@
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', state.theme || 'dark');
     const iconHtml = state.theme === 'dark' ? ICONS.sun : ICONS.moon;
-    const btn1 = document.getElementById('btn-theme');
-    const btn2 = document.getElementById('auth-theme-btn');
-    if (btn1) btn1.innerHTML = iconHtml;
-    if (btn2) btn2.innerHTML = iconHtml;
+    ['btn-theme', 'auth-theme-btn', 'landing-theme-btn'].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn) btn.innerHTML = iconHtml;
+    });
   }
 
   function toggleTheme() {
@@ -572,12 +784,14 @@
   function setupPasswordToggles(rootEl) {
     (rootEl || document).querySelectorAll('[data-toggle-pass]').forEach((btn) => {
       btn.innerHTML = ICONS.eye;
+      btn.setAttribute('aria-label', 'Şifreyi göster');
       btn.onclick = () => {
         const input = document.getElementById(btn.getAttribute('data-toggle-pass'));
         if (!input) return;
         const show = input.type === 'password';
         input.type = show ? 'text' : 'password';
         btn.innerHTML = show ? ICONS.eyeOff : ICONS.eye;
+        btn.setAttribute('aria-label', show ? 'Şifreyi gizle' : 'Şifreyi göster');
       };
     });
   }
@@ -644,6 +858,20 @@
   // ========================================================================
   // KİMLİK DOĞRULAMA (GERÇEK SUPABASE AUTH + E-POSTA DOĞRULAMA)
   // ========================================================================
+  async function syncRegistrationAvailability() {
+    const banner = document.getElementById('reg-closed-banner');
+    const regForm = document.getElementById('register-form');
+    if (!banner || !regForm || !sb) return;
+    try {
+      const { data: setRow } = await sb.from('site_settings').select('allow_registration').eq('id', 1).maybeSingle();
+      const isClosed = Boolean(setRow && setRow.allow_registration === false);
+      banner.classList.toggle('hidden', !isClosed);
+      regForm.querySelectorAll('input, select, button[type="submit"]').forEach((el) => {
+        el.disabled = isClosed;
+      });
+    } catch (_) {}
+  }
+
   function showAuthPanel(panel) {
     const panels = ['login-form', 'register-form', 'verify-email-form', 'forgot-step1-form', 'forgot-step2-form'];
     panels.forEach((id) => document.getElementById(id).classList.add('hidden'));
@@ -653,9 +881,18 @@
     const isMain = panel === 'login-form' || panel === 'register-form';
     tabs.classList.toggle('hidden', !isMain);
 
-    document.getElementById('tab-login').classList.toggle('active', panel === 'login-form');
-    document.getElementById('tab-register').classList.toggle('active', panel === 'register-form');
+    const tabLogin = document.getElementById('tab-login');
+    const tabRegister = document.getElementById('tab-register');
+    const isLogin = panel === 'login-form';
+    const isRegister = panel === 'register-form';
+
+    tabLogin.classList.toggle('active', isLogin);
+    tabLogin.setAttribute('aria-selected', String(isLogin));
+    tabRegister.classList.toggle('active', isRegister);
+    tabRegister.setAttribute('aria-selected', String(isRegister));
     setAuthAlert('');
+
+    if (isRegister) syncRegistrationAvailability();
   }
 
   function setAuthAlert(msg, type = 'error') {
@@ -2259,7 +2496,10 @@
     const avatarInput = document.getElementById('avatar-file-input');
     if (avatarInput) {
       avatarInput.addEventListener('change', (e) => {
-        if (e.target.files && e.target.files[0]) uploadProfilePhoto(e.target.files[0]);
+        if (e.target.files && e.target.files[0]) {
+          openAvatarCropModal(e.target.files[0]);
+          e.target.value = '';
+        }
       });
     }
 
@@ -2511,18 +2751,159 @@
     if (splash) splash.classList.add('hidden');
   }
 
+  // ========================================================================
+  // PWA MOBİL UYGULAMA KURULUMU (APK GİBİ TEK DOKUNUŞLA YÜKLEME)
+  // ========================================================================
+  let deferredInstallPrompt = null;
+
+  function isStandalonePwa() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  }
+
+  function updatePwaButtonsVisibility() {
+    const standalone = isStandalonePwa();
+    document.querySelectorAll('[data-install-pwa]').forEach((btn) => {
+      btn.classList.toggle('hidden', standalone);
+    });
+  }
+
+  function openPwaInstallGuide() {
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const defaultOs = isIos ? 'ios' : 'android';
+
+    const iosSteps = `
+      <div class="pwa-guide-step"><span class="pwa-guide-num">1</span><span>Siteyi <strong>Safari</strong> (veya iOS Chrome) ile aç; alt kısımdaki <strong>Paylaş (↑)</strong> simgesine dokun.</span></div>
+      <div class="pwa-guide-step"><span class="pwa-guide-num">2</span><span>Açılan menüyü aşağı kaydır ve <strong>"Ana Ekrana Ekle"</strong> seçeneğine dokun.</span></div>
+      <div class="pwa-guide-step"><span class="pwa-guide-num">3</span><span>Sağ üstten <strong>"Ekle"</strong> butonuna bas — MCBÜ PİK iPhone/iPad ana ekranında tam ekran uygulama gibi açılır.</span></div>
+    `;
+    const androidSteps = `
+      <div class="pwa-guide-step"><span class="pwa-guide-num">1</span><span>Chrome / Edge tarayıcısının sağ üstündeki <strong>⋮ (Üç Nokta)</strong> menüsüne dokun.</span></div>
+      <div class="pwa-guide-step"><span class="pwa-guide-num">2</span><span><strong>"Uygulamayı yükle"</strong> veya <strong>"Ana ekrana ekle"</strong> seçeneğini seç.</span></div>
+      <div class="pwa-guide-step"><span class="pwa-guide-num">3</span><span><strong>"Yükle"</strong> onayı ver — Android cihazına uygulama olarak kurulup uygulama çekmecesine eklenir.</span></div>
+    `;
+
+    openModal('MCBÜ PİK Uygulamasını Kur', `
+      <p style="font-size:0.86rem;color:var(--text-secondary);line-height:1.55">
+        MCBÜ PİK hem <strong>iOS (iPhone/iPad)</strong> hem de <strong>Android</strong> cihazlara mağaza veya APK gerekmeden kurulabilir; aynı hesapla web tarayıcısından da giriş yapılabilir.
+      </p>
+      <div class="pwa-os-tabs" role="tablist">
+        <button type="button" class="pwa-os-tab ${defaultOs === 'android' ? 'active' : ''}" data-pwa-os="android">🤖 Android</button>
+        <button type="button" class="pwa-os-tab ${defaultOs === 'ios' ? 'active' : ''}" data-pwa-os="ios">🍎 iOS (iPhone / iPad)</button>
+      </div>
+      <div class="pwa-guide-steps" id="pwa-steps-container">
+        ${defaultOs === 'ios' ? iosSteps : androidSteps}
+      </div>
+      <button type="button" class="btn btn-primary btn-full" id="pwa-guide-ok">Anladım</button>
+    `);
+
+    const container = document.getElementById('pwa-steps-container');
+    document.querySelectorAll('[data-pwa-os]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const os = tab.getAttribute('data-pwa-os');
+        document.querySelectorAll('[data-pwa-os]').forEach((t) => t.classList.toggle('active', t === tab));
+        if (container) container.innerHTML = os === 'ios' ? iosSteps : androidSteps;
+      });
+    });
+    document.getElementById('pwa-guide-ok')?.addEventListener('click', closeModal);
+  }
+
+  async function triggerPwaInstall() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice && choice.outcome === 'accepted') {
+        showToast('MCBÜ PİK uygulaması telefonuna kuruluyor! 🎉');
+      }
+      deferredInstallPrompt = null;
+      return;
+    }
+    openPwaInstallGuide();
+  }
+
+  function initPwaSupport() {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch((err) => {
+        console.warn('Service Worker kaydı yapılamadı:', err);
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      updatePwaButtonsVisibility();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      updatePwaButtonsVisibility();
+      showToast('MCBÜ PİK uygulaması başarıyla kuruldu! 📲');
+    });
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-install-pwa]');
+      if (btn) triggerPwaInstall();
+    });
+
+    updatePwaButtonsVisibility();
+  }
+
+  function setupLandingNavigation() {
+    const openPortal = (panel = 'login-form') => {
+      ui.showPortal = true;
+      showAuthPanel(panel);
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    const backToLanding = () => {
+      ui.showPortal = false;
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    document.getElementById('btn-open-portal')?.addEventListener('click', () => openPortal('login-form'));
+    document.querySelectorAll('[data-goto-portal]').forEach((el) => {
+      el.addEventListener('click', () => openPortal(el.getAttribute('data-goto-portal') || 'login-form'));
+    });
+    document.getElementById('btn-back-to-landing')?.addEventListener('click', backToLanding);
+    document.getElementById('auth-footer-home')?.addEventListener('click', backToLanding);
+    document.getElementById('landing-theme-btn')?.addEventListener('click', toggleTheme);
+
+    const menuBtn = document.getElementById('landing-menu-btn');
+    const navLinks = document.getElementById('landing-nav-links');
+    menuBtn?.addEventListener('click', () => {
+      const isOpen = navLinks.classList.toggle('open');
+      menuBtn.setAttribute('aria-expanded', String(isOpen));
+    });
+    navLinks?.querySelectorAll('a').forEach((a) => {
+      a.addEventListener('click', () => {
+        navLinks.classList.remove('open');
+        menuBtn?.setAttribute('aria-expanded', 'false');
+      });
+    });
+  }
+
   function renderApp() {
     applyTheme();
     hideSplash();
+    const landingScreen = document.getElementById('landing-screen');
     const authScreen = document.getElementById('auth-screen');
     const appShell = document.getElementById('app-shell');
 
     if (ui.isRecoveryMode || !currentUser()) {
-      authScreen.classList.remove('hidden');
       appShell.classList.add('hidden');
+      if (ui.showPortal || ui.isRecoveryMode) {
+        landingScreen?.classList.add('hidden');
+        authScreen.classList.remove('hidden');
+      } else {
+        authScreen.classList.add('hidden');
+        landingScreen?.classList.remove('hidden');
+      }
       return;
     }
 
+    landingScreen?.classList.add('hidden');
     authScreen.classList.add('hidden');
     appShell.classList.remove('hidden');
     renderShellChrome();
@@ -2535,10 +2916,18 @@
   async function init() {
     applyTheme();
     setupAuthEvents();
+    setupLandingNavigation();
     setupPasswordToggles(document);
+    initPwaSupport();
+
+    const params = new URLSearchParams(window.location.search);
+    // PWA kurulu uygulama modunda veya ?portal=1 / ?kayit=1 ile açıldığında doğrudan portala git
+    if (isStandalonePwa() || params.get('portal') === '1' || params.get('kayit') === '1') {
+      ui.showPortal = true;
+    }
 
     // Davet linki (?kayit=1) ile gelenleri doğrudan Kayıt Ol sekmesine yönlendir
-    if (new URLSearchParams(window.location.search).get('kayit') === '1') {
+    if (params.get('kayit') === '1') {
       showAuthPanel('register-form');
     }
 

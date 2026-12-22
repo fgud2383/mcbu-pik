@@ -1,18 +1,55 @@
 {
+  "id": "/mcbu-pik/",
   "name": "MCBÜ PİK — Proje ve İnovasyon Kulübü",
   "short_name": "MCBÜ PİK",
-  "description": "Manisa Celal Bayar Üniversitesi Proje ve İnovasyon Kulübü (2021) Resmi Yönetim Portalı",
-  "start_url": "./index.html",
+  "description": "Manisa Celal Bayar Üniversitesi Proje ve İnovasyon Kulübü (2021) Resmi Web Sitesi ve Mobil Yönetim Portalı",
+  "start_url": "./index.html?portal=1",
+  "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "background_color": "#000000",
   "theme_color": "#1a47c2",
   "orientation": "portrait-primary",
+  "lang": "tr",
+  "categories": ["education", "productivity", "social"],
   "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
     {
       "src": "./assets/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Üye Portalı",
+      "short_name": "Portal",
+      "url": "./index.html?portal=1",
+      "icons": [{ "src": "./assets/icon-192.png", "sizes": "192x192" }]
     }
   ]
 }
