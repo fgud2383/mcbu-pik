@@ -1571,7 +1571,7 @@
 
   function renderMembersListSection() {
     const q = ui.memberQuery.trim().toLowerCase();
-    const teams = ['all', 'Üye', 'Yönetim Kurulu', 'Proje & Ar-Ge', 'Organizasyon', 'İletişim & Medya', 'Sponsorluk & Dış İlişkiler'];
+    const teams = ['all', 'Üye', 'Yönetim Kurulu', 'Organizasyon', 'Sosyal Medya', 'Sponsorluk ve Kurumsal İletişim', 'Proje ve Strateji Departmanı'];
     const filtered = state.users.filter((u) => {
       const teamOk = ui.memberTeamFilter === 'all' || (u.team || 'Üye') === ui.memberTeamFilter;
       const queryOk = !q || u.name.toLowerCase().includes(q) || u.department.toLowerCase().includes(q) || u.studentNo.toLowerCase().includes(q) || formatUserRoleNames(u).toLowerCase().includes(q);
@@ -1858,7 +1858,7 @@
               <div class="form-group">
                 <label class="form-label" for="prof-team">Birim</label>
                 <select id="prof-team" class="form-select">
-                  ${['Üye', 'Yönetim Kurulu', 'Proje & Ar-Ge', 'Organizasyon', 'İletişim & Medya', 'Sponsorluk & Dış İlişkiler']
+                  ${['Üye', 'Yönetim Kurulu', 'Organizasyon', 'Sosyal Medya', 'Sponsorluk ve Kurumsal İletişim', 'Proje ve Strateji Departmanı']
                     .map((t) => `<option value="${t}" ${(u.team || 'Üye') === t ? 'selected' : ''}>${t}</option>`).join('')}
                 </select>
               </div>
@@ -2090,7 +2090,7 @@
         <div class="form-group"><label class="form-label">Görev Başlığı</label><input name="title" class="form-input" required /></div>
         <div class="form-group"><label class="form-label">Açıklama</label><textarea name="description" class="form-textarea"></textarea></div>
         <div class="form-row">
-          <div class="form-group"><label class="form-label">Birim</label><select name="team" class="form-select"><option value="Üye">Üye</option><option>Proje & Ar-Ge</option><option>Organizasyon</option><option>İletişim & Medya</option><option>Sponsorluk & Dış İlişkiler</option><option>Yönetim Kurulu</option></select></div>
+          <div class="form-group"><label class="form-label">Birim</label><select name="team" class="form-select"><option value="Üye">Üye</option><option>Yönetim Kurulu</option><option>Organizasyon</option><option>Sosyal Medya</option><option>Sponsorluk ve Kurumsal İletişim</option><option>Proje ve Strateji Departmanı</option></select></div>
           <div class="form-group"><label class="form-label">Öncelik</label><select name="priority" class="form-select"><option value="high">Yüksek</option><option value="medium" selected>Orta</option><option value="low">Düşük</option></select></div>
         </div>
         <div class="form-row">
