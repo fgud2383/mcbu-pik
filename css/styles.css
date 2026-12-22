@@ -2779,3 +2779,66 @@ html, body {
   padding: 2px 5px;
   border-radius: 6px;
 }
+
+/* ==========================================================================
+   EMOJİ TEPKİLERİ & DAHİLİ EMOJİ SEÇİCİ (AKIŞ + SOHBET + YORUMLAR)
+   ========================================================================== */
+.emoji-reaction-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.emoji-react-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  transition: transform 0.14s, border-color 0.14s, background 0.14s;
+}
+
+.emoji-react-btn:hover {
+  transform: scale(1.08);
+  border-color: var(--brand-primary);
+}
+
+.emoji-react-btn.active {
+  background: var(--brand-soft);
+  border-color: var(--brand-primary);
+  color: var(--text);
+}
+
+.emoji-picker-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px;
+  margin-top: 6px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+}
+
+.emoji-pick-item {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  font-size: 1.15rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s, background 0.12s;
+}
+
+.emoji-pick-item:hover {
+  background: var(--bg-elevated);
+  transform: scale(1.16);
+}

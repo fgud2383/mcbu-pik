@@ -290,6 +290,7 @@
             imageUrl: urls[0] || '',
             imageUrls: urls,
             likes: Array.isArray(p.likes) ? p.likes : [],
+            reactions: p.reactions && typeof p.reactions === 'object' ? p.reactions : {},
             comments: Array.isArray(p.comments) ? p.comments : [],
             createdAt: p.created_at
           };
@@ -2279,9 +2280,15 @@
             }
           </div>
 
+          <div id="chat-emoji-tray" class="emoji-picker-tray hidden" style="margin:0 12px 8px">
+            ${['😀','😂','😍','🔥','🚀','👏','🎉','❤️','👍','😎','🙌','💯','⚡','🤖','📸','☕','💪','🥳']
+              .map((em) => `<button type="button" class="emoji-pick-item" data-insert-chat-emoji="${em}">${em}</button>`).join('')}
+          </div>
+
           <form class="chat-composer" id="chat-form">
             <input type="file" id="chat-photo-input" accept="image/jpeg,image/png,image/webp" class="hidden" />
             <button type="button" id="btn-chat-photo" class="icon-btn" title="Fotoğraf Gönder (Admin/Başkan Onaylı)" aria-label="Fotoğraf Gönder" style="width:42px;height:42px;flex-shrink:0">📷</button>
+            <button type="button" id="btn-chat-emoji" class="icon-btn" title="Emoji Ekle" aria-label="Emoji Ekle" style="width:42px;height:42px;flex-shrink:0">😊</button>
             <input type="text" id="chat-input" maxlength="1000" placeholder="${escapeHtml(placeholderText)}" autocomplete="off" />
             <button type="submit" class="btn btn-primary btn-sm">Gönder</button>
           </form>
@@ -2317,6 +2324,10 @@
         <div class="form-group">
           <label class="form-label" for="post-caption">Açıklama</label>
           <textarea id="post-caption" class="form-textarea" rows="3" maxlength="800" placeholder="Kulüp arkadaşlarınla bir anı, proje veya fotoğraf paylaş..."></textarea>
+          <div class="emoji-picker-tray">
+            ${['🔥','🚀','😂','❤️','👏','🎉','😎','⚡','🤖','📸','💪','🥳']
+              .map((em) => `<button type="button" class="emoji-pick-item" data-post-emoji="${em}">${em}</button>`).join('')}
+          </div>
         </div>
         <button type="submit" id="btn-submit-post" class="btn btn-primary btn-full">📸 Paylaş</button>
       </form>
@@ -2324,6 +2335,14 @@
 
     const fileInp = document.getElementById('post-photo-input');
     const previewGrid = document.getElementById('post-preview-grid');
+    document.querySelectorAll('[data-post-emoji]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ta = document.getElementById('post-caption');
+        if (!ta) return;
+        ta.value += btn.getAttribute('data-post-emoji');
+        ta.focus();
+      });
+    });
 
     function renderPreviews() {
       if (!selectedFiles.length) {
@@ -2460,6 +2479,13 @@
                   <button type="button" class="feed-action-btn ${liked ? 'liked' : ''}" data-like-post="${post.id}">${liked ? '❤️' : '🤍'} ${post.likes.length}</button>
                   <span class="feed-action-btn">💬 ${post.comments.length}</span>
                 </div>
+                <div class="emoji-reaction-bar">
+                  ${['🔥', '😂', '👏', '🚀', '😮', '🥳'].map((em) => {
+                    const arr = Array.isArray((post.reactions || {})[em]) ? post.reactions[em] : [];
+                    const reacted = arr.includes(me.id);
+                    return `<button type="button" class="emoji-react-btn ${reacted ? 'active' : ''}" data-react-post="${post.id}" data-react-emoji="${em}">${em}${arr.length ? ` <span>${arr.length}</span>` : ''}</button>`;
+                  }).join('')}
+                </div>
                 ${post.caption ? `<div class="feed-caption"><strong>${escapeHtml(author ? author.name : 'Üye')}</strong> ${escapeHtml(post.caption)}</div>` : ''}
                 ${post.comments.length ? `
                   <div class="feed-comments">
@@ -2469,9 +2495,14 @@
                   </div>
                 ` : ''}
                 <form class="feed-comment-form" data-comment-post="${post.id}">
+                  <button type="button" class="icon-btn" data-toggle-comment-emoji="${post.id}" title="Emoji Ekle" style="width:34px;height:34px;flex-shrink:0">😊</button>
                   <input type="text" name="comment" maxlength="300" placeholder="Yorum yaz..." autocomplete="off" />
                   <button type="submit" class="btn btn-secondary btn-sm">Gönder</button>
                 </form>
+                <div class="emoji-picker-tray hidden" id="comment-emoji-${post.id}">
+                  ${['😀','😂','😍','🔥','🚀','👏','🎉','❤️','👍','😎','🙌','💯']
+                    .map((em) => `<button type="button" class="emoji-pick-item" data-insert-comment-emoji="${post.id}" data-emoji-char="${em}">${em}</button>`).join('')}
+                </div>
               </div>
             </article>
           `;
@@ -4017,6 +4048,15 @@
       const inp = document.getElementById('chat-photo-input');
       if (inp) inp.click();
     });
+    on('btn-chat-emoji', () => {
+      document.getElementById('chat-emoji-tray')?.classList.toggle('hidden');
+    });
+    content.querySelectorAll('[data-insert-chat-emoji]').forEach((btn) => btn.addEventListener('click', () => {
+      const inp = document.getElementById('chat-input');
+      if (!inp) return;
+      inp.value += btn.getAttribute('data-insert-chat-emoji');
+      inp.focus();
+    }));
     const chatPhotoInput = document.getElementById('chat-photo-input');
     if (chatPhotoInput) {
       chatPhotoInput.addEventListener('change', (e) => {
@@ -4235,6 +4275,36 @@
       await sb.from('posts').update({ likes }).eq('id', post.id);
       await syncFromCloud();
       renderCurrentView();
+    }));
+
+    content.querySelectorAll('[data-react-post]').forEach((btn) => btn.addEventListener('click', async () => {
+      const pid = btn.getAttribute('data-react-post');
+      const em = btn.getAttribute('data-react-emoji');
+      const post = (state.posts || []).find((p) => p.id === pid);
+      if (!post || !em) return;
+      const uid = currentUser().id;
+      const reactions = Object.assign({}, post.reactions || {});
+      const cur = Array.isArray(reactions[em]) ? reactions[em] : [];
+      reactions[em] = cur.includes(uid) ? cur.filter((x) => x !== uid) : [...cur, uid];
+      if (!reactions[em].length) delete reactions[em];
+      await sb.from('posts').update({ reactions }).eq('id', post.id);
+      await syncFromCloud();
+      renderCurrentView();
+    }));
+
+    content.querySelectorAll('[data-toggle-comment-emoji]').forEach((btn) => btn.addEventListener('click', () => {
+      const pid = btn.getAttribute('data-toggle-comment-emoji');
+      document.getElementById(`comment-emoji-${pid}`)?.classList.toggle('hidden');
+    }));
+
+    content.querySelectorAll('[data-insert-comment-emoji]').forEach((btn) => btn.addEventListener('click', () => {
+      const pid = btn.getAttribute('data-insert-comment-emoji');
+      const em = btn.getAttribute('data-emoji-char');
+      const form = content.querySelector(`[data-comment-post="${pid}"]`);
+      const inp = form?.querySelector('input[name="comment"]');
+      if (!inp) return;
+      inp.value += em;
+      inp.focus();
     }));
 
     content.querySelectorAll('[data-del-post]').forEach((btn) => btn.addEventListener('click', async () => {
