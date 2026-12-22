@@ -1697,6 +1697,10 @@
           <h3 class="section-title" style="margin-bottom:10px">Site Ayarları & Kayıt Kontrolü</h3>
           <div class="settings-list" style="margin-bottom:12px">
             <div class="settings-row">
+              <div><div style="font-weight:600;font-size:0.86rem">🛠️ Bakım / Güncelleme Ekranı</div><div style="font-size:0.75rem;color:var(--text-muted)">Açıldığında ziyaretçiler “Sizin için sitemizi güncelliyoruz” ekranını görür</div></div>
+              <button type="button" id="adm-toggle-maint" class="switch ${isMaintenanceModeOn() ? 'on' : ''}"></button>
+            </div>
+            <div class="settings-row">
               <div><div style="font-weight:600;font-size:0.86rem">Yeni Üye Kayıtları Açık</div><div style="font-size:0.75rem;color:var(--text-muted)">Kapatılırsa dışarıdan yeni hesap açılamaz</div></div>
               <button type="button" id="adm-toggle-reg" class="switch ${s.allowRegistration ? 'on' : ''}"></button>
             </div>
@@ -1707,8 +1711,8 @@
           </div>
           <form id="adm-settings-form">
             <div class="form-group">
-              <label class="form-label" for="adm-banner-input">Site Üst Duyuru Bandı</label>
-              <input id="adm-banner-input" class="form-input" type="text" value="${escapeHtml(s.maintenanceBanner || '')}" placeholder="Örn: Genel kurul Cuma 16:00'da yapılacaktır." />
+              <label class="form-label" for="adm-banner-input">${isMaintenanceModeOn() ? 'Bakım / Güncelleme Ekranı Mesajı' : 'Site Üst Duyuru Bandı'}</label>
+              <input id="adm-banner-input" class="form-input" type="text" value="${escapeHtml(isMaintenanceModeOn() ? getMaintenanceMessage() : (s.maintenanceBanner || ''))}" placeholder="Örn: Sizin için sitemizi güncelliyoruz, birazdan buradayız!" />
             </div>
             <button type="submit" class="btn btn-primary btn-full btn-sm">Site Ayarlarını Kaydet</button>
           </form>
@@ -1743,7 +1747,9 @@
     const doneTasks = state.tasks.filter((t) => t.status === 'done').length;
     const completionRate = state.tasks.length ? Math.round((doneTasks / state.tasks.length) * 100) : 100;
     const nextEvent = upcomingEvents[0];
-    const banner = state.settings.maintenanceBanner;
+    const banner = isMaintenanceModeOn()
+      ? (isSiteAdmin() ? '🛠️ Bakım / Güncelleme Modu Aktif — Üyeler şu an güncelleme ekranını görüyor.' : '')
+      : getPublicBannerText();
 
     return `
       ${banner ? `<div class="site-banner"><span>📢</span><span>${escapeHtml(banner)}</span></div>` : ''}
@@ -3189,6 +3195,16 @@
     on('adm-export-csv', exportMembersCsv);
     on('adm-export-json', exportBackupJson);
     on('adm-goto-roles', () => { ui.activeTab = 'members'; ui.memberSubTab = 'roles'; renderShellChrome(); renderCurrentView(); });
+    on('adm-toggle-maint', async () => {
+      const turningOn = !isMaintenanceModeOn();
+      const defaultMsg = 'Daha hızlı ve yeni özelliklerle dolu bir deneyim için kısa bir bakım çalışması yapıyoruz. Birazdan tekrar yayındayız!';
+      const nextVal = turningOn ? `MAINT_ON::${defaultMsg}` : '';
+      await sb.from('site_settings').update({ maintenance_banner: nextVal }).eq('id', 1);
+      await logAudit('Site Ayarı', `Bakım / güncelleme ekranı ${turningOn ? 'açıldı' : 'kapatıldı'}.`);
+      await syncFromCloud();
+      renderCurrentView();
+      showToast(turningOn ? '🛠️ Bakım / Güncelleme ekranı aktif edildi!' : '✓ Site tekrar herkese açıldı!');
+    });
     on('adm-toggle-reg', async () => {
       const next = !state.settings.allowRegistration;
       await sb.from('site_settings').update({ allow_registration: next }).eq('id', 1);
@@ -3210,9 +3226,10 @@
     if (admSettingsForm) {
       admSettingsForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const banner = document.getElementById('adm-banner-input').value.trim();
+        const rawText = document.getElementById('adm-banner-input').value.trim();
+        const banner = isMaintenanceModeOn() ? `MAINT_ON::${rawText}` : rawText;
         await sb.from('site_settings').update({ maintenance_banner: banner }).eq('id', 1);
-        await logAudit('Site Ayarı', 'Üst duyuru bandı güncellendi.');
+        await logAudit('Site Ayarı', isMaintenanceModeOn() ? 'Bakım ekranı mesajı güncellendi.' : 'Üst duyuru bandı güncellendi.');
         await syncFromCloud();
         renderCurrentView();
         showToast('Site ayarları kaydedildi.');
@@ -3597,11 +3614,46 @@
     openPwaInstallGuide();
   }
 
+  function isMaintenanceModeOn() {
+    return String(state.settings.maintenanceBanner || '').startsWith('MAINT_ON::');
+  }
+
+  function getMaintenanceMessage() {
+    const raw = String(state.settings.maintenanceBanner || '');
+    const custom = raw.startsWith('MAINT_ON::') ? raw.slice('MAINT_ON::'.length).trim() : '';
+    return custom || 'Daha hızlı ve yeni özelliklerle dolu bir deneyim için kısa bir bakım çalışması yapıyoruz. Birazdan tekrar yayındayız!';
+  }
+
+  function getPublicBannerText() {
+    const raw = String(state.settings.maintenanceBanner || '').trim();
+    return raw.startsWith('MAINT_ON::') ? '' : raw;
+  }
+
+  function showUpdatingOverlay(title, msg) {
+    const el = document.getElementById('maintenance-screen');
+    if (!el) return;
+    const tEl = document.getElementById('maintenance-title');
+    const mEl = document.getElementById('maintenance-message');
+    if (tEl && title) tEl.textContent = title;
+    if (mEl && msg) mEl.textContent = msg;
+    el.classList.remove('hidden');
+  }
+
   function initPwaSupport() {
     if ('serviceWorker' in navigator) {
+      const hadController = Boolean(navigator.serviceWorker.controller);
       navigator.serviceWorker.register('./sw.js').catch((err) => {
         console.warn('Service Worker kaydı yapılamadı:', err);
       });
+      if (hadController) {
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (refreshing) return;
+          refreshing = true;
+          showUpdatingOverlay('Sizin İçin Sitemizi Güncelliyoruz', 'Yeni sürüm indirildi, uygulama güncelleniyor...');
+          setTimeout(() => window.location.reload(), 1200);
+        });
+      }
     }
 
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -3663,9 +3715,20 @@
   function renderApp() {
     applyTheme();
     hideSplash();
+    const maintScreen = document.getElementById('maintenance-screen');
     const landingScreen = document.getElementById('landing-screen');
     const authScreen = document.getElementById('auth-screen');
     const appShell = document.getElementById('app-shell');
+
+    if (isMaintenanceModeOn() && !isSiteAdmin() && !ui.maintAdminBypass) {
+      showUpdatingOverlay('Sizin İçin Sitemizi Güncelliyoruz', getMaintenanceMessage());
+      landingScreen?.classList.add('hidden');
+      authScreen.classList.add('hidden');
+      appShell.classList.add('hidden');
+      return;
+    }
+
+    maintScreen?.classList.add('hidden');
 
     if (ui.isRecoveryMode || !currentUser()) {
       appShell.classList.add('hidden');
@@ -3732,7 +3795,21 @@
       else openNewTaskModal();
     });
 
+    document.getElementById('btn-maint-refresh')?.addEventListener('click', () => window.location.reload());
+    document.getElementById('btn-maint-admin-login')?.addEventListener('click', () => {
+      ui.maintAdminBypass = true;
+      ui.showPortal = true;
+      renderApp();
+    });
+
     if (sb) {
+      try {
+        const { data: pubSet } = await sb.from('site_settings').select('maintenance_banner').eq('id', 1).maybeSingle();
+        if (pubSet && pubSet.maintenance_banner) {
+          state.settings.maintenanceBanner = pubSet.maintenance_banner;
+        }
+      } catch (_) {}
+
       let authBootstrapped = false;
 
       sb.auth.onAuthStateChange((event, session) => {

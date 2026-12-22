@@ -54,7 +54,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=16" />
+  <link rel="stylesheet" href="./css/styles.css?v=17" />
   <style>
     /* İlk milisaniyede CSS yüklenmeden önce ekran yanıp sönmesini engelle */
     body { background: #000000; }
@@ -71,6 +71,29 @@
     <img src="./assets/logo.jpg?v=15" alt="MCBÜ PİK" class="splash-logo" />
     <div class="splash-spinner"></div>
     <div class="splash-text">MCBÜ PİK Yükleniyor...</div>
+  </div>
+
+  <!-- =========================================================
+       SİSTEM GÜNCELLENİYOR / BAKIM EKRANI
+       ========================================================= -->
+  <div id="maintenance-screen" class="maintenance-screen hidden" role="status" aria-live="polite">
+    <div class="maintenance-card">
+      <div class="maintenance-logo-ring">
+        <img src="./assets/logo.jpg?v=15" alt="MCBÜ PİK" class="maintenance-logo" />
+      </div>
+      <span class="maintenance-badge">🛠️ SİSTEM GÜNCELLENİYOR</span>
+      <h1 id="maintenance-title">Sizin İçin Sitemizi Güncelliyoruz</h1>
+      <p id="maintenance-message">
+        Daha hızlı ve yeni özelliklerle dolu bir deneyim için kısa bir bakım çalışması yapıyoruz. Birazdan tekrar yayındayız!
+      </p>
+      <div class="maintenance-progress" aria-hidden="true">
+        <div class="maintenance-progress-bar"></div>
+      </div>
+      <div class="maintenance-actions">
+        <button type="button" id="btn-maint-refresh" class="btn btn-primary btn-full">🔄 Sayfayı Yenile</button>
+        <button type="button" id="btn-maint-admin-login" class="link-btn" style="margin-top:6px">🛡️ Yönetici / Başkan Girişi</button>
+      </div>
+    </div>
   </div>
 
   <!-- =========================================================
@@ -452,8 +475,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-  <script defer src="./js/supabase-client.js?v=16"></script>
-  <script defer src="./js/data.js?v=16"></script>
-  <script defer src="./js/app.js?v=16"></script>
+  <script defer src="./js/supabase-client.js?v=17"></script>
+  <script defer src="./js/data.js?v=17"></script>
+  <script defer src="./js/app.js?v=17"></script>
 </body>
 </html>
