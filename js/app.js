@@ -493,25 +493,39 @@
       const passVal = document.getElementById('login-password').value;
       if (!idVal || !passVal) return setAuthAlert('Lütfen tüm alanları doldurun.');
 
+      if (!idVal.includes('@') && !/^\d{5,15}$/.test(idVal)) {
+        return setAuthAlert('Lütfen ad soyad yerine öğrenci numaranızı (ör. 2528011004) veya e-posta adresinizi girin.');
+      }
+
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
       setAuthAlert('Giriş yapılıyor...', 'info');
-      const email = await resolveLoginEmail(idVal);
-      if (!email) {
-        return setAuthAlert('Bu öğrenci numarası ile kayıtlı hesap bulunamadı. E-posta adresinizle deneyin.');
-      }
 
-      const { data, error } = await sb.auth.signInWithPassword({ email, password: passVal });
-      if (error) {
-        if (error.message.toLowerCase().includes('email not confirmed')) {
-          ui.pendingVerifyEmail = email;
-          document.getElementById('verify-email-desc').textContent = `${maskEmail(email)} adresine doğrulama e-postası gönderildi. Giriş yapmadan önce e-postanızı onaylayın.`;
-          showAuthPanel('verify-email-form');
-          return setAuthAlert('E-posta adresiniz henüz doğrulanmamış.', 'info');
+      try {
+        const email = await resolveLoginEmail(idVal);
+        if (!email) {
+          return setAuthAlert('Bu öğrenci numarası ile kayıtlı hesap bulunamadı. E-posta adresinizle giriş yapmayı deneyin.');
         }
-        return setAuthAlert('Öğrenci numarası/e-posta veya şifre hatalı.');
-      }
 
-      if (data.user) {
-        await handleSignedIn(data.user);
+        const { data, error } = await sb.auth.signInWithPassword({ email, password: passVal });
+        if (error) {
+          if (error.message.toLowerCase().includes('email not confirmed')) {
+            ui.pendingVerifyEmail = email;
+            document.getElementById('verify-email-desc').textContent = `${maskEmail(email)} adresine doğrulama e-postası gönderildi. Giriş yapmadan önce e-postanızı onaylayın.`;
+            showAuthPanel('verify-email-form');
+            return setAuthAlert('E-posta adresiniz henüz doğrulanmamış.', 'info');
+          }
+          return setAuthAlert('Öğrenci numarası/e-posta veya şifre hatalı.');
+        }
+
+        if (data.user) {
+          await handleSignedIn(data.user);
+        }
+      } catch (err) {
+        console.error('Giriş hatası:', err);
+        setAuthAlert('Bağlantı hatası oluştu. Lütfen tekrar deneyin.');
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
     });
 
@@ -636,12 +650,25 @@
     });
   }
 
+  let signingInPromise = null;
   async function handleSignedIn(authUser) {
-    if (ui.isRecoveryMode) return;
-    state.currentUserId = authUser.id;
-    await ensureProfileRow(authUser);
-    await syncFromCloud();
-    renderApp();
+    if (ui.isRecoveryMode || !authUser) return;
+    if (signingInPromise) return signingInPromise;
+    signingInPromise = (async () => {
+      try {
+        state.currentUserId = authUser.id;
+        await ensureProfileRow(authUser);
+        await syncFromCloud();
+        setAuthAlert('');
+        renderApp();
+      } catch (err) {
+        console.error('Oturum açma hatası:', err);
+        setAuthAlert('Profil yüklenirken bir hata oluştu, lütfen sayfayı yenileyin.');
+      } finally {
+        signingInPromise = null;
+      }
+    })();
+    return signingInPromise;
   }
 
   async function logout() {
@@ -1888,13 +1915,16 @@
     });
 
     if (sb) {
-      sb.auth.onAuthStateChange(async (event, session) => {
+      sb.auth.onAuthStateChange((event, session) => {
         if (event === 'PASSWORD_RECOVERY') {
           ui.isRecoveryMode = true;
           renderApp();
           showAuthPanel('forgot-step2-form');
         } else if (event === 'SIGNED_IN' && session && session.user && !ui.isRecoveryMode) {
-          await handleSignedIn(session.user);
+          // Supabase JS v2 auth lock deadlock'ını önlemek için setTimeout ile çalıştır
+          setTimeout(() => {
+            handleSignedIn(session.user);
+          }, 0);
         } else if (event === 'SIGNED_OUT') {
           state.currentUserId = null;
           renderApp();
