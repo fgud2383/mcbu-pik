@@ -1,16 +1,17 @@
 /* ==========================================================================
-   MCBÜ PİK — Veri Modeli (v3: Temiz Başlangıç, Özel Roller & İsteğe Bağlı Birim)
+   MCBÜ PİK — Proje ve İnovasyon Kulübü Veri Modeli (v4)
+   Sadece Admin ve Başkan tam yetkilidir; varsayılan birim: Üye
    ========================================================================== */
 
 (function (global) {
-  const STORAGE_KEY = 'mcbu_pik_portal_v3';
+  const STORAGE_KEY = 'mcbu_pik_portal_v4';
 
   const PERMISSION_DEFS = [
     { id: 'manage_events', label: 'Etkinlik oluşturma ve silme' },
     { id: 'manage_announcements', label: 'Duyuru yayınlama ve silme' },
     { id: 'manage_tasks', label: 'Tüm görevleri yönetme ve silme' },
-    { id: 'manage_members', label: 'Üye onaylama, ekleme ve çıkarma' },
-    { id: 'manage_roles', label: 'Özel rol oluşturma, düzenleme ve atama' }
+    { id: 'manage_members', label: 'Üye onaylama, ekleme ve çıkarma (Yalnızca Admin & Başkan)', superOnly: true },
+    { id: 'manage_roles', label: 'Özel rol oluşturma, düzenleme ve atama (Yalnızca Admin & Başkan)', superOnly: true }
   ];
 
   const DEFAULT_DATA = {
@@ -18,7 +19,7 @@
     theme: 'dark',
     settings: {
       clubName: 'MCBÜ PİK',
-      clubSubtitle: 'Manisa Celal Bayar Üniversitesi • Yönetim Portalı',
+      clubSubtitle: 'Proje ve İnovasyon Kulübü • 2021',
       allowRegistration: true,
       requireApproval: false,
       maintenanceBanner: ''
@@ -27,16 +28,26 @@
     roles: [
       {
         id: 'role-admin',
-        name: 'Yönetim Kurulu Başkanı',
+        name: 'Admin',
         color: 'purple',
         system: true,
+        fullAccess: true,
+        permissions: ['manage_events', 'manage_announcements', 'manage_tasks', 'manage_members', 'manage_roles']
+      },
+      {
+        id: 'role-baskan',
+        name: 'Başkan',
+        color: 'blue',
+        system: true,
+        fullAccess: true,
         permissions: ['manage_events', 'manage_announcements', 'manage_tasks', 'manage_members', 'manage_roles']
       },
       {
         id: 'role-coord',
         name: 'Koordinatör',
-        color: 'blue',
+        color: 'amber',
         system: false,
+        fullAccess: false,
         permissions: ['manage_events', 'manage_announcements', 'manage_tasks']
       },
       {
@@ -44,6 +55,7 @@
         name: 'Üye',
         color: 'gray',
         system: true,
+        fullAccess: false,
         permissions: []
       }
     ],
