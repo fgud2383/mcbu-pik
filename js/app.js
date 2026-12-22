@@ -71,15 +71,23 @@
     return getRoleById(user ? user.roleId : 'role-member');
   }
 
+  function isFullAccessRole(role) {
+    return !!(role && (role.id === 'role-admin' || role.id === 'role-baskan' || role.fullAccess));
+  }
+
   function hasPerm(permId) {
     const u = currentUser();
     if (!u) return false;
     const r = getUserRole(u);
-    return !!(r && Array.isArray(r.permissions) && r.permissions.includes(permId));
+    if (!r) return false;
+    if (isFullAccessRole(r)) return true;
+    if (permId === 'manage_members' || permId === 'manage_roles') return false;
+    return !!(Array.isArray(r.permissions) && r.permissions.includes(permId));
   }
 
   function isSiteAdmin() {
-    return hasPerm('manage_roles') || hasPerm('manage_members');
+    const u = currentUser();
+    return u ? isFullAccessRole(getUserRole(u)) : false;
   }
 
   function getSettings() {
@@ -387,7 +395,7 @@
     document.getElementById('tab-login').classList.toggle('active', panel === 'login-form');
     document.getElementById('tab-register').classList.toggle('active', panel === 'register-form');
     if (panel === 'register-form' && state.users.length === 0) {
-      setAuthAlert('İlk oluşturulan hesap otomatik olarak Yönetim Kurulu Başkanı (tam yetki) olarak tanımlanır.', 'info');
+      setAuthAlert('İlk oluşturulan hesap otomatik olarak Admin (tam yetki) olur. Sadece Admin ve Başkan tüm yetkilere sahiptir.', 'info');
     } else {
       setAuthAlert('');
     }
@@ -1318,7 +1326,7 @@
 
   function renderMembersListSection() {
     const q = ui.memberQuery.trim().toLowerCase();
-    const teams = ['all', 'Yönetim Kurulu', 'Proje & Ar-Ge', 'Organizasyon', 'İletişim & Medya', 'Sponsorluk & Dış İlişkiler'];
+    const teams = ['all', 'Üye', 'Yönetim Kurulu', 'Proje & Ar-Ge', 'Organizasyon', 'İletişim & Medya', 'Sponsorluk & Dış İlişkiler'];
 
     const filtered = state.users.filter((u) => {
       const teamOk = ui.memberTeamFilter === 'all' || u.team === ui.memberTeamFilter;
@@ -1540,11 +1548,10 @@
                 <input id="prof-dept" class="form-input" type="text" value="${escapeHtml(u.department)}" required />
               </div>
               <div class="form-group">
-                <label class="form-label" for="prof-team">Birim (İsteğe Bağlı)</label>
+                <label class="form-label" for="prof-team">Birim</label>
                 <select id="prof-team" class="form-select">
-                  <option value="" ${!u.team ? 'selected' : ''}>Birim Yok</option>
-                  ${['Yönetim Kurulu', 'Proje & Ar-Ge', 'Organizasyon', 'İletişim & Medya', 'Sponsorluk & Dış İlişkiler']
-                    .map((t) => `<option value="${t}" ${u.team === t ? 'selected' : ''}>${t}</option>`)
+                  ${['Üye', 'Yönetim Kurulu', 'Proje & Ar-Ge', 'Organizasyon', 'İletişim & Medya', 'Sponsorluk & Dış İlişkiler']
+                    .map((t) => `<option value="${t}" ${(u.team || 'Üye') === t ? 'selected' : ''}>${t}</option>`)
                     .join('')}
                 </select>
               </div>
@@ -1570,14 +1577,16 @@
   function openRoleModal(existingRole) {
     const isEdit = !!existingRole;
     const role = existingRole || { name: '', color: 'blue', permissions: [] };
+    const isSuper = isFullAccessRole(role);
     const colors = [
-      ['blue', 'Mavi'],
-      ['purple', 'Mor'],
+      ['blue', 'Kobalt Mavi'],
+      ['purple', 'Siyah / Mavi (Yönetici)'],
       ['green', 'Yeşil'],
       ['amber', 'Altın / Sarı'],
       ['red', 'Kırmızı'],
       ['gray', 'Gri']
     ];
+    const editablePerms = window.PikData.PERMISSION_DEFS.filter((p) => !p.superOnly);
 
     openModal(
       isEdit ? 'Rolü Düzenle' : 'Yeni Özel Rol Oluştur',
@@ -1595,19 +1604,26 @@
             </select>
           </div>
         </div>
-        <div class="form-group">
-          <label class="form-label">Bu Rolün Yetkileri</label>
-          <div class="perm-grid">
-            ${window.PikData.PERMISSION_DEFS.map(
-              (p) => `
-              <label class="perm-item">
-                <input type="checkbox" name="perms" value="${p.id}" ${role.permissions.includes(p.id) ? 'checked' : ''} />
-                <span>${escapeHtml(p.label)}</span>
-              </label>
-            `
-            ).join('')}
-          </div>
-        </div>
+        ${
+          isSuper
+            ? `<div class="alert-box alert-info"><strong>Tam Yetkili Sistem Rolü:</strong> Admin ve Başkan rolleri her zaman tüm yetkilere sahiptir.</div>`
+            : `<div class="form-group">
+                <label class="form-label">Bu Rolün Yetkileri</label>
+                <div class="perm-grid">
+                  ${editablePerms
+                    .map(
+                      (p) => `
+                    <label class="perm-item">
+                      <input type="checkbox" name="perms" value="${p.id}" ${role.permissions.includes(p.id) ? 'checked' : ''} />
+                      <span>${escapeHtml(p.label)}</span>
+                    </label>
+                  `
+                    )
+                    .join('')}
+                </div>
+                <div class="form-hint">Not: Üye ve Rol Yönetimi (Tam Yetki) yalnızca Admin ve Başkan rollerine özeldir.</div>
+              </div>`
+        }
         <button type="submit" class="btn btn-primary btn-full">${isEdit ? 'Rolü Güncelle' : 'Rolü Oluştur'}</button>
       </form>
       `
@@ -1618,7 +1634,9 @@
       const fd = new FormData(e.target);
       const name = fd.get('name').toString().trim();
       const color = fd.get('color').toString();
-      const permissions = fd.getAll('perms').map((x) => x.toString());
+      const permissions = isSuper
+        ? ['manage_events', 'manage_announcements', 'manage_tasks', 'manage_members', 'manage_roles']
+        : fd.getAll('perms').map((x) => x.toString()).filter((p) => p !== 'manage_members' && p !== 'manage_roles');
       if (!name) return;
 
       if (isEdit) {
@@ -1785,9 +1803,9 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Birim (İsteğe Bağlı)</label>
+            <label class="form-label">Birim</label>
             <select name="team" class="form-select">
-              <option value="">Genel / Birim Yok</option>
+              <option value="Üye">Üye / Genel</option>
               <option>Proje & Ar-Ge</option>
               <option>Organizasyon</option>
               <option>İletişim & Medya</option>
@@ -1989,9 +2007,9 @@
             <input name="department" class="form-input" required />
           </div>
           <div class="form-group">
-            <label class="form-label">Birim (İsteğe Bağlı)</label>
+            <label class="form-label">Birim</label>
             <select name="team" class="form-select">
-              <option value="">Birim Yok</option>
+              <option value="Üye" selected>Üye</option>
               <option>Proje & Ar-Ge</option>
               <option>Organizasyon</option>
               <option>İletişim & Medya</option>
