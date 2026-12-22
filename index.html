@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <meta name="description" content="Manisa Celal Bayar Üniversitesi PİK Kulübü Mobil Yönetim ve Üye Portalı" />
+  <title>MCBÜ PİK — Yönetim Portalı</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- Toast Bildirimleri -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- =========================================================
+       GİRİŞ, KAYIT, E-POSTA DOĞRULAMA & ŞİFRE SIFIRLAMA
+       ========================================================= -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-top-controls">
+      <button type="button" id="auth-mailbox-btn" class="icon-btn" title="Test E-posta Kutusu" aria-label="Test E-posta Kutusu"></button>
+      <button type="button" id="auth-theme-btn" class="icon-btn" title="Karanlık / Aydınlık Tema" aria-label="Tema Değiştir"></button>
+    </div>
+
+    <div class="auth-card">
+      <div class="auth-hero">
+        <div class="auth-brand">
+          <img src="./assets/icon.svg" alt="MCBÜ PİK Logo" class="auth-logo" />
+          <div>
+            <h1>MCBÜ PİK</h1>
+            <p>Manisa Celal Bayar Üniversitesi • Yönetim Portalı</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-body">
+        <div id="auth-tabs" class="auth-tabs" role="tablist">
+          <button type="button" id="tab-login" class="auth-tab active" role="tab" aria-selected="true">Giriş Yap</button>
+          <button type="button" id="tab-register" class="auth-tab" role="tab" aria-selected="false">Hesap Oluştur</button>
+        </div>
+
+        <div id="auth-alert" class="alert-box alert-error hidden"></div>
+
+        <!-- 1. GİRİŞ FORMU -->
+        <form id="login-form" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="login-identifier">Öğrenci Numarası veya E-posta</label>
+            <input id="login-identifier" class="form-input" type="text" placeholder="Örn: 210301001 veya ad@ogr.cbu.edu.tr" required autocomplete="username" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="login-password">
+              <span>Şifre</span>
+              <button type="button" id="btn-forgot-password" class="link-btn">Şifremi Unuttum?</button>
+            </label>
+            <div class="input-wrap">
+              <input id="login-password" class="form-input" type="password" placeholder="••••••••" required autocomplete="current-password" />
+              <button type="button" class="pass-toggle" data-toggle-pass="login-password" aria-label="Şifreyi göster"></button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Hesaba Giriş Yap</button>
+        </form>
+
+        <!-- 2. KAYIT FORMU (ÖĞRENCİ NO + KENDİ ŞİFRESİ) -->
+        <form id="register-form" class="hidden" novalidate>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="reg-student-no">Öğrenci Numarası *</label>
+              <input id="reg-student-no" class="form-input" type="text" inputmode="numeric" maxlength="12" placeholder="230301045" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reg-team">Birim / Ekip</label>
+              <select id="reg-team" class="form-select">
+                <option value="Proje & Ar-Ge">Proje & Ar-Ge</option>
+                <option value="Organizasyon">Organizasyon</option>
+                <option value="İletişim & Medya">İletişim & Medya</option>
+                <option value="Sponsorluk & Dış İlişkiler">Sponsorluk & Dış İlişkiler</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-name">Ad Soyad *</label>
+            <input id="reg-name" class="form-input" type="text" placeholder="Örn: Zeynep Kaya" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-dept">Fakülte / Bölüm *</label>
+            <input id="reg-dept" class="form-input" type="text" placeholder="Örn: Bilgisayar Mühendisliği" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-email">E-posta Adresi (Doğrulama için) *</label>
+            <input id="reg-email" class="form-input" type="email" placeholder="ogrencino@ogr.cbu.edu.tr" required />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="reg-password">Şifreniz *</label>
+              <div class="input-wrap">
+                <input id="reg-password" class="form-input" type="password" placeholder="En az 6 karakter" required />
+                <button type="button" class="pass-toggle" data-toggle-pass="reg-password" aria-label="Şifreyi göster"></button>
+              </div>
+              <div class="strength-bar"><div id="reg-pass-strength" class="strength-fill"></div></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reg-password-confirm">Şifre Tekrar *</label>
+              <div class="input-wrap">
+                <input id="reg-password-confirm" class="form-input" type="password" placeholder="Tekrar yazın" required />
+                <button type="button" class="pass-toggle" data-toggle-pass="reg-password-confirm" aria-label="Şifreyi göster"></button>
+              </div>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Doğrulama Kodu Gönder ve Kayıt Ol</button>
+        </form>
+
+        <!-- 3. E-POSTA DOĞRULAMA EKRANI -->
+        <form id="verify-email-form" class="hidden" novalidate>
+          <div class="alert-box alert-info" id="verify-email-desc"></div>
+          <div id="verify-mail-sim" class="mail-sim-card"></div>
+          <div class="form-group">
+            <label class="form-label" for="verify-otp-input">6 Haneli Doğrulama Kodu</label>
+            <input id="verify-otp-input" class="form-input otp-input" type="text" inputmode="numeric" maxlength="6" placeholder="000000" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">E-postamı Doğrula ve Giriş Yap</button>
+          <div style="display:flex;justify-content:space-between;margin-top:12px">
+            <button type="button" id="btn-resend-verify" class="link-btn">Kodu Tekrar Gönder</button>
+            <button type="button" id="btn-back-to-login-1" class="link-btn" style="color:var(--text-muted)">← Girişe Dön</button>
+          </div>
+        </form>
+
+        <!-- 4. ŞİFREMİ UNUTTUM (E-POSTA DOĞRULAMALI) -->
+        <form id="forgot-step1-form" class="hidden" novalidate>
+          <div class="alert-box alert-info">Şifrenizi sıfırlamak için kayıtlı öğrenci numaranızı veya e-posta adresinizi girin.</div>
+          <div class="form-group">
+            <label class="form-label" for="forgot-identifier">Öğrenci Numarası veya E-posta</label>
+            <input id="forgot-identifier" class="form-input" type="text" placeholder="210301001 veya ad@ogr.cbu.edu.tr" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">E-postaya Doğrulama Kodu Gönder</button>
+          <div style="text-align:center;margin-top:12px">
+            <button type="button" id="btn-back-to-login-2" class="link-btn" style="color:var(--text-muted)">← Girişe Dön</button>
+          </div>
+        </form>
+
+        <form id="forgot-step2-form" class="hidden" novalidate>
+          <div class="alert-box alert-info" id="forgot-desc"></div>
+          <div id="forgot-mail-sim" class="mail-sim-card"></div>
+          <div class="form-group">
+            <label class="form-label" for="forgot-otp-input">E-postadaki 6 Haneli Kod</label>
+            <input id="forgot-otp-input" class="form-input otp-input" type="text" inputmode="numeric" maxlength="6" placeholder="000000" required />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="forgot-new-pass">Yeni Şifre</label>
+              <div class="input-wrap">
+                <input id="forgot-new-pass" class="form-input" type="password" placeholder="En az 6 karakter" required />
+                <button type="button" class="pass-toggle" data-toggle-pass="forgot-new-pass" aria-label="Şifreyi göster"></button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="forgot-new-pass-confirm">Şifre Tekrar</label>
+              <div class="input-wrap">
+                <input id="forgot-new-pass-confirm" class="form-input" type="password" placeholder="Tekrar yazın" required />
+                <button type="button" class="pass-toggle" data-toggle-pass="forgot-new-pass-confirm" aria-label="Şifreyi göster"></button>
+              </div>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Şifreyi Güncelle</button>
+          <div style="text-align:center;margin-top:12px">
+            <button type="button" id="btn-back-to-login-3" class="link-btn" style="color:var(--text-muted)">← Girişe Dön</button>
+          </div>
+        </form>
+
+        <!-- Hızlı Demo Giriş -->
+        <div id="demo-box" class="demo-box">
+          <div class="demo-box-title">Tek Tıkla Demo Hesapla Dene</div>
+          <div class="demo-pills">
+            <button type="button" class="demo-pill" data-demo-email="baskan@mcbupik.org">
+              <strong>Başkan</strong>
+              <span>Tam Yetki</span>
+            </button>
+            <button type="button" class="demo-pill" data-demo-email="koordinator@mcbupik.org">
+              <strong>Koordinatör</strong>
+              <span>Proje Lideri</span>
+            </button>
+            <button type="button" class="demo-pill" data-demo-email="uye@mcbupik.org">
+              <strong>Üye</strong>
+              <span>Öğrenci</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       ANA UYGULAMA KABUĞU (APP SHELL)
+       ========================================================= -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar" aria-label="Ana Menü">
+      <div class="sidebar-brand">
+        <img src="./assets/icon.svg" alt="MCBÜ PİK" />
+        <div>
+          <h2>MCBÜ PİK</h2>
+          <span>Yönetim Portalı</span>
+        </div>
+      </div>
+      <nav class="sidebar-nav" id="sidebar-nav"></nav>
+      <div class="sidebar-user" id="sidebar-user"></div>
+    </aside>
+
+    <div class="app-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <img src="./assets/icon.svg" alt="MCBÜ PİK" class="topbar-logo" />
+          <div>
+            <div id="topbar-title" class="topbar-title">Ana Sayfa</div>
+            <span id="topbar-subtitle" class="topbar-subtitle">MCBÜ PİK Yönetim</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" id="btn-mailbox" class="icon-btn" title="Test E-posta Kutusu" aria-label="Test E-posta Kutusu"></button>
+          <button type="button" id="btn-theme" class="icon-btn" title="Tema Değiştir" aria-label="Tema Değiştir"></button>
+          <button type="button" id="btn-notifs" class="icon-btn" title="Bildirimler" aria-label="Bildirimler"></button>
+          <button type="button" id="btn-profile-shortcut" class="avatar" title="Profilim" aria-label="Profilim"></button>
+        </div>
+      </header>
+
+      <main id="app-content" class="content"></main>
+    </div>
+
+    <button type="button" id="fab-btn" class="fab" title="Hızlı Ekle" aria-label="Hızlı Ekle">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+    </button>
+
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Alt Menü"></nav>
+  </div>
+
+  <!-- Modal / Bottom Sheet Kapsayıcı -->
+  <div id="modal-root"></div>
+
+  <script defer src="./js/data.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>
