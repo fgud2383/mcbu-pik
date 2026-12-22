@@ -300,14 +300,16 @@
     document.getElementById(panel).classList.remove('hidden');
 
     const tabs = document.getElementById('auth-tabs');
-    const demoBox = document.getElementById('demo-box');
     const isMain = panel === 'login-form' || panel === 'register-form';
     tabs.classList.toggle('hidden', !isMain);
-    demoBox.classList.toggle('hidden', !isMain);
 
     document.getElementById('tab-login').classList.toggle('active', panel === 'login-form');
     document.getElementById('tab-register').classList.toggle('active', panel === 'register-form');
-    setAuthAlert('');
+    if (panel === 'register-form' && state.users.length === 0) {
+      setAuthAlert('İlk oluşturulan hesap otomatik olarak Yönetim Kurulu Başkanı (tam yetki) olarak tanımlanır.', 'info');
+    } else {
+      setAuthAlert('');
+    }
   }
 
   function setAuthAlert(msg, type = 'error') {
@@ -430,6 +432,7 @@
         return;
       }
 
+      const isFirstUser = state.users.length === 0;
       const newUser = {
         id: 'u-' + Date.now(),
         name,
@@ -438,7 +441,7 @@
         studentNo,
         department,
         team,
-        roleId: 'role-member',
+        roleId: isFirstUser ? 'role-admin' : 'role-member',
         status: 'active',
         emailVerified: false,
         phone: '',
@@ -561,15 +564,6 @@
       setAuthAlert('Şifreniz e-posta doğrulaması ile güncellendi. Yeni şifrenizle giriş yapabilirsiniz.', 'success');
       showToast('Şifreniz başarıyla güncellendi!');
     });
-
-    // Demo Giriş
-    document.querySelectorAll('[data-demo-email]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const email = btn.getAttribute('data-demo-email');
-        const user = state.users.find((u) => u.email === email);
-        if (user) loginAs(user.id);
-      });
-    });
   }
 
   function loginAs(userId) {
@@ -681,7 +675,7 @@
         <div class="hero-top">
           <div>
             <div class="hero-greeting">Merhaba, ${escapeHtml(user.name.split(' ')[0])} 👋</div>
-            <div class="hero-sub">MCBÜ PİK • ${escapeHtml(user.department)} (${escapeHtml(user.team)})</div>
+            <div class="hero-sub">MCBÜ PİK • ${escapeHtml(user.department)}${user.team ? ' (' + escapeHtml(user.team) + ')' : ''}</div>
           </div>
           <span class="hero-pill">${escapeHtml(role.name)}</span>
         </div>
@@ -966,7 +960,7 @@
           ${task.description ? `<p class="task-desc">${escapeHtml(task.description)}</p>` : ''}
           <div class="task-tags">
             <span class="badge ${pClass}">${pText}</span>
-            <span class="badge badge-blue">${escapeHtml(task.team)}</span>
+            ${task.team ? `<span class="badge badge-blue">${escapeHtml(task.team)}</span>` : ''}
             <span class="badge ${isDone ? 'badge-green' : 'badge-gray'}">${statusText}</span>
             <span style="font-size:0.74rem;color:var(--text-muted)">👤 ${escapeHtml(assignee ? assignee.name : 'Atanmadı')}</span>
             <span style="font-size:0.74rem;color:var(--text-muted)">📅 ${formatDateTR(task.dueDate)}</span>
@@ -1061,7 +1055,7 @@
             ${m.status === 'pending' ? `<span class="badge badge-amber">Onay Bekliyor</span>` : ''}
             ${m.emailVerified ? `<span class="badge badge-green" title="E-posta doğrulandı">✓ Doğrulanmış</span>` : `<span class="badge badge-red">E-posta Onaysız</span>`}
           </div>
-          <div class="member-sub">${escapeHtml(m.department)} • ${escapeHtml(m.team)}</div>
+          <div class="member-sub">${escapeHtml(m.department)}${m.team ? ' • ' + escapeHtml(m.team) : ''}</div>
           <div class="member-sub">Öğrenci No: <strong>${escapeHtml(m.studentNo)}</strong> • ${escapeHtml(m.email)}</div>
           ${
             !isSelf && (canAssignRole || canManageMembers)
@@ -1156,8 +1150,7 @@
                 <div style="font-size:1.15rem;font-weight:800;margin-bottom:2px">${escapeHtml(u.name)}</div>
                 <div style="font-size:0.8rem;opacity:0.9">${escapeHtml(u.department)}</div>
                 <div style="font-size:0.75rem;opacity:0.82;margin-top:8px">
-                  Öğrenci No: <strong>${escapeHtml(u.studentNo)}</strong><br/>
-                  Birim: <strong>${escapeHtml(u.team)}</strong>
+                  Öğrenci No: <strong>${escapeHtml(u.studentNo)}</strong>${u.team ? `<br/>Birim: <strong>${escapeHtml(u.team)}</strong>` : ''}
                 </div>
               </div>
               <div class="id-qr">${generateQrSvg(u.studentNo + u.id)}</div>
@@ -1191,13 +1184,6 @@
                   <div style="font-size:0.76rem;color:var(--text-muted)">${escapeHtml(maskEmail(u.email))} adresine kod gönderilir</div>
                 </div>
                 <button type="button" id="btn-change-pass-otp" class="btn btn-secondary btn-sm">Değiştir</button>
-              </div>
-              <div class="settings-row">
-                <div>
-                  <div style="font-weight:600;font-size:0.88rem">Demo Verilerini Sıfırla</div>
-                  <div style="font-size:0.76rem;color:var(--text-muted)">Tüm örnek kayıtları başlangıç haline döndürür</div>
-                </div>
-                <button type="button" id="btn-reset-data" class="btn btn-secondary btn-sm">Sıfırla</button>
               </div>
               <div class="settings-row">
                 <div>
@@ -1236,8 +1222,9 @@
                 <input id="prof-dept" class="form-input" type="text" value="${escapeHtml(u.department)}" required />
               </div>
               <div class="form-group">
-                <label class="form-label" for="prof-team">Birim / Ekip</label>
+                <label class="form-label" for="prof-team">Birim (İsteğe Bağlı)</label>
                 <select id="prof-team" class="form-select">
+                  <option value="" ${!u.team ? 'selected' : ''}>Birim Yok</option>
                   ${['Yönetim Kurulu', 'Proje & Ar-Ge', 'Organizasyon', 'İletişim & Medya', 'Sponsorluk & Dış İlişkiler']
                     .map((t) => `<option value="${t}" ${u.team === t ? 'selected' : ''}>${t}</option>`)
                     .join('')}
@@ -1460,7 +1447,7 @@
 
   function openNewTaskModal() {
     const userOptions = state.users
-      .map((u) => `<option value="${u.id}" ${u.id === currentUser().id ? 'selected' : ''}>${escapeHtml(u.name)} (${escapeHtml(u.team)})</option>`)
+      .map((u) => `<option value="${u.id}" ${u.id === currentUser().id ? 'selected' : ''}>${escapeHtml(u.name)}${u.team ? ' (' + escapeHtml(u.team) + ')' : ''}</option>`)
       .join('');
 
     openModal(
@@ -1477,8 +1464,9 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Birim</label>
+            <label class="form-label">Birim (İsteğe Bağlı)</label>
             <select name="team" class="form-select">
+              <option value="">Genel / Birim Yok</option>
               <option>Proje & Ar-Ge</option>
               <option>Organizasyon</option>
               <option>İletişim & Medya</option>
@@ -1680,8 +1668,9 @@
             <input name="department" class="form-input" required />
           </div>
           <div class="form-group">
-            <label class="form-label">Birim</label>
+            <label class="form-label">Birim (İsteğe Bağlı)</label>
             <select name="team" class="form-select">
+              <option value="">Birim Yok</option>
               <option>Proje & Ar-Ge</option>
               <option>Organizasyon</option>
               <option>İletişim & Medya</option>
@@ -2026,19 +2015,6 @@
 
     const cpBtn = document.getElementById('btn-change-pass-otp');
     if (cpBtn) cpBtn.addEventListener('click', openChangePasswordOtpModal);
-
-    const resetBtn = document.getElementById('btn-reset-data');
-    if (resetBtn) {
-      resetBtn.addEventListener('click', () => {
-        if (!confirm('Tüm veriler başlangıç haline sıfırlansın mı?')) return;
-        const uid = state.currentUserId;
-        state = window.PikData.resetState();
-        state.currentUserId = state.users.some((u) => u.id === uid) ? uid : 'u-1';
-        persist();
-        renderApp();
-        showToast('Demo verileri sıfırlandı.');
-      });
-    }
 
     const profLogout = document.getElementById('btn-profile-logout');
     if (profLogout) profLogout.addEventListener('click', logout);
