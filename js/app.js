@@ -2650,8 +2650,8 @@
                 <button type="button" id="profile-theme-switch" class="switch ${state.theme === 'dark' ? 'on' : ''}"></button>
               </div>
               <div class="settings-row">
-                <div><div style="font-weight:600;font-size:0.88rem">Şifre Değiştir (E-posta Doğrulamalı)</div><div style="font-size:0.76rem;color:var(--text-muted)">${escapeHtml(maskEmail(u.email))} adresine link gönderilir</div></div>
-                <button type="button" id="btn-change-pass-email" class="btn btn-secondary btn-sm">E-posta Gönder</button>
+                <div><div style="font-weight:600;font-size:0.88rem">Şifre Değiştir</div><div style="font-size:0.76rem;color:var(--text-muted)">Hesap şifreni anında güvenli şekilde güncelle</div></div>
+                <button type="button" id="btn-change-pass-email" class="btn btn-secondary btn-sm">Şifre Değiştir</button>
               </div>
               <div class="settings-row">
                 <div><div style="font-weight:600;font-size:0.88rem;color:var(--danger)">Oturumu Kapat</div><div style="font-size:0.76rem;color:var(--text-muted)">Hesabınızdan güvenle çıkış yapın</div></div>
@@ -3829,11 +3829,37 @@
     on('profile-notif-switch', toggleBrowserNotifications);
     on('profile-theme-switch', toggleTheme);
     on('btn-profile-logout', logout);
-    on('btn-change-pass-email', async () => {
-      const u = currentUser();
-      const { error } = await sb.auth.resetPasswordForEmail(u.email, { redirectTo: REDIRECT_URL });
-      if (error) showToast('E-posta gönderilemedi: ' + error.message);
-      else showToast(`${maskEmail(u.email)} adresine şifre değiştirme linki gönderildi!`);
+    on('btn-change-pass-email', () => {
+      openModal('Şifre Değiştir', `
+        <form id="modal-change-pass-form">
+          <div class="form-group">
+            <label class="form-label" for="cp-new">Yeni Şifre (En az 6 karakter)</label>
+            <div class="input-wrap">
+              <input id="cp-new" class="form-input" type="password" minlength="6" placeholder="Yeni şifreniz" required />
+              <button type="button" class="pass-toggle" data-toggle-pass="cp-new" aria-label="Şifreyi göster"></button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cp-confirm">Yeni Şifre Tekrar</label>
+            <div class="input-wrap">
+              <input id="cp-confirm" class="form-input" type="password" minlength="6" placeholder="Tekrar yazın" required />
+              <button type="button" class="pass-toggle" data-toggle-pass="cp-confirm" aria-label="Şifreyi göster"></button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Şifreyi Güncelle 🔒</button>
+        </form>
+      `);
+      document.getElementById('modal-change-pass-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const p1 = document.getElementById('cp-new').value;
+        const p2 = document.getElementById('cp-confirm').value;
+        if (p1.length < 6) return showToast('Şifreniz en az 6 karakter olmalıdır.');
+        if (p1 !== p2) return showToast('Şifreler birbiriyle eşleşmiyor.');
+        const { error } = await sb.auth.updateUser({ password: p1 });
+        if (error) return showToast('Şifre güncellenemedi: ' + error.message);
+        closeModal();
+        showToast('Şifreniz başarıyla güncellendi! 🔒');
+      });
     });
 
     on('btn-enlarge-qr', openEnlargeQrModal);
