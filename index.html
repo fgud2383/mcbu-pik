@@ -107,12 +107,14 @@
               <input id="reg-student-no" class="form-input" type="text" inputmode="numeric" maxlength="12" placeholder="230301045" required />
             </div>
             <div class="form-group">
-              <label class="form-label" for="reg-team">Birim / Ekip</label>
+              <label class="form-label" for="reg-team">Birim (İsteğe Bağlı)</label>
               <select id="reg-team" class="form-select">
+                <option value="">Birim Yok</option>
                 <option value="Proje & Ar-Ge">Proje & Ar-Ge</option>
                 <option value="Organizasyon">Organizasyon</option>
                 <option value="İletişim & Medya">İletişim & Medya</option>
                 <option value="Sponsorluk & Dış İlişkiler">Sponsorluk & Dış İlişkiler</option>
+                <option value="Yönetim Kurulu">Yönetim Kurulu</option>
               </select>
             </div>
           </div>
@@ -205,24 +207,6 @@
           </div>
         </form>
 
-        <!-- Hızlı Demo Giriş -->
-        <div id="demo-box" class="demo-box">
-          <div class="demo-box-title">Tek Tıkla Demo Hesapla Dene</div>
-          <div class="demo-pills">
-            <button type="button" class="demo-pill" data-demo-email="baskan@mcbupik.org">
-              <strong>Başkan</strong>
-              <span>Tam Yetki</span>
-            </button>
-            <button type="button" class="demo-pill" data-demo-email="koordinator@mcbupik.org">
-              <strong>Koordinatör</strong>
-              <span>Proje Lideri</span>
-            </button>
-            <button type="button" class="demo-pill" data-demo-email="uye@mcbupik.org">
-              <strong>Üye</strong>
-              <span>Öğrenci</span>
-            </button>
-          </div>
-        </div>
       </div>
     </div>
 
