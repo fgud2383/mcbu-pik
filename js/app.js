@@ -28,6 +28,7 @@
     announcements: [],
     events: [],
     tasks: [],
+    messages: [],
     auditLogs: [],
     notifications: []
   };
@@ -39,9 +40,12 @@
     memberSubTab: 'list',
     memberTeamFilter: 'all',
     memberQuery: '',
+    chatPeerId: null, // null = Genel Kulüp Sohbeti, uuid = Birebir DM
     pendingVerifyEmail: '',
     isRecoveryMode: false
   };
+
+  let realtimeChannel = null;
 
   const ICONS = {
     home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>`,
@@ -63,13 +67,15 @@
     logout: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
     eye: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,
     eyeOff: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`,
-    shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`
+    shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+    chat: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`
   };
 
   const NAV_ITEMS = [
     { id: 'dashboard', label: 'Ana Sayfa', icon: ICONS.home },
     { id: 'events', label: 'Etkinlikler', icon: ICONS.calendar },
     { id: 'tasks', label: 'Görevler', icon: ICONS.tasks },
+    { id: 'messages', label: 'Mesajlar', icon: ICONS.chat },
     { id: 'members', label: 'Üyeler', icon: ICONS.users },
     { id: 'profile', label: 'Profil', icon: ICONS.profile }
   ];
@@ -81,15 +87,16 @@
     if (!sb || !state.currentUserId) return;
 
     try {
-      const [rolesRes, profilesRes, reqsRes, annRes, evRes, taskRes, setRes, logRes] = await Promise.all([
+      const [rolesRes, profilesRes, reqsRes, annRes, evRes, taskRes, setRes, logRes, msgRes] = await Promise.all([
         sb.from('roles').select('*').order('created_at', { ascending: true }),
         sb.from('profiles').select('*').order('created_at', { ascending: false }),
         sb.from('role_requests').select('*').order('created_at', { ascending: false }),
-        sb.from('announcements').select('*').order('created_at', { ascending: false }),
-        sb.from('events').select('*').order('event_date', { ascending: true }),
-        sb.from('tasks').select('*').order('created_at', { ascending: false }),
+        sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(50),
+        sb.from('events').select('*').order('event_date', { ascending: true }).limit(50),
+        sb.from('tasks').select('*').order('created_at', { ascending: false }).limit(100),
         sb.from('site_settings').select('*').eq('id', 1).maybeSingle(),
-        sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(30)
+        sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(30),
+        sb.from('messages').select('*').order('created_at', { ascending: true }).limit(150)
       ]);
 
       if (rolesRes.data && rolesRes.data.length) {
@@ -114,6 +121,7 @@
           roleIds: Array.isArray(p.role_ids) && p.role_ids.length ? p.role_ids : ['role-member'],
           status: p.status || 'active',
           emailVerified: p.email_verified !== false,
+          avatarUrl: p.avatar_url || '',
           phone: p.phone || '',
           bio: p.bio || '',
           joinedAt: p.joined_at || ''
@@ -190,9 +198,39 @@
           time: new Date(l.created_at).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
         }));
       }
+
+      if (msgRes.data) {
+        state.messages = msgRes.data.map((m) => ({
+          id: m.id,
+          senderId: m.sender_id,
+          recipientId: m.recipient_id,
+          body: m.body,
+          createdAt: m.created_at
+        }));
+      }
     } catch (err) {
       console.error('Supabase senkronizasyon hatası:', err);
     }
+  }
+
+  function setupRealtimeChat() {
+    if (!sb || realtimeChannel) return;
+    realtimeChannel = sb
+      .channel('pik-messages-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, async () => {
+        const { data } = await sb.from('messages').select('*').order('created_at', { ascending: true }).limit(150);
+        if (data) {
+          state.messages = data.map((m) => ({
+            id: m.id,
+            senderId: m.sender_id,
+            recipientId: m.recipient_id,
+            body: m.body,
+            createdAt: m.created_at
+          }));
+          if (ui.activeTab === 'messages') renderCurrentView();
+        }
+      })
+      .subscribe();
   }
 
   async function ensureProfileRow(authUser) {
@@ -308,19 +346,92 @@
     return { day: String(d.getDate()).padStart(2, '0'), month: months[d.getMonth()] };
   }
 
-  function generateQrSvg(seedStr) {
-    let hash = 0;
-    for (let i = 0; i < seedStr.length; i++) hash = (hash * 31 + seedStr.charCodeAt(i)) >>> 0;
-    const size = 9;
-    let rects = '';
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        const isCorner = (x < 3 && y < 3) || (x >= size - 3 && y < 3) || (x < 3 && y >= size - 3);
-        const bit = isCorner || (((hash >> ((x + y * size) % 24)) ^ (x * 7 + y * 13)) & 1);
-        if (bit) rects += `<rect x="${x * 7}" y="${y * 7}" width="6" height="6" rx="1.2" fill="#0f172a"/>`;
+  function renderAvatarInner(user) {
+    if (user && user.avatarUrl) {
+      return `<img src="${escapeHtml(user.avatarUrl)}" alt="${escapeHtml(user.name)}" loading="lazy" />`;
+    }
+    return escapeHtml(getInitials(user ? user.name : 'PİK'));
+  }
+
+  function getMemberQrPayload(user) {
+    return `MCBU-PIK|${user.studentNo}|${user.id}`;
+  }
+
+  function generateQrSvg(payload, sizePx = 68) {
+    if (typeof window.qrcode === 'function') {
+      try {
+        const qr = window.qrcode(0, 'M');
+        qr.addData(payload);
+        qr.make();
+        const count = qr.getModuleCount();
+        let rects = '';
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (qr.isDark(r, c)) {
+              rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#000000"/>`;
+            }
+          }
+        }
+        return `<svg viewBox="0 0 ${count} ${count}" width="${sizePx}" height="${sizePx}" shape-rendering="crispEdges" aria-label="Gerçek Üye QR Kodu"><rect width="${count}" height="${count}" fill="#ffffff"/>${rects}</svg>`;
+      } catch (e) {
+        console.warn('QR üretim hatası:', e);
       }
     }
-    return `<svg viewBox="0 0 ${size * 7} ${size * 7}" width="66" height="66" aria-label="Üye QR Kodu">${rects}</svg>`;
+    return `<div style="font-size:0.65rem;color:#000;text-align:center">QR Yükleniyor</div>`;
+  }
+
+  async function compressImageToBlob(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          const size = 256;
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Görsel işlenemedi'))), 'image/jpeg', 0.84);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadProfilePhoto(file) {
+    const u = currentUser();
+    if (!u || !sb || !file) return;
+    if (!file.type.startsWith('image/')) return showToast('Lütfen geçerli bir resim dosyası (JPG/PNG/WebP) seçin.');
+    if (file.size > 8 * 1024 * 1024) return showToast('Görsel boyutu 8 MB’dan küçük olmalıdır.');
+
+    try {
+      showToast('Fotoğraf yükleniyor...');
+      const blob = await compressImageToBlob(file);
+      const path = `${u.id}/avatar.jpg`;
+      const { error: upErr } = await sb.storage.from('avatars').upload(path, blob, {
+        contentType: 'image/jpeg',
+        upsert: true
+      });
+      if (upErr) throw upErr;
+
+      const { data } = sb.storage.from('avatars').getPublicUrl(path);
+      const publicUrl = `${data.publicUrl}?t=${Date.now()}`;
+      await sb.from('profiles').update({ avatar_url: publicUrl }).eq('id', u.id);
+      await syncFromCloud();
+      renderShellChrome();
+      renderCurrentView();
+      showToast('Profil fotoğrafınız güncellendi! 📸');
+    } catch (err) {
+      console.error('Avatar yükleme hatası:', err);
+      showToast('Fotoğraf yüklenemedi: ' + (err.message || 'Bilinmeyen hata'));
+    }
   }
 
   function showToast(message) {
@@ -676,6 +787,7 @@
         state.currentUserId = authUser.id;
         await ensureProfileRow(authUser);
         await syncFromCloud();
+        setupRealtimeChat();
         setAuthAlert('');
         renderApp();
       } catch (err) {
@@ -867,7 +979,7 @@
     }).join('');
 
     document.getElementById('sidebar-user').innerHTML = `
-      <div class="avatar">${escapeHtml(getInitials(user.name))}</div>
+      <div class="avatar">${renderAvatarInner(user)}</div>
       <div class="sidebar-user-info">
         <div class="sidebar-user-name">${escapeHtml(user.name)}</div>
         <div class="sidebar-user-role">${escapeHtml(roleLabelText)}</div>
@@ -876,9 +988,26 @@
     `;
     document.getElementById('sidebar-logout').addEventListener('click', logout);
 
+    const mobileNavItems = isSiteAdmin()
+      ? [
+          { id: 'dashboard', label: 'Ana Sayfa', icon: ICONS.home },
+          { id: 'admin', label: 'Admin', icon: ICONS.shield },
+          { id: 'events', label: 'Etkinlik', icon: ICONS.calendar },
+          { id: 'messages', label: 'Mesajlar', icon: ICONS.chat },
+          { id: 'members', label: 'Üyeler', icon: ICONS.users },
+          { id: 'profile', label: 'Profil', icon: ICONS.profile }
+        ]
+      : [
+          { id: 'dashboard', label: 'Ana Sayfa', icon: ICONS.home },
+          { id: 'events', label: 'Etkinlik', icon: ICONS.calendar },
+          { id: 'messages', label: 'Mesajlar', icon: ICONS.chat },
+          { id: 'members', label: 'Üyeler', icon: ICONS.users },
+          { id: 'profile', label: 'Profil', icon: ICONS.profile }
+        ];
+
     const bottomNav = document.getElementById('bottom-nav');
-    bottomNav.classList.toggle('cols-6', navItems.length === 6);
-    bottomNav.innerHTML = navItems.map((item) => `
+    bottomNav.classList.toggle('cols-6', mobileNavItems.length === 6);
+    bottomNav.innerHTML = mobileNavItems.map((item) => `
       <button type="button" class="bottom-nav-btn ${ui.activeTab === item.id ? 'active' : ''}" data-nav="${item.id}">${item.icon}<span>${item.label}</span></button>
     `).join('');
 
@@ -898,7 +1027,7 @@
     const seenIds = new Set(getSeenNotifIds());
     const unreadNotifsCount = getLiveNotifications().filter((n) => !seenIds.has(n.id)).length;
     document.getElementById('btn-notifs').innerHTML = ICONS.bell + (unreadNotifsCount > 0 ? `<span class="notif-dot">${unreadNotifsCount}</span>` : '');
-    document.getElementById('btn-profile-shortcut').textContent = getInitials(user.name);
+    document.getElementById('btn-profile-shortcut').innerHTML = renderAvatarInner(user);
     applyTheme();
   }
 
@@ -1229,7 +1358,10 @@
         </div>
         <div class="event-footer">
           <span class="badge ${joined ? 'badge-green' : 'badge-gray'}">${joined ? '✓ Kayıtlısın' : ev.status === 'completed' ? 'Tamamlandı' : 'Kayıt Açık'}</span>
-          ${ev.status === 'upcoming' ? `<button type="button" class="btn btn-sm ${joined ? 'btn-outline' : 'btn-primary'}" data-rsvp="${ev.id}">${joined ? 'Katılımı İptal Et' : 'Etkinliğe Katıl'}</button>` : ''}
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${ev.status === 'upcoming' && hasPerm('manage_events') ? `<button type="button" class="btn btn-sm btn-secondary" data-qr-checkin="${ev.id}">📷 QR Yoklama</button>` : ''}
+            ${ev.status === 'upcoming' ? `<button type="button" class="btn btn-sm ${joined ? 'btn-outline' : 'btn-primary'}" data-rsvp="${ev.id}">${joined ? 'Katılımı İptal Et' : 'Etkinliğe Katıl'}</button>` : ''}
+          </div>
         </div>
       </article>`;
   }
@@ -1304,6 +1436,102 @@
       <div class="grid-2">${filtered.map((m) => renderMemberCard(m)).join('') || `<div class="empty-state">Üye bulunamadı.</div>`}</div>`;
   }
 
+  // ========================================================================
+  // SAYFA 3.5: MESAJLAR (KULÜP GENEL SOHBETİ & BİREBİR DM)
+  // ========================================================================
+  function renderMessages() {
+    const me = currentUser();
+    const others = state.users.filter((u) => u.id !== me.id);
+    const activePeer = ui.chatPeerId ? state.users.find((u) => u.id === ui.chatPeerId) : null;
+
+    const visibleMessages = state.messages.filter((m) => {
+      if (!ui.chatPeerId) return !m.recipientId;
+      return (
+        (m.senderId === me.id && m.recipientId === ui.chatPeerId) ||
+        (m.senderId === ui.chatPeerId && m.recipientId === me.id)
+      );
+    });
+
+    return `
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Kulüp İçi Mesajlaşma</h2>
+          <p style="font-size:0.8rem;color:var(--text-muted)">Genel topluluk sohbeti ve üyeler arası güvenli özel mesajlaşma</p>
+        </div>
+      </div>
+
+      <div class="chat-layout">
+        <div class="chat-list">
+          <button type="button" class="chat-peer ${!ui.chatPeerId ? 'active' : ''}" data-chat-peer="">
+            <div class="avatar" style="background:linear-gradient(135deg,#000,#2557e8)">PİK</div>
+            <div style="min-width:0;flex:1">
+              <div style="font-size:0.86rem;font-weight:700">Kulüp Genel Sohbeti</div>
+              <div style="font-size:0.72rem;color:var(--text-muted)">Tüm üyeler (${state.users.length})</div>
+            </div>
+          </button>
+
+          <div style="font-size:0.7rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;padding:8px 8px 4px">Üyelerle Özel Mesaj (DM)</div>
+          ${others
+            .map(
+              (u) => `
+            <button type="button" class="chat-peer ${ui.chatPeerId === u.id ? 'active' : ''}" data-chat-peer="${u.id}">
+              <div class="avatar">${renderAvatarInner(u)}</div>
+              <div style="min-width:0;flex:1">
+                <div style="font-size:0.84rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(u.name)}</div>
+                <div style="font-size:0.72rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(getUserPrimaryRole(u).name)}</div>
+              </div>
+            </button>`
+            )
+            .join('') || `<div style="font-size:0.78rem;color:var(--text-muted);padding:10px">Henüz başka kayıtlı üye yok.</div>`}
+        </div>
+
+        <div class="chat-window">
+          <div class="chat-header">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="avatar">${activePeer ? renderAvatarInner(activePeer) : 'PİK'}</div>
+              <div>
+                <div style="font-weight:800;font-size:0.94rem">${activePeer ? escapeHtml(activePeer.name) : 'MCBÜ PİK — Genel Sohbet'}</div>
+                <div style="font-size:0.74rem;color:var(--text-muted)">${activePeer ? escapeHtml(formatUserRoleNames(activePeer)) : 'Canlı topluluk kanalı'}</div>
+              </div>
+            </div>
+            <span class="badge badge-green">● Canlı</span>
+          </div>
+
+          <div class="chat-messages" id="chat-messages-box">
+            ${
+              visibleMessages.length
+                ? visibleMessages
+                    .map((m) => {
+                      const isMe = m.senderId === me.id;
+                      const sender = state.users.find((u) => u.id === m.senderId);
+                      const timeStr = new Date(m.createdAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+                      return `
+                        <div class="chat-bubble-row ${isMe ? 'me' : ''}">
+                          <div class="avatar" style="width:30px;height:30px;font-size:0.7rem">${renderAvatarInner(sender)}</div>
+                          <div class="chat-bubble">
+                            ${!isMe && !activePeer ? `<div class="chat-sender">${escapeHtml(sender ? sender.name : 'Üye')}</div>` : ''}
+                            <div>${escapeHtml(m.body)}</div>
+                            <div class="chat-time">
+                              <span>${timeStr}</span>
+                              ${isMe || isSiteAdmin() ? `<button type="button" data-del-msg="${m.id}" title="Sil" style="opacity:0.7;font-size:0.7rem">✕</button>` : ''}
+                            </div>
+                          </div>
+                        </div>`;
+                    })
+                    .join('')
+                : `<div class="empty-state" style="margin:auto">Henüz mesaj yok. İlk mesajı siz gönderin! 👋</div>`
+            }
+          </div>
+
+          <form class="chat-composer" id="chat-form">
+            <input type="text" id="chat-input" maxlength="1000" placeholder="${activePeer ? escapeHtml(activePeer.name) + ' kişisine mesaj yaz...' : 'Kulüp genel sohbetine mesaj yaz...'}" autocomplete="off" required />
+            <button type="submit" class="btn btn-primary btn-sm">Gönder</button>
+          </form>
+        </div>
+      </div>
+    `;
+  }
+
   function renderMemberCard(m) {
     const me = currentUser();
     const isSelf = m.id === me.id;
@@ -1312,7 +1540,7 @@
     const canManageMembers = hasPerm('manage_members');
     return `
       <div class="member-card">
-        <div class="avatar">${escapeHtml(getInitials(m.name))}</div>
+        <div class="avatar">${renderAvatarInner(m)}</div>
         <div class="member-info">
           <div class="member-name">
             <span>${escapeHtml(m.name)}</span>
@@ -1321,9 +1549,10 @@
           </div>
           <div class="member-sub">${escapeHtml(m.department)}${m.team ? ' • ' + escapeHtml(m.team) : ''}</div>
           <div class="member-sub">Öğrenci No: <strong>${escapeHtml(m.studentNo)}</strong> • ${escapeHtml(m.email)}</div>
-          ${!isSelf && (canAssignRole || canManageMembers) ? `
+          ${!isSelf ? `
             <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
-              ${canManageMembers && m.status === 'pending' ? `<button type="button" class="btn btn-primary btn-sm" data-approve-member="${m.id}">Onayla</button>` : ''}
+              <button type="button" class="btn btn-primary btn-sm" data-dm-member="${m.id}">💬 Mesaj</button>
+              ${canManageMembers && m.status === 'pending' ? `<button type="button" class="btn btn-secondary btn-sm" data-approve-member="${m.id}">Onayla</button>` : ''}
               ${canAssignRole ? `<button type="button" class="btn btn-secondary btn-sm" data-assign-role="${m.id}">Rolleri Yönet</button>` : ''}
               ${canManageMembers ? `<button type="button" class="btn btn-danger btn-sm" data-remove-member="${m.id}">Çıkar</button>` : ''}
             </div>` : ''}
@@ -1376,12 +1605,29 @@
               <div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">${userRoles.map((r) => `<span class="hero-pill">${escapeHtml(r.name)}</span>`).join('')}</div>
             </div>
             <div class="id-card-body">
-              <div>
-                <div style="font-size:1.15rem;font-weight:800;margin-bottom:2px">${escapeHtml(u.name)}</div>
-                <div style="font-size:0.8rem;opacity:0.9">${escapeHtml(u.department)}</div>
-                <div style="font-size:0.75rem;opacity:0.82;margin-top:8px">Öğrenci No: <strong>${escapeHtml(u.studentNo)}</strong>${u.team ? `<br/>Birim: <strong>${escapeHtml(u.team)}</strong>` : ''}</div>
+              <div style="display:flex;align-items:center;gap:12px">
+                <div class="avatar" style="width:50px;height:50px;border-radius:14px;border:2px solid rgba(255,255,255,0.3)">${renderAvatarInner(u)}</div>
+                <div>
+                  <div style="font-size:1.12rem;font-weight:800;margin-bottom:2px">${escapeHtml(u.name)}</div>
+                  <div style="font-size:0.78rem;opacity:0.9">${escapeHtml(u.department)}</div>
+                  <div style="font-size:0.74rem;opacity:0.84;margin-top:5px">No: <strong>${escapeHtml(u.studentNo)}</strong>${u.team ? ` • <strong>${escapeHtml(u.team)}</strong>` : ''}</div>
+                </div>
               </div>
-              <div class="id-qr">${generateQrSvg(u.studentNo + u.id)}</div>
+              <button type="button" class="id-qr" id="btn-enlarge-qr" title="QR Kodu Büyüt">${generateQrSvg(getMemberQrPayload(u), 68)}</button>
+            </div>
+          </div>
+
+          <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <div style="display:flex;align-items:center;gap:12px">
+              <div class="avatar avatar-xl">${renderAvatarInner(u)}</div>
+              <div>
+                <div style="font-weight:800;font-size:0.94rem">Profil Fotoğrafı</div>
+                <div style="font-size:0.76rem;color:var(--text-muted)">Tüm üyeler ve sohbetlerde görünür</div>
+              </div>
+            </div>
+            <div>
+              <input type="file" id="avatar-file-input" accept="image/jpeg,image/png,image/webp" class="hidden" />
+              <button type="button" id="btn-upload-avatar" class="btn btn-primary btn-sm">📷 Yükle</button>
             </div>
           </div>
 
@@ -1455,6 +1701,114 @@
   // ========================================================================
   // MODALLAR (SUPABASE YAZMA İŞLEMLERİ)
   // ========================================================================
+  function openEnlargeQrModal() {
+    const u = currentUser();
+    const payload = getMemberQrPayload(u);
+    openModal('MCBÜ PİK — Dijital Üye QR Kodu', `
+      <div style="text-align:center">
+        <div class="qr-big-box">${generateQrSvg(payload, 210)}</div>
+        <div style="font-weight:800;font-size:1.02rem">${escapeHtml(u.name)}</div>
+        <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:10px">Öğrenci No: ${escapeHtml(u.studentNo)} • ${escapeHtml(formatUserRoleNames(u))}</div>
+        <div class="alert-box alert-info" style="font-size:0.78rem">Etkinlik girişlerinde organizasyon sorumlusuna bu QR kodu okutarak saniyeler içinde yoklamanızı aldırabilirsiniz.</div>
+      </div>`);
+  }
+
+  function openQrCheckinModal(eventObj) {
+    openModal(`QR Yoklama — ${eventObj.title}`, `
+      <p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:12px">
+        Üyenin Dijital Kartındaki QR kodu kamerayla tarayın veya öğrenci numarasını yazarak yoklamaya ekleyin.
+      </p>
+      <div id="qr-cam-area" class="hidden" style="margin-bottom:12px;text-align:center">
+        <video id="qr-video" playsinline style="width:100%;max-height:240px;border-radius:14px;background:#000;object-fit:cover"></video>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <button type="button" id="btn-start-cam-qr" class="btn btn-secondary btn-sm btn-full">📷 Kamerayla QR Tara</button>
+      </div>
+      <form id="qr-checkin-form">
+        <div class="form-group">
+          <label class="form-label">QR Kodu veya Öğrenci Numarası</label>
+          <input id="qr-code-input" class="form-input" placeholder="Örn: 2528011004 veya MCBU-PIK|2528011004|..." required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Yoklamaya Ekle ✓</button>
+      </form>
+      <div id="qr-checkin-status" style="margin-top:10px;font-size:0.82rem"></div>
+    `);
+
+    let stream = null;
+    const stopCam = () => {
+      if (stream) {
+        stream.getTracks().forEach((t) => t.stop());
+        stream = null;
+      }
+    };
+    const origClose = document.getElementById('modal-close');
+    if (origClose) origClose.addEventListener('click', stopCam);
+
+    async function processCheckin(rawVal) {
+      const val = rawVal.trim();
+      let studentNo = val;
+      if (val.startsWith('MCBU-PIK|')) {
+        studentNo = val.split('|')[1] || val;
+      }
+      const member = state.users.find((u) => u.studentNo === studentNo || u.id === val);
+      const st = document.getElementById('qr-checkin-status');
+      if (!member) {
+        st.innerHTML = `<div class="alert-box alert-error">Bu QR / öğrenci numarasıyla kayıtlı üye bulunamadı.</div>`;
+        return;
+      }
+      if (eventObj.attendees.includes(member.id)) {
+        st.innerHTML = `<div class="alert-box alert-info">${escapeHtml(member.name)} bu etkinlikte zaten yoklamada kayıtlı.</div>`;
+        return;
+      }
+      const nextAttendees = [...eventObj.attendees, member.id];
+      await sb.from('events').update({ attendees: nextAttendees }).eq('id', eventObj.id);
+      eventObj.attendees = nextAttendees;
+      await logAudit('QR Yoklama', `${member.name} (${member.studentNo}) → ${eventObj.title}`);
+      await syncFromCloud();
+      renderCurrentView();
+      st.innerHTML = `<div class="alert-box alert-success">✓ ${escapeHtml(member.name)} (${escapeHtml(member.studentNo)}) yoklamaya eklendi!</div>`;
+      showToast(`${member.name} yoklamaya eklendi!`);
+    }
+
+    document.getElementById('qr-checkin-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('qr-code-input');
+      await processCheckin(inp.value);
+      inp.value = '';
+    });
+
+    document.getElementById('btn-start-cam-qr').addEventListener('click', async () => {
+      if (!('BarcodeDetector' in window)) {
+        return showToast('Bu tarayıcıda canlı QR kamera tarama desteklenmiyor; öğrenci numarasını yazabilirsiniz.');
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        const area = document.getElementById('qr-cam-area');
+        const video = document.getElementById('qr-video');
+        area.classList.remove('hidden');
+        video.srcObject = stream;
+        await video.play();
+        const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+        const scanLoop = async () => {
+          if (!stream) return;
+          try {
+            const codes = await detector.detect(video);
+            if (codes.length) {
+              stopCam();
+              area.classList.add('hidden');
+              await processCheckin(codes[0].rawValue);
+              return;
+            }
+          } catch (_) {}
+          requestAnimationFrame(scanLoop);
+        };
+        scanLoop();
+      } catch (err) {
+        showToast('Kamera izni alınamadı.');
+      }
+    });
+  }
+
   function openRoleModal(existingRole) {
     const isEdit = !!existingRole;
     const role = existingRole || { name: '', color: 'blue', permissions: [] };
@@ -1722,6 +2076,61 @@
       else showToast(`${maskEmail(u.email)} adresine şifre değiştirme linki gönderildi!`);
     });
 
+    on('btn-enlarge-qr', openEnlargeQrModal);
+    on('btn-upload-avatar', () => {
+      const inp = document.getElementById('avatar-file-input');
+      if (inp) inp.click();
+    });
+    const avatarInput = document.getElementById('avatar-file-input');
+    if (avatarInput) {
+      avatarInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) uploadProfilePhoto(e.target.files[0]);
+      });
+    }
+
+    content.querySelectorAll('[data-qr-checkin]').forEach((el) => el.addEventListener('click', () => {
+      const ev = state.events.find((x) => x.id === el.getAttribute('data-qr-checkin'));
+      if (ev) openQrCheckinModal(ev);
+    }));
+
+    content.querySelectorAll('[data-dm-member]').forEach((el) => el.addEventListener('click', () => {
+      ui.chatPeerId = el.getAttribute('data-dm-member');
+      ui.activeTab = 'messages';
+      renderShellChrome();
+      renderCurrentView();
+    }));
+
+    content.querySelectorAll('[data-chat-peer]').forEach((el) => el.addEventListener('click', () => {
+      ui.chatPeerId = el.getAttribute('data-chat-peer') || null;
+      renderCurrentView();
+    }));
+
+    const chatForm = document.getElementById('chat-form');
+    if (chatForm) {
+      const box = document.getElementById('chat-messages-box');
+      if (box) box.scrollTop = box.scrollHeight;
+      chatForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('chat-input');
+        const body = inp.value.trim();
+        if (!body) return;
+        inp.value = '';
+        await sb.from('messages').insert({
+          sender_id: currentUser().id,
+          recipient_id: ui.chatPeerId || null,
+          body
+        });
+        await syncFromCloud();
+        renderCurrentView();
+      });
+    }
+
+    content.querySelectorAll('[data-del-msg]').forEach((el) => el.addEventListener('click', async () => {
+      await sb.from('messages').delete().eq('id', el.getAttribute('data-del-msg'));
+      await syncFromCloud();
+      renderCurrentView();
+    }));
+
     content.querySelectorAll('[data-jump]').forEach((el) => el.addEventListener('click', () => { ui.activeTab = el.getAttribute('data-jump'); renderShellChrome(); renderCurrentView(); }));
     content.querySelectorAll('[data-efilter]').forEach((el) => el.addEventListener('click', () => { ui.eventFilter = el.getAttribute('data-efilter'); renderCurrentView(); }));
     content.querySelectorAll('[data-tfilter]').forEach((el) => el.addEventListener('click', () => { ui.taskFilter = el.getAttribute('data-tfilter'); renderCurrentView(); }));
@@ -1887,6 +2296,7 @@
     else if (ui.activeTab === 'dashboard') content.innerHTML = renderDashboard();
     else if (ui.activeTab === 'events') content.innerHTML = renderEvents();
     else if (ui.activeTab === 'tasks') content.innerHTML = renderTasks();
+    else if (ui.activeTab === 'messages') content.innerHTML = renderMessages();
     else if (ui.activeTab === 'members') content.innerHTML = renderMembers();
     else if (ui.activeTab === 'profile') content.innerHTML = renderProfile();
     bindViewEvents();
