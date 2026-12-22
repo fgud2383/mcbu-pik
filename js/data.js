@@ -16,6 +16,14 @@
   const DEFAULT_DATA = {
     currentUserId: null,
     theme: 'dark',
+    settings: {
+      clubName: 'MCBÜ PİK',
+      clubSubtitle: 'Manisa Celal Bayar Üniversitesi • Yönetim Portalı',
+      allowRegistration: true,
+      requireApproval: false,
+      maintenanceBanner: ''
+    },
+    auditLogs: [],
     roles: [
       {
         id: 'role-admin',
