@@ -54,7 +54,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=21" />
+  <link rel="stylesheet" href="./css/styles.css?v=22" />
   <style>
     /* İlk milisaniyede CSS yüklenmeden önce ekran yanıp sönmesini engelle */
     body { background: #000000; }
@@ -308,18 +308,9 @@
           <div id="reg-closed-banner" class="alert-box alert-error hidden" role="alert">
             Yeni üye kayıtları şu anda yönetim tarafından geçici olarak kapatılmıştır.
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="reg-student-no">Öğrenci Numarası *</label>
-              <input id="reg-student-no" class="form-input" type="text" inputmode="numeric" maxlength="12" placeholder="Örn: 230301045" required />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="reg-team">Birim</label>
-              <select id="reg-team" class="form-select">
-                <option value="Üye" selected>Üye</option>
-                <option value="Yetkili">Yetkili</option>
-              </select>
-            </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-student-no">Öğrenci Numarası *</label>
+            <input id="reg-student-no" class="form-input" type="text" inputmode="numeric" maxlength="12" placeholder="Örn: 230301045" required />
           </div>
           <div class="form-group">
             <label class="form-label" for="reg-name">Ad Soyad *</label>
@@ -488,8 +479,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-  <script defer src="./js/supabase-client.js?v=21"></script>
-  <script defer src="./js/data.js?v=21"></script>
-  <script defer src="./js/app.js?v=21"></script>
+  <script defer src="./js/supabase-client.js?v=22"></script>
+  <script defer src="./js/data.js?v=22"></script>
+  <script defer src="./js/app.js?v=22"></script>
 </body>
 </html>

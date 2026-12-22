@@ -1148,7 +1148,7 @@
       }
 
       const studentNo = document.getElementById('reg-student-no').value.trim();
-      const team = document.getElementById('reg-team').value || 'Üye';
+      const team = 'Üye';
       const name = document.getElementById('reg-name').value.trim();
       const department = document.getElementById('reg-dept').value.trim();
       const email = document.getElementById('reg-email').value.trim().toLowerCase();
@@ -2432,16 +2432,7 @@
               <div class="form-group"><label class="form-label">E-posta</label><input class="form-input" value="${escapeHtml(u.email)}" disabled style="opacity:0.7" /></div>
             </div>
             <div class="form-group"><label class="form-label" for="prof-name">Ad Soyad</label><input id="prof-name" class="form-input" value="${escapeHtml(u.name)}" required /></div>
-            <div class="form-row">
-              <div class="form-group"><label class="form-label" for="prof-dept">Bölüm</label><input id="prof-dept" class="form-input" value="${escapeHtml(u.department)}" required /></div>
-              <div class="form-group">
-                <label class="form-label" for="prof-team">Birim</label>
-                <select id="prof-team" class="form-select">
-                  ${['Üye', 'Yetkili']
-                    .map((t) => `<option value="${t}" ${(u.team === 'Üye' || !u.team ? 'Üye' : 'Yetkili') === t ? 'selected' : ''}>${t}</option>`).join('')}
-                </select>
-              </div>
-            </div>
+            <div class="form-group"><label class="form-label" for="prof-dept">Bölüm</label><input id="prof-dept" class="form-input" value="${escapeHtml(u.department)}" required /></div>
             <div class="form-group"><label class="form-label" for="prof-phone">Telefon</label><input id="prof-phone" class="form-input" value="${escapeHtml(u.phone || '')}" placeholder="05XX XXX XX XX" /></div>
             <div class="form-group"><label class="form-label" for="prof-bio">Hakkımda</label><textarea id="prof-bio" class="form-textarea">${escapeHtml(u.bio || '')}</textarea></div>
             <button type="submit" class="btn btn-primary btn-full">Bilgileri Güncelle</button>
@@ -3859,7 +3850,7 @@
         await sb.from('profiles').update({
           name: document.getElementById('prof-name').value.trim() || u.name,
           department: document.getElementById('prof-dept').value.trim() || u.department,
-          team: document.getElementById('prof-team').value || 'Üye',
+          team: u.team || 'Üye',
           phone: document.getElementById('prof-phone').value.trim(),
           bio: document.getElementById('prof-bio').value.trim()
         }).eq('id', u.id);
