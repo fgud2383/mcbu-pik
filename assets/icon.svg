@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="pikBg" x1="10" y1="6" x2="118" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0a1936"/>
+      <stop offset="52%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="pikGold" x1="20" y1="20" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer Squircle -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#pikBg)"/>
+  <rect x="6" y="6" width="116" height="116" rx="26" stroke="#ffffff" stroke-opacity="0.18" stroke-width="2"/>
+
+  <!-- Subtle Innovation Peak Arc -->
+  <path d="M24 38 L64 18 L104 38" stroke="url(#pikGold)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="64" cy="18" r="4.5" fill="#fde047"/>
+
+  <!-- Crisp Geometric PİK Monogram -->
+  <!-- P -->
+  <path d="M22 88V48H38.5C46.5 48 51.5 52.8 51.5 60.2C51.5 67.6 46.5 72.5 38.5 72.5H31.5V88H22ZM31.5 64.5H37.8C40.8 64.5 42.6 62.8 42.6 60.2C42.6 57.6 40.8 56 37.8 56H31.5V64.5Z" fill="#ffffff"/>
+  <!-- İ -->
+  <circle cx="64" cy="43.5" r="4.2" fill="url(#pikGold)"/>
+  <rect x="59.3" y="51.5" width="9.4" height="36.5" rx="3" fill="#ffffff"/>
+  <!-- K -->
+  <path d="M77 88V48H86.4V64.2L99.2 48H109.8L95.2 66.2L110.5 88H99.4L88.7 72.1L86.4 74.9V88H77Z" fill="#ffffff"/>
+
+  <!-- Bottom MCBÜ Accent Bar -->
+  <rect x="34" y="100" width="60" height="5" rx="2.5" fill="url(#pikGold)" fill-opacity="0.9"/>
+</svg>
