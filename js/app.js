@@ -656,6 +656,154 @@
   // ========================================================================
   // UYGULAMA KABUĞU VE NAVİGASYON
   // ========================================================================
+  function getLiveNotifications() {
+    const u = currentUser();
+    if (!u) return [];
+    const items = [];
+
+    if (isSiteAdmin()) {
+      state.roleRequests
+        .filter((rq) => rq.status === 'pending')
+        .forEach((rq) => {
+          const reqUser = state.users.find((x) => x.id === rq.userId);
+          items.push({
+            id: 'rq-' + rq.id,
+            badge: 'Rol İsteği',
+            badgeClass: 'badge-amber',
+            text: `${reqUser ? reqUser.name : 'Bir üye'}, "${getRoleById(rq.roleId).name}" rolü için onay bekliyor.`,
+            time: formatDateTR(rq.createdAt),
+            jumpTab: 'admin'
+          });
+        });
+
+      state.users
+        .filter((m) => m.status === 'pending')
+        .forEach((m) => {
+          items.push({
+            id: 'mem-' + m.id,
+            badge: 'Üyelik Onayı',
+            badgeClass: 'badge-amber',
+            text: `${m.name} (${m.studentNo}) üyelik onayı bekliyor.`,
+            time: formatDateTR(m.joinedAt),
+            jumpTab: 'admin'
+          });
+        });
+    }
+
+    state.roleRequests
+      .filter((rq) => rq.userId === u.id && rq.status !== 'pending')
+      .slice(0, 3)
+      .forEach((rq) => {
+        items.push({
+          id: 'myrq-' + rq.id,
+          badge: rq.status === 'approved' ? 'Rol Onaylandı' : 'Rol Reddedildi',
+          badgeClass: rq.status === 'approved' ? 'badge-green' : 'badge-red',
+          text: `"${getRoleById(rq.roleId).name}" rol isteğiniz ${rq.status === 'approved' ? 'onaylandı' : 'reddedildi'}.`,
+          time: formatDateTR(rq.createdAt),
+          jumpTab: 'profile'
+        });
+      });
+
+    state.announcements.slice(0, 4).forEach((a) => {
+      items.push({
+        id: 'ann-' + a.id,
+        badge: 'Duyuru',
+        badgeClass: a.priority === 'important' ? 'badge-red' : 'badge-blue',
+        text: a.title,
+        time: formatDateTR(a.createdAt),
+        jumpTab: 'dashboard'
+      });
+    });
+
+    state.events
+      .filter((e) => e.status === 'upcoming')
+      .slice(0, 3)
+      .forEach((e) => {
+        items.push({
+          id: 'ev-' + e.id,
+          badge: 'Etkinlik',
+          badgeClass: 'badge-blue',
+          text: `${e.title} (${formatDateTR(e.date)} • ${e.time})`,
+          time: e.location,
+          jumpTab: 'events'
+        });
+      });
+
+    state.tasks
+      .filter((t) => t.assigneeId === u.id && t.status !== 'done')
+      .slice(0, 3)
+      .forEach((t) => {
+        items.push({
+          id: 'task-' + t.id,
+          badge: 'Görev',
+          badgeClass: 'badge-amber',
+          text: `Sana atanan görev: ${t.title}`,
+          time: formatDateTR(t.dueDate),
+          jumpTab: 'tasks'
+        });
+      });
+
+    return items;
+  }
+
+  function getSeenNotifIds() {
+    try {
+      return JSON.parse(localStorage.getItem('mcbu_pik_seen_notifs') || '[]');
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function openNotificationsModal() {
+    const items = getLiveNotifications();
+    const seen = new Set(getSeenNotifIds());
+
+    const html = items.length
+      ? `<div class="settings-list">
+          ${items
+            .map(
+              (n) => `
+            <div class="settings-row" style="cursor:pointer" data-notif-jump="${n.jumpTab}">
+              <div style="flex:1;min-width:0">
+                <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+                  <span class="badge ${n.badgeClass}">${escapeHtml(n.badge)}</span>
+                  ${!seen.has(n.id) ? `<span class="badge badge-blue">Yeni</span>` : ''}
+                </div>
+                <div style="font-size:0.86rem;font-weight:${seen.has(n.id) ? '500' : '700'}">${escapeHtml(n.text)}</div>
+                ${n.time ? `<div style="font-size:0.74rem;color:var(--text-muted);margin-top:2px">${escapeHtml(n.time)}</div>` : ''}
+              </div>
+              <span style="color:var(--text-muted);font-size:0.85rem">→</span>
+            </div>`
+            )
+            .join('')}
+        </div>
+        <button type="button" id="btn-mark-notifs-read" class="btn btn-secondary btn-full" style="margin-top:14px">Tümünü Okundu İşaretle</button>`
+      : `<div class="empty-state">Şu an yeni bir bildiriminiz bulunmuyor.<br/><span style="font-size:0.78rem">Duyurular, yaklaşan etkinlikler, görevler ve rol istekleri burada görünür.</span></div>`;
+
+    openModal('Bildirimler', html);
+
+    document.querySelectorAll('[data-notif-jump]').forEach((row) => {
+      row.addEventListener('click', () => {
+        const tab = row.getAttribute('data-notif-jump');
+        localStorage.setItem('mcbu_pik_seen_notifs', JSON.stringify(items.map((x) => x.id)));
+        closeModal();
+        ui.activeTab = tab;
+        renderShellChrome();
+        renderCurrentView();
+      });
+    });
+
+    const markBtn = document.getElementById('btn-mark-notifs-read');
+    if (markBtn) {
+      markBtn.addEventListener('click', () => {
+        localStorage.setItem('mcbu_pik_seen_notifs', JSON.stringify(items.map((x) => x.id)));
+        renderShellChrome();
+        closeModal();
+        showToast('Tüm bildirimler okundu olarak işaretlendi.');
+      });
+    }
+  }
+
   function renderShellChrome() {
     const user = currentUser();
     if (!user) return;
@@ -703,7 +851,9 @@
     document.getElementById('topbar-title').textContent = activeItem.id === 'admin' ? 'Admin Kontrol Merkezi' : activeItem.label;
     document.getElementById('topbar-subtitle').textContent = `MCBÜ PİK • ${getUserPrimaryRole(user).name}`;
 
-    document.getElementById('btn-notifs').innerHTML = ICONS.bell + (adminPendingTotal > 0 && isSiteAdmin() ? `<span class="notif-dot">${adminPendingTotal}</span>` : '');
+    const seenIds = new Set(getSeenNotifIds());
+    const unreadNotifsCount = getLiveNotifications().filter((n) => !seenIds.has(n.id)).length;
+    document.getElementById('btn-notifs').innerHTML = ICONS.bell + (unreadNotifsCount > 0 ? `<span class="notif-dot">${unreadNotifsCount}</span>` : '');
     document.getElementById('btn-profile-shortcut').textContent = getInitials(user.name);
     applyTheme();
   }
@@ -1511,7 +1661,7 @@
 
     on('qa-task', openNewTaskModal);
     on('qa-event', () => hasPerm('manage_events') ? openNewEventModal() : (ui.activeTab = 'events', renderShellChrome(), renderCurrentView()));
-    on('qa-ann', () => hasPerm('manage_announcements') ? openNewAnnouncementModal() : showToast('Yeni bildirim yok.'));
+    on('qa-ann', () => hasPerm('manage_announcements') ? openNewAnnouncementModal() : openNotificationsModal());
     on('qa-card', () => hasPerm('manage_roles') ? (ui.activeTab = 'members', ui.memberSubTab = 'roles', renderShellChrome(), renderCurrentView()) : openRoleRequestModal());
     on('btn-new-ann', openNewAnnouncementModal);
     on('btn-create-event', openNewEventModal);
@@ -1725,10 +1875,7 @@
 
     document.getElementById('btn-theme').addEventListener('click', toggleTheme);
     document.getElementById('auth-theme-btn').addEventListener('click', toggleTheme);
-    document.getElementById('btn-notifs').addEventListener('click', () => {
-      if (isSiteAdmin()) { ui.activeTab = 'admin'; renderShellChrome(); renderCurrentView(); }
-      else showToast('Güncel bildirim bulunmuyor.');
-    });
+    document.getElementById('btn-notifs').addEventListener('click', openNotificationsModal);
     document.getElementById('btn-profile-shortcut').addEventListener('click', () => {
       ui.activeTab = 'profile';
       renderShellChrome();
