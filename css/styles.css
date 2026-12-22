@@ -2341,3 +2341,86 @@ html, body {
   height: 17px;
   accent-color: var(--brand-primary);
 }
+
+/* ==========================================================================
+   MOBİL WEB TARAYICIDAN TEK DOKUNUŞLA UYGULAMA KURULUM BANDI
+   ========================================================================== */
+.pwa-mobile-banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 180;
+  max-width: 480px;
+  margin-inline: auto;
+  padding: 11px 12px;
+  border-radius: 18px;
+  background: rgba(11, 15, 25, 0.96);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(37, 87, 232, 0.55);
+  box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #ffffff;
+  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme="light"] .pwa-mobile-banner {
+  background: rgba(255, 255, 255, 0.98);
+  color: #0f172a;
+  border-color: #bfdbfe;
+  box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.22);
+}
+
+.pwa-banner-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.pwa-banner-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.pwa-banner-text strong {
+  display: block;
+  font-size: 0.84rem;
+  line-height: 1.2;
+}
+
+.pwa-banner-text span {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pwa-banner-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pwa-banner-close:hover {
+  background: var(--bg-subtle);
+  color: var(--text);
+}
+
+@media (max-width: 767px) {
+  body.has-bottom-nav .pwa-mobile-banner {
+    bottom: calc(var(--bottomnav-h, 70px) + 10px + env(safe-area-inset-bottom, 0px));
+  }
+}

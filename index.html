@@ -54,7 +54,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=20" />
+  <link rel="stylesheet" href="./css/styles.css?v=21" />
   <style>
     /* İlk milisaniyede CSS yüklenmeden önce ekran yanıp sönmesini engelle */
     body { background: #000000; }
@@ -475,10 +475,21 @@
   <!-- Modal / Bottom Sheet Kapsayıcı -->
   <div id="modal-root"></div>
 
+  <!-- Mobil Web Tarayıcıdan Tek Dokunuşla Uygulama Kurulum Bandı -->
+  <div id="pwa-mobile-banner" class="pwa-mobile-banner hidden" role="region" aria-label="Uygulamayı Telefona Kur">
+    <img src="./assets/icon-192.png" alt="MCBÜ PİK" class="pwa-banner-icon" />
+    <div class="pwa-banner-text">
+      <strong>MCBÜ PİK Mobil Uygulaması</strong>
+      <span>Telefonuna indirip tam ekran uygulama gibi kullan</span>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-install-pwa>📲 Yükle</button>
+    <button type="button" id="btn-dismiss-pwa-banner" class="pwa-banner-close" aria-label="Kapat">✕</button>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-  <script defer src="./js/supabase-client.js?v=20"></script>
-  <script defer src="./js/data.js?v=20"></script>
-  <script defer src="./js/app.js?v=20"></script>
+  <script defer src="./js/supabase-client.js?v=21"></script>
+  <script defer src="./js/data.js?v=21"></script>
+  <script defer src="./js/app.js?v=21"></script>
 </body>
 </html>

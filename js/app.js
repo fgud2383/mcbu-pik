@@ -2838,56 +2838,207 @@
   }
 
   // ========================================================================
-  // OTOMATİK KATILIM SERTİFİKASI (QR DOĞRULAMALI YAZDIR / PDF)
+  // OTOMATİK KATILIM SERTİFİKASI (KOYU MODERN TASARIM + QR DOĞRULAMA)
   // ========================================================================
   function openCertificatePrint(eventObj) {
     const u = currentUser();
     if (!u || !eventObj) return;
     const certCode = `PIK-${String(u.studentNo).slice(-4)}-${String(eventObj.id).slice(0, 6).toUpperCase()}`;
-    const verifyUrl = `${window.location.origin}${window.location.pathname}?portal=1`;
-    const qrSvg = generateQrSvg(`MCBU-PIK-CERT|${certCode}|${u.studentNo}|${eventObj.title}`, 96);
+    const qrSvg = generateQrSvg(`MCBU-PIK-CERT|${certCode}|${u.studentNo}|${eventObj.title}`, 92);
+    const logoUrl = `${window.location.origin}${window.location.pathname.replace(/index\.html$/, '')}assets/icon-192.png`;
 
     const win = window.open('', '_blank');
     if (!win) return showToast('Tarayıcı yeni pencereyi engelledi; lütfen izin verin.');
     win.document.write(`
       <!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>Katılım Belgesi — ${escapeHtml(u.name)}</title>
       <style>
-        @page { size: landscape; margin: 12mm; }
-        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 24px; background: #f8fafc; display: flex; justify-content: center; }
-        .cert { width: 980px; background: #fff; border: 10px solid #1a47c2; outline: 3px solid #0f172a; outline-offset: -18px; padding: 44px 56px; position: relative; box-sizing: border-box; text-align: center; }
-        .cert-top { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 18px; }
-        .cert-top img { width: 64px; height: 64px; border-radius: 14px; object-fit: cover; }
-        .cert-org { text-align: left; }
-        .cert-org strong { display: block; font-size: 20px; color: #0f172a; }
-        .cert-org span { font-size: 13px; color: #475569; }
-        h1 { font-size: 36px; letter-spacing: 0.1em; color: #1a47c2; margin: 12px 0 8px; }
-        .sub { font-size: 15px; color: #475569; margin-bottom: 20px; }
-        .name { font-size: 32px; font-weight: 800; color: #0f172a; border-bottom: 2px solid #cbd5e1; display: inline-block; padding: 0 28px 8px; margin-bottom: 18px; }
-        .body-text { font-size: 16px; color: #334155; line-height: 1.65; max-width: 740px; margin: 0 auto 30px; }
-        .footer { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 20px; text-align: left; }
-        .sig-line { border-top: 1.5px solid #0f172a; padding-top: 6px; min-width: 210px; text-align: center; font-size: 13px; color: #334155; }
-        .qr-box { text-align: center; font-size: 11px; color: #64748b; }
+        @page { size: landscape; margin: 0; }
+        * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        body {
+          font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+          margin: 0;
+          min-height: 100vh;
+          padding: 24px;
+          background: #02040a;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #f8fafc;
+        }
+        .cert-frame {
+          width: 1020px;
+          padding: 3px;
+          border-radius: 26px;
+          background: linear-gradient(135deg, #2557e8 0%, #38bdf8 45%, #1e3a8a 100%);
+          box-shadow: 0 30px 80px rgba(0, 0, 0, 0.75);
+        }
+        .cert {
+          background:
+            radial-gradient(circle at 12% 14%, rgba(37, 87, 232, 0.34), transparent 46%),
+            radial-gradient(circle at 88% 86%, rgba(56, 189, 248, 0.22), transparent 44%),
+            linear-gradient(145deg, #050814 0%, #0b132b 52%, #070d1f 100%);
+          border-radius: 23px;
+          padding: 44px 56px 40px;
+          position: relative;
+          overflow: hidden;
+          text-align: center;
+        }
+        .cert::before {
+          content: "";
+          position: absolute;
+          inset: 16px;
+          border-radius: 16px;
+          border: 1px solid rgba(148, 163, 184, 0.18);
+          pointer-events: none;
+        }
+        .cert-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 26px;
+          position: relative;
+          z-index: 1;
+        }
+        .cert-brand { display: flex; align-items: center; gap: 14px; text-align: left; }
+        .cert-brand img {
+          width: 58px;
+          height: 58px;
+          border-radius: 15px;
+          object-fit: cover;
+          border: 1.5px solid rgba(96, 165, 250, 0.45);
+          box-shadow: 0 10px 28px rgba(37, 87, 232, 0.45);
+        }
+        .cert-brand strong { display: block; font-size: 16px; letter-spacing: 0.04em; color: #ffffff; }
+        .cert-brand span { font-size: 12px; color: #94a3b8; }
+        .cert-pill {
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 0.14em;
+          color: #7dd3fc;
+          background: rgba(56, 189, 248, 0.12);
+          border: 1px solid rgba(56, 189, 248, 0.35);
+          padding: 7px 14px;
+          border-radius: 999px;
+        }
+        h1 {
+          font-size: 38px;
+          font-weight: 800;
+          letter-spacing: 0.14em;
+          margin: 6px 0 8px;
+          background: linear-gradient(90deg, #ffffff 0%, #93c5fd 50%, #38bdf8 100%);
+          -webkit-background-clip: text;
+          background-clip: text;
+          color: transparent;
+          position: relative;
+          z-index: 1;
+        }
+        .sub {
+          font-size: 13px;
+          letter-spacing: 0.18em;
+          text-transform: uppercase;
+          color: #94a3b8;
+          margin-bottom: 14px;
+        }
+        .name {
+          font-size: 34px;
+          font-weight: 800;
+          color: #ffffff;
+          display: inline-block;
+          padding: 0 32px 10px;
+          margin-bottom: 18px;
+          border-bottom: 2px solid rgba(56, 189, 248, 0.55);
+          letter-spacing: -0.01em;
+        }
+        .body-text {
+          font-size: 15px;
+          color: #cbd5e1;
+          line-height: 1.7;
+          max-width: 740px;
+          margin: 0 auto 30px;
+        }
+        .body-text strong { color: #ffffff; }
+        .footer {
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          gap: 20px;
+          padding-top: 18px;
+          border-top: 1px solid rgba(148, 163, 184, 0.16);
+          position: relative;
+          z-index: 1;
+        }
+        .sig-card {
+          min-width: 225px;
+          padding: 12px 16px;
+          border-radius: 14px;
+          background: rgba(15, 23, 42, 0.65);
+          border: 1px solid rgba(148, 163, 184, 0.16);
+          text-align: center;
+          font-size: 12px;
+          color: #94a3b8;
+        }
+        .sig-card strong { display: block; color: #f8fafc; font-size: 13px; margin-bottom: 3px; }
+        .qr-wrap {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 8px 14px;
+          border-radius: 14px;
+          background: rgba(15, 23, 42, 0.72);
+          border: 1px solid rgba(56, 189, 248, 0.25);
+          text-align: left;
+        }
+        .qr-white {
+          background: #ffffff;
+          padding: 5px;
+          border-radius: 8px;
+          line-height: 0;
+        }
+        .qr-meta { font-size: 11px; color: #94a3b8; line-height: 1.45; }
+        .qr-meta strong { display: block; color: #7dd3fc; font-size: 12px; letter-spacing: 0.06em; }
       </style></head>
       <body>
-        <div class="cert">
-          <div class="cert-top">
-            <img src="${window.location.origin}${window.location.pathname.replace(/index\.html$/, '')}assets/icon-192.png" alt="MCBÜ PİK" />
-            <div class="cert-org">
-              <strong>MANİSA CELAL BAYAR ÜNİVERSİTESİ</strong>
-              <span>Proje ve İnovasyon Kulübü (MCBÜ PİK • 2021)</span>
+        <div class="cert-frame">
+          <div class="cert">
+            <div class="cert-top">
+              <div class="cert-brand">
+                <img src="${logoUrl}" alt="MCBÜ PİK" />
+                <div>
+                  <strong>MANİSA CELAL BAYAR ÜNİVERSİTESİ</strong>
+                  <span>Proje ve İnovasyon Kulübü • MCBÜ PİK (2021)</span>
+                </div>
+              </div>
+              <span class="cert-pill">DOĞRULANMIŞ DİJİTAL BELGE</span>
             </div>
-          </div>
-          <h1>KATILIM BELGESİ</h1>
-          <div class="sub">Sayın</div>
-          <div class="name">${escapeHtml(u.name)}</div>
-          <p class="body-text">
-            <strong>${formatDateTR(eventObj.date)}</strong> tarihinde Manisa Celal Bayar Üniversitesi Proje ve İnovasyon Kulübü (MCBÜ PİK)
-            tarafından düzenlenen <strong>"${escapeHtml(eventObj.title)}"</strong> etkinliğine göstermiş olduğu aktif katılım ve katkılarından dolayı bu belgeyi almaya hak kazanmıştır.
-          </p>
-          <div class="footer">
-            <div class="sig-line"><strong>MCBÜ PİK Yönetim Kurulu</strong><br/>Proje ve İnovasyon Kulübü</div>
-            <div class="qr-box">${qrSvg}<div>Belge Kodu: <strong>${certCode}</strong></div></div>
-            <div class="sig-line"><strong>Öğrenci No: ${escapeHtml(u.studentNo)}</strong><br/>${escapeHtml(u.department)}</div>
+
+            <h1>KATILIM BELGESİ</h1>
+            <div class="sub">Sayın</div>
+            <div class="name">${escapeHtml(u.name)}</div>
+
+            <p class="body-text">
+              <strong>${formatDateTR(eventObj.date)}</strong> tarihinde Manisa Celal Bayar Üniversitesi Proje ve İnovasyon Kulübü
+              (<strong>MCBÜ PİK</strong>) tarafından düzenlenen <strong>"${escapeHtml(eventObj.title)}"</strong>
+              etkinliğine göstermiş olduğu değerli katılım ve katkılarından dolayı bu belgeyi almaya hak kazanmıştır.
+            </p>
+
+            <div class="footer">
+              <div class="sig-card">
+                <strong>MCBÜ PİK Yönetim Kurulu</strong>
+                Proje ve İnovasyon Kulübü
+              </div>
+              <div class="qr-wrap">
+                <div class="qr-white">${qrSvg}</div>
+                <div class="qr-meta">
+                  QR Doğrulama Kodu
+                  <strong>${certCode}</strong>
+                  Tarih: ${formatDateTR(eventObj.date)}
+                </div>
+              </div>
+              <div class="sig-card">
+                <strong>Öğrenci No: ${escapeHtml(u.studentNo)}</strong>
+                ${escapeHtml(u.department)}
+              </div>
+            </div>
           </div>
         </div>
         <script>window.onload=function(){window.print();}</script>
@@ -3751,6 +3902,12 @@
     document.querySelectorAll('[data-install-pwa]').forEach((btn) => {
       btn.classList.toggle('hidden', standalone);
     });
+    const mobileBanner = document.getElementById('pwa-mobile-banner');
+    if (mobileBanner) {
+      const dismissed = sessionStorage.getItem('mcbu_pik_pwa_banner_dismissed') === '1';
+      const isMobileOrPrompt = /android|iphone|ipad|ipod/i.test(navigator.userAgent) || Boolean(deferredInstallPrompt);
+      mobileBanner.classList.toggle('hidden', standalone || dismissed || !isMobileOrPrompt);
+    }
   }
 
   function openPwaInstallGuide() {
@@ -3866,6 +4023,11 @@
       if (btn) triggerPwaInstall();
     });
 
+    document.getElementById('btn-dismiss-pwa-banner')?.addEventListener('click', () => {
+      sessionStorage.setItem('mcbu_pik_pwa_banner_dismissed', '1');
+      document.getElementById('pwa-mobile-banner')?.classList.add('hidden');
+    });
+
     updatePwaButtonsVisibility();
   }
 
@@ -3924,6 +4086,7 @@
     maintScreen?.classList.add('hidden');
 
     if (ui.isRecoveryMode || !currentUser()) {
+      document.body.classList.remove('has-bottom-nav');
       appShell.classList.add('hidden');
       if (ui.showPortal || ui.isRecoveryMode) {
         landingScreen?.classList.add('hidden');
@@ -3932,14 +4095,17 @@
         authScreen.classList.add('hidden');
         landingScreen?.classList.remove('hidden');
       }
+      updatePwaButtonsVisibility();
       return;
     }
 
+    document.body.classList.add('has-bottom-nav');
     landingScreen?.classList.add('hidden');
     authScreen.classList.add('hidden');
     appShell.classList.remove('hidden');
     renderShellChrome();
     renderCurrentView();
+    updatePwaButtonsVisibility();
   }
 
   // ========================================================================
