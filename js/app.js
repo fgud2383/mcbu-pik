@@ -1385,6 +1385,17 @@
     if (!u) return [];
     const items = [];
 
+    if (!u.grade) {
+      items.push({
+        id: 'missing-grade-' + u.id,
+        badge: '🎓 Bilgi Eksik',
+        badgeClass: 'badge-amber',
+        text: 'Sınıf bilginiz henüz seçilmemiş. Lütfen profilinizden veya üst banttan sınıfınızı seçin.',
+        time: 'Şimdi',
+        jumpTab: 'profile'
+      });
+    }
+
     if (isSiteAdmin()) {
       state.roleRequests
         .filter((rq) => rq.status === 'pending')
@@ -1657,7 +1668,79 @@
     document.getElementById('btn-notifs').innerHTML = ICONS.bell + (unreadNotifsCount > 0 ? `<span class="notif-dot">${unreadNotifsCount}</span>` : '');
     document.getElementById('btn-profile-shortcut').innerHTML = renderAvatarInner(user);
     renderEmailVerifyBanner(user);
+    renderGradeMissingBanner(user);
     applyTheme();
+  }
+
+  function renderGradeMissingBanner(user) {
+    const banner = document.getElementById('grade-missing-banner');
+    if (!banner) return;
+    if (!user || user.grade) {
+      banner.classList.add('hidden');
+      banner.innerHTML = '';
+      return;
+    }
+    banner.classList.remove('hidden');
+    banner.innerHTML = `
+      <div>🎓 <strong>Sınıf bilginizi doldurmanız gerekiyor:</strong> Etkinlik, gezi ve anket istatistikleri için lütfen sınıfınızı seçin.</div>
+      <div class="grade-quick-form">
+        <select id="quick-grade-select" class="grade-quick-select" aria-label="Sınıf seçin">
+          <option value="" disabled selected>Sınıf seç...</option>
+          <option value="Hazırlık">Hazırlık</option>
+          <option value="1. Sınıf">1. Sınıf</option>
+          <option value="2. Sınıf">2. Sınıf</option>
+          <option value="3. Sınıf">3. Sınıf</option>
+          <option value="4. Sınıf">4. Sınıf</option>
+          <option value="Yüksek Lisans / Mezun">Yüksek Lisans / Mezun</option>
+        </select>
+        <button type="button" id="btn-quick-grade-save" class="btn btn-primary btn-sm">Kaydet ✓</button>
+      </div>
+    `;
+
+    document.getElementById('btn-quick-grade-save')?.addEventListener('click', async () => {
+      const val = (document.getElementById('quick-grade-select')?.value || '').trim();
+      if (!val) return showToast('Lütfen önce sınıfınızı seçin.');
+      const { error } = await sb.from('profiles').update({ grade: val }).eq('id', user.id);
+      if (error) return showToast('Kaydedilemedi: ' + error.message);
+      await syncFromCloud();
+      renderShellChrome();
+      renderCurrentView();
+      showToast(`Sınıf bilginiz "${val}" olarak kaydedildi! 🎓`);
+    });
+  }
+
+  function renderDemographicBreakdown(userIds, fallbackList = []) {
+    const deptCounts = {};
+    const gradeCounts = {};
+    const uniqueIds = Array.from(new Set(userIds || []));
+    uniqueIds.forEach((uid) => {
+      const u = state.users.find((x) => x.id === uid);
+      const fb = fallbackList.find((x) => x.userId === uid);
+      const dept = (u && u.department) || (fb && fb.department) || 'Belirtilmedi';
+      const grade = (u && u.grade) || 'Belirtilmedi';
+      deptCounts[dept] = (deptCounts[dept] || 0) + 1;
+      gradeCounts[grade] = (gradeCounts[grade] || 0) + 1;
+    });
+    const deptEntries = Object.entries(deptCounts).sort((a, b) => b[1] - a[1]);
+    const gradeEntries = Object.entries(gradeCounts).sort((a, b) => b[1] - a[1]);
+    if (!deptEntries.length && !gradeEntries.length) return '';
+
+    return `
+      <div class="demo-breakdown">
+        <div>
+          <div class="demo-col-title">Bölümlere Göre Katılım</div>
+          <div class="demo-pill-list">
+            ${deptEntries.map(([k, v]) => `<span class="demo-pill">${escapeHtml(k)}<strong>${v}</strong></span>`).join('')}
+          </div>
+        </div>
+        <div>
+          <div class="demo-col-title">Sınıflara Göre Katılım</div>
+          <div class="demo-pill-list">
+            ${gradeEntries.map(([k, v]) => `<span class="demo-pill">${escapeHtml(k)}<strong>${v}</strong></span>`).join('')}
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   function renderEmailVerifyBanner(user) {
@@ -3441,6 +3524,7 @@
         <div class="return-stat-box returned"><strong>${returnedCount}</strong><span>Dönüş Onaylı</span></div>
         <div class="return-stat-box missing"><strong>${missingCount}</strong><span>Dönüşte Eksik</span></div>
       </div>
+      ${renderDemographicBreakdown(waivers.map((w) => w.userId), waivers)}
       <div class="filter-row" style="margin-bottom:8px">
         <button type="button" class="chip ${filterMode === 'all' ? 'active' : ''}" data-rep-filter="all">Tümü (${waivers.length})</button>
         <button type="button" class="chip ${filterMode === 'missing' ? 'active' : ''}" data-rep-filter="missing">⚠️ Eksik Olanlar (${missingCount})</button>
@@ -3764,6 +3848,7 @@
         <div class="return-stat-box"><strong>⭐ ${avgOverall}</strong><span>Genel Puan</span></div>
         <div class="return-stat-box"><strong>⭐ ${avgOrg}</strong><span>Organizasyon</span></div>
       </div>
+      ${surveys.length ? renderDemographicBreakdown(surveys.map((s) => s.userId)) : ''}
       ${mySurvey ? `
         <div class="alert-box alert-success">✓ Bu etkinlik için değerlendirmeni gönderdin (Genel: ${mySurvey.overall}/5, Organizasyon: ${mySurvey.org}/5). Teşekkürler!</div>
       ` : `

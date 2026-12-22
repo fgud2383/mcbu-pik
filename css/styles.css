@@ -2927,3 +2927,92 @@ html, body {
 [data-theme="light"] .hashtag-link {
   color: var(--brand-primary);
 }
+
+/* ==========================================================================
+   SINIF EKSİK BİLDİRİM BANDI & BÖLÜM/SINIF İSTATİSTİK DAĞILIMI
+   ========================================================================== */
+.grade-missing-banner {
+  margin: 10px 16px 0;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: rgba(37, 87, 232, 0.14);
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  color: #dbeafe;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+[data-theme="light"] .grade-missing-banner {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1e3a8a;
+}
+
+.grade-quick-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.grade-quick-select {
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.demo-breakdown {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 10px 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 520px) {
+  .demo-breakdown {
+    grid-template-columns: 1fr;
+  }
+}
+
+.demo-col-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.demo-pill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.demo-pill {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.demo-pill strong {
+  color: var(--brand-primary);
+  margin-left: 3px;
+}
