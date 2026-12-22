@@ -54,7 +54,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=29" />
+  <link rel="stylesheet" href="./css/styles.css?v=30" />
   <style>
     /* İlk milisaniyede CSS yüklenmeden önce ekran yanıp sönmesini engelle */
     body { background: #000000; }
@@ -316,16 +316,30 @@
             <label class="form-label" for="reg-name">Ad Soyad *</label>
             <input id="reg-name" class="form-input" type="text" placeholder="Örn: Zeynep Kaya" required />
           </div>
-          <div class="form-group">
-            <label class="form-label" for="reg-dept">Bölüm (Hasan Ferdi Turgutlu Teknoloji Fak.) *</label>
-            <select id="reg-dept" class="form-select" required>
-              <option value="" disabled selected>Bölümünüzü seçin...</option>
-              <option value="Yazılım Mühendisliği">Yazılım Mühendisliği</option>
-              <option value="Mekatronik Mühendisliği">Mekatronik Mühendisliği</option>
-              <option value="Makine Mühendisliği">Makine Mühendisliği</option>
-              <option value="Enerji Sistemleri Mühendisliği">Enerji Sistemleri Mühendisliği</option>
-              <option value="Elektrik Mühendisliği">Elektrik Mühendisliği</option>
-            </select>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="reg-dept">Bölüm *</label>
+              <select id="reg-dept" class="form-select" required>
+                <option value="" disabled selected>Bölüm seçin...</option>
+                <option value="Yazılım Mühendisliği">Yazılım Mühendisliği</option>
+                <option value="Mekatronik Mühendisliği">Mekatronik Mühendisliği</option>
+                <option value="Makine Mühendisliği">Makine Mühendisliği</option>
+                <option value="Enerji Sistemleri Mühendisliği">Enerji Sistemleri Mühendisliği</option>
+                <option value="Elektrik Mühendisliği">Elektrik Mühendisliği</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reg-grade">Sınıf *</label>
+              <select id="reg-grade" class="form-select" required>
+                <option value="" disabled selected>Sınıf seçin...</option>
+                <option value="Hazırlık">Hazırlık</option>
+                <option value="1. Sınıf">1. Sınıf</option>
+                <option value="2. Sınıf">2. Sınıf</option>
+                <option value="3. Sınıf">3. Sınıf</option>
+                <option value="4. Sınıf">4. Sınıf</option>
+                <option value="Yüksek Lisans / Mezun">Yüksek Lisans / Mezun</option>
+              </select>
+            </div>
           </div>
           <div class="form-group">
             <label class="form-label" for="reg-email">E-posta Adresi *</label>
@@ -486,8 +500,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-  <script defer src="./js/supabase-client.js?v=29"></script>
-  <script defer src="./js/data.js?v=29"></script>
-  <script defer src="./js/app.js?v=29"></script>
+  <script defer src="./js/supabase-client.js?v=30"></script>
+  <script defer src="./js/data.js?v=30"></script>
+  <script defer src="./js/app.js?v=30"></script>
 </body>
 </html>

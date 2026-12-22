@@ -123,6 +123,7 @@
           name: p.name,
           email: p.email,
           department: p.department,
+          grade: p.grade || '',
           team: p.team || 'Üye',
           roleIds: Array.isArray(p.role_ids) && p.role_ids.length ? p.role_ids : ['role-member'],
           status: p.status || 'active',
@@ -431,20 +432,23 @@
 
   async function ensureProfileRow(authUser) {
     if (!sb || !authUser) return;
-    const { data } = await sb.from('profiles').select('id').eq('id', authUser.id).maybeSingle();
+    const meta = authUser.user_metadata || {};
+    const { data } = await sb.from('profiles').select('id, grade').eq('id', authUser.id).maybeSingle();
     if (!data) {
-      const meta = authUser.user_metadata || {};
       await sb.from('profiles').insert({
         id: authUser.id,
         student_no: meta.student_no || authUser.id.slice(0, 9),
         name: meta.name || (authUser.email || '').split('@')[0],
         email: (authUser.email || '').toLowerCase(),
         department: meta.department || 'MCBÜ',
+        grade: meta.grade || '',
         team: meta.team || 'Üye',
         role_ids: ['role-member'],
         status: 'active',
-        email_verified: true
+        email_verified: Boolean(authUser.email_confirmed_at)
       });
+    } else if (!data.grade && meta.grade) {
+      await sb.from('profiles').update({ grade: meta.grade }).eq('id', authUser.id);
     }
   }
 
@@ -1205,12 +1209,13 @@
       const team = 'Üye';
       const name = document.getElementById('reg-name').value.trim();
       const department = document.getElementById('reg-dept').value.trim();
+      const grade = (document.getElementById('reg-grade')?.value || '').trim();
       const email = document.getElementById('reg-email').value.trim().toLowerCase();
       const password = document.getElementById('reg-password').value;
       const confirmPass = document.getElementById('reg-password-confirm').value;
 
       if (!/^\d{8,12}$/.test(studentNo)) return setAuthAlert('Öğrenci numarası 8–12 haneli sadece rakamlardan oluşmalıdır.');
-      if (!name || !department) return setAuthAlert('Lütfen ad soyad ve bölüm bilgilerini eksiksiz girin.');
+      if (!name || !department || !grade) return setAuthAlert('Lütfen ad soyad, bölüm ve sınıf bilgilerini eksiksiz seçin.');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setAuthAlert('Geçerli bir e-posta adresi girin.');
       if (password.length < 6) return setAuthAlert('Şifreniz en az 6 karakter olmalıdır.');
       if (password !== confirmPass) return setAuthAlert('Şifreler birbiriyle eşleşmiyor.');
@@ -1221,7 +1226,7 @@
         password,
         options: {
           emailRedirectTo: REDIRECT_URL,
-          data: { student_no: studentNo, name, department, team }
+          data: { student_no: studentNo, name, department, grade, team }
         }
       });
 
@@ -2842,7 +2847,7 @@
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
             <div>
               <h3 style="font-size:1.12rem;font-weight:800">${escapeHtml(member.name)}</h3>
-              <div style="font-size:0.78rem;color:var(--text-muted)">${escapeHtml(member.department)}</div>
+              <div style="font-size:0.78rem;color:var(--text-muted)">${escapeHtml(member.department)}${member.grade ? ' • ' + escapeHtml(member.grade) : ''}</div>
             </div>
             ${member.id !== me.id ? `<button type="button" class="btn btn-primary btn-sm" id="btn-pub-prof-dm">💬 Mesaj Gönder</button>` : ''}
           </div>
@@ -2918,7 +2923,7 @@
             ${roles.map((r) => `<span class="badge ${roleBadgeClass(r.color)}">${escapeHtml(r.name)}</span>`).join('')}
             ${m.status === 'pending' ? `<span class="badge badge-amber">Onay Bekliyor</span>` : ''}
           </div>
-          <div class="member-sub">${escapeHtml(m.department)}</div>
+          <div class="member-sub">${escapeHtml(m.department)}${m.grade ? ' • ' + escapeHtml(m.grade) : ''}</div>
           <div class="member-sub">Öğrenci No: <strong>${escapeHtml(m.studentNo)}</strong> • ${escapeHtml(m.email)}</div>
           <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
             <button type="button" class="btn btn-secondary btn-sm" data-view-profile="${m.id}">👤 Profili Gör</button>
@@ -3074,7 +3079,17 @@
               <div class="form-group"><label class="form-label">E-posta</label><input class="form-input" value="${escapeHtml(u.email)}" disabled style="opacity:0.7" /></div>
             </div>
             <div class="form-group"><label class="form-label" for="prof-name">Ad Soyad</label><input id="prof-name" class="form-input" value="${escapeHtml(u.name)}" required /></div>
-            <div class="form-group"><label class="form-label" for="prof-dept">Bölüm</label><input id="prof-dept" class="form-input" value="${escapeHtml(u.department)}" required /></div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label" for="prof-dept">Bölüm</label><input id="prof-dept" class="form-input" value="${escapeHtml(u.department)}" required /></div>
+              <div class="form-group">
+                <label class="form-label" for="prof-grade">Sınıf</label>
+                <select id="prof-grade" class="form-select">
+                  <option value="">Seçilmedi</option>
+                  ${['Hazırlık', '1. Sınıf', '2. Sınıf', '3. Sınıf', '4. Sınıf', 'Yüksek Lisans / Mezun']
+                    .map((g) => `<option value="${g}" ${u.grade === g ? 'selected' : ''}>${g}</option>`).join('')}
+                </select>
+              </div>
+            </div>
             <div class="form-group"><label class="form-label" for="prof-phone">Telefon</label><input id="prof-phone" class="form-input" value="${escapeHtml(u.phone || '')}" placeholder="05XX XXX XX XX" /></div>
             <div class="form-group"><label class="form-label" for="prof-bio">Hakkımda</label><textarea id="prof-bio" class="form-textarea" placeholder="Kendinden, projelerinden ve ilgi alanlarından bahset...">${escapeHtml(u.bio || '')}</textarea></div>
             <div class="form-group">
@@ -4683,6 +4698,7 @@
         await sb.from('profiles').update({
           name: document.getElementById('prof-name').value.trim() || u.name,
           department: document.getElementById('prof-dept').value.trim() || u.department,
+          grade: document.getElementById('prof-grade')?.value || '',
           team: u.team || 'Üye',
           phone: document.getElementById('prof-phone').value.trim(),
           bio: document.getElementById('prof-bio').value.trim(),
