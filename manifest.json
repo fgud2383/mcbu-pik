@@ -1,11 +1,11 @@
 {
-  "name": "MCBÜ PİK — Yönetim Portalı",
+  "name": "MCBÜ PİK — Proje ve İnovasyon Kulübü",
   "short_name": "MCBÜ PİK",
-  "description": "Manisa Celal Bayar Üniversitesi PİK Kulüp Yönetim ve Üye Portalı",
+  "description": "Manisa Celal Bayar Üniversitesi Proje ve İnovasyon Kulübü (2021) Resmi Yönetim Portalı",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0b1930",
-  "theme_color": "#1d4ed8",
+  "background_color": "#000000",
+  "theme_color": "#1a47c2",
   "orientation": "portrait-primary",
   "icons": [
     {
