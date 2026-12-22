@@ -485,6 +485,23 @@
       strengthFill.style.backgroundColor = ['transparent', '#ef4444', '#f59e0b', '#10b981'][score];
     });
 
+    // Giriş alanı canlı uyarı (ad soyad yazılırsa anında uyar)
+    const loginIdInput = document.getElementById('login-identifier');
+    const loginIdHint = document.getElementById('login-id-hint');
+    if (loginIdInput && loginIdHint) {
+      loginIdInput.addEventListener('input', () => {
+        const val = loginIdInput.value.trim();
+        const looksLikeName = val.length > 0 && !val.includes('@') && /[a-zA-ZçğıöşüÇĞİÖŞÜ\s]/.test(val);
+        if (looksLikeName) {
+          loginIdHint.textContent = '⚠️ Buraya ad soyad yazılmaz; lütfen öğrenci numaranızı veya e-posta adresinizi girin.';
+          loginIdHint.style.color = 'var(--danger)';
+        } else {
+          loginIdHint.textContent = 'Ad soyad yazmayın — yalnızca öğrenci numaranızı veya e-posta adresinizi girin.';
+          loginIdHint.style.color = 'var(--text-muted)';
+        }
+      });
+    }
+
     // 1. GİRİŞ YAP
     document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
