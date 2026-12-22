@@ -89,7 +89,7 @@
     if (!sb || !state.currentUserId) return;
 
     try {
-      const [rolesRes, profilesRes, reqsRes, annRes, evRes, taskRes, setRes, logRes, metaLogsRes, groupsRes, postsRes, msgRes] = await Promise.all([
+      const [rolesRes, profilesRes, reqsRes, annRes, evRes, taskRes, setRes, logRes, metaLogsRes, groupsRes, postsRes, boardsRes, msgRes] = await Promise.all([
         sb.from('roles').select('*').order('created_at', { ascending: true }),
         sb.from('profiles').select('*').order('created_at', { ascending: false }),
         sb.from('role_requests').select('*').order('created_at', { ascending: false }),
@@ -101,6 +101,7 @@
         sb.from('audit_logs').select('*').in('action', ['Gezi QR İmza', 'Gezi Dönüş Yoklama', 'Etkinlik Fotoğrafı', 'Etkinlik Anketi']).order('created_at', { ascending: false }).limit(500),
         sb.from('chat_groups').select('*').order('created_at', { ascending: false }),
         sb.from('posts').select('*').order('created_at', { ascending: false }).limit(80),
+        sb.from('project_boards').select('*').order('created_at', { ascending: false }).limit(60),
         sb.from('messages').select('*').order('created_at', { ascending: true }).limit(200)
       ]);
 
@@ -299,6 +300,22 @@
         state.posts = state.posts || [];
       }
 
+      if (boardsRes && boardsRes.data) {
+        state.projectBoards = boardsRes.data.map((b) => ({
+          id: b.id,
+          authorId: b.author_id,
+          title: b.title,
+          category: b.category || 'TEKNOFEST',
+          neededRoles: b.needed_roles || '',
+          description: b.description || '',
+          applicants: Array.isArray(b.applicants) ? b.applicants : [],
+          status: b.status || 'open',
+          createdAt: b.created_at
+        }));
+      } else {
+        state.projectBoards = state.projectBoards || [];
+      }
+
       if (msgRes.data) {
         state.messages = msgRes.data.map((m) => ({
           id: m.id,
@@ -390,6 +407,10 @@
       .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, async () => {
         await syncFromCloud();
         if (ui.activeTab === 'feed' || ui.activeTab === 'profile') renderCurrentView();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'project_boards' }, async () => {
+        await syncFromCloud();
+        if (ui.activeTab === 'tasks') renderCurrentView();
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcements' }, async (payload) => {
         await syncFromCloud();
@@ -1427,6 +1448,51 @@
       });
     });
 
+    // Akış beğeni & yorum bildirimleri
+    (state.posts || [])
+      .filter((p) => p.authorId === u.id)
+      .slice(0, 6)
+      .forEach((p) => {
+        const otherLikes = (p.likes || []).filter((uid) => uid !== u.id);
+        if (otherLikes.length) {
+          items.push({
+            id: `post-like-${p.id}-${otherLikes.length}`,
+            badge: '❤️ Beğeni',
+            badgeClass: 'badge-red',
+            text: `Gönderin ${otherLikes.length} kişi tarafından beğenildi.`,
+            time: formatDateTR(p.createdAt),
+            jumpTab: 'feed'
+          });
+        }
+        const otherComments = (p.comments || []).filter((c) => c.userId !== u.id);
+        if (otherComments.length) {
+          const lastC = otherComments[otherComments.length - 1];
+          items.push({
+            id: `post-com-${p.id}-${otherComments.length}`,
+            badge: '💬 Yorum',
+            badgeClass: 'badge-blue',
+            text: `${lastC.name} gönderine yorum yaptı: "${String(lastC.text || '').slice(0, 40)}"`,
+            time: formatDateTR(lastC.createdAt || p.createdAt),
+            jumpTab: 'feed'
+          });
+        }
+      });
+
+    // Yeni grup sohbetine eklenme bildirimleri
+    (state.chatGroups || [])
+      .filter((g) => g.createdBy !== u.id && (g.memberIds || []).includes(u.id))
+      .slice(0, 3)
+      .forEach((g) => {
+        items.push({
+          id: `grp-${g.id}`,
+          badge: '👥 Grup',
+          badgeClass: 'badge-green',
+          text: `"${g.name}" grup sohbetine eklendin.`,
+          time: formatDateTR(g.createdAt),
+          jumpTab: 'messages'
+        });
+      });
+
     state.events
       .filter((e) => e.status === 'upcoming')
       .slice(0, 3)
@@ -1923,9 +1989,98 @@
             <div class="section-header"><h2 class="section-title">Açık Görevler</h2><button type="button" class="section-link" data-jump="tasks">Tümü →</button></div>
             <div class="stack">${openTasks.slice(0, 3).map((t) => renderTaskCard(t)).join('') || `<div class="empty-state">Tüm görevler tamamlandı! 🎉</div>`}</div>
           </div>
+          <div class="card">
+            <div class="section-header" style="margin-bottom:10px">
+              <h2 class="section-title" style="font-size:1rem">🏆 Aktif Üye Liderlik Tablosu</h2>
+              <button type="button" class="section-link" data-jump="members">Üyeler →</button>
+            </div>
+            <div class="leaderboard-list">
+              ${getLeaderboard().slice(0, 5).map((entry, idx) => `
+                <button type="button" class="leaderboard-row" data-view-profile="${entry.user.id}">
+                  <div style="display:flex;align-items:center;gap:10px;min-width:0">
+                    <span class="leaderboard-rank ${idx < 3 ? 'top-' + (idx + 1) : ''}">${idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : idx + 1}</span>
+                    <div class="avatar" style="width:32px;height:32px;font-size:0.72rem">${renderAvatarInner(entry.user)}</div>
+                    <div style="min-width:0;text-align:left">
+                      <div style="font-weight:700;font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(entry.user.name)}</div>
+                      <div style="font-size:0.7rem;color:var(--text-muted)">${entry.badges.slice(0, 2).join(' • ') || 'MCBÜ PİK Üyesi'}</div>
+                    </div>
+                  </div>
+                  <span class="badge badge-blue">${entry.score} puan</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
         </div>
       </div>
     `;
+  }
+
+  function getMemberScore(u) {
+    if (!u) return 0;
+    const evPts = state.events.filter((e) => e.attendees.includes(u.id)).length * 20;
+    const waiverPts = (state.waivers || []).filter((w) => w.userId === u.id).length * 10;
+    const taskPts = state.tasks.filter((t) => t.assigneeId === u.id && t.status === 'done').length * 15;
+    const myPosts = (state.posts || []).filter((p) => p.authorId === u.id);
+    const postPts = myPosts.length * 10 + myPosts.reduce((acc, p) => acc + (p.likes || []).length * 2, 0);
+    return evPts + waiverPts + taskPts + postPts;
+  }
+
+  function getMemberBadges(u) {
+    if (!u) return [];
+    const badges = [];
+    const evCount = state.events.filter((e) => e.attendees.includes(u.id)).length;
+    const doneTasks = state.tasks.filter((t) => t.assigneeId === u.id && t.status === 'done').length;
+    const postCount = (state.posts || []).filter((p) => p.authorId === u.id).length;
+    if (evCount >= 1) badges.push('🚌 Gezgin');
+    if (postCount >= 1) badges.push('📸 İçerik Üreticisi');
+    if (doneTasks >= 2) badges.push('⚡ Görev Canavarı');
+    if (getMemberScore(u) >= 80) badges.push('🏆 PİK Yıldızı');
+    if (!badges.length) badges.push('🎯 Yeni Üye');
+    return badges;
+  }
+
+  function getLeaderboard() {
+    return state.users
+      .map((u) => ({ user: u, score: getMemberScore(u), badges: getMemberBadges(u) }))
+      .sort((a, b) => b.score - a.score);
+  }
+
+  function getEventCountdown(ev) {
+    if (!ev || ev.status !== 'upcoming' || !ev.date) return '';
+    const timePart = (ev.time && /^\d{2}:\d{2}/.test(ev.time)) ? ev.time.slice(0, 5) : '09:00';
+    const dt = new Date(`${ev.date}T${timePart}:00`);
+    if (Number.isNaN(dt.getTime())) return '';
+    const diffMs = dt.getTime() - Date.now();
+    if (diffMs <= 0) return '🔴 Etkinlik Zamanı';
+    const totalMins = Math.floor(diffMs / 60000);
+    const days = Math.floor(totalMins / 1440);
+    const hours = Math.floor((totalMins % 1440) / 60);
+    const mins = totalMins % 60;
+    if (days > 0) return `⏱️ ${days}g ${hours}s kaldı`;
+    return `⏱️ ${hours}s ${mins}dk kaldı`;
+  }
+
+  function downloadEventIcs(ev) {
+    const cleanDate = String(ev.date || '').replace(/-/g, '');
+    const timeStr = (ev.time && /^\d{2}:\d{2}/.test(ev.time)) ? ev.time.slice(0, 5).replace(':', '') + '00' : '100000';
+    const endHour = String(Math.min(23, Number(timeStr.slice(0, 2)) + 2)).padStart(2, '0') + timeStr.slice(2);
+    const esc = (s) => String(s || '').replace(/[\r\n]+/g, ' ').replace(/[,;]/g, ' ');
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//MCBU PIK//Portal//TR',
+      'BEGIN:VEVENT',
+      `UID:${ev.id}@mcbupik.org`,
+      `DTSTART:${cleanDate}T${timeStr}`,
+      `DTEND:${cleanDate}T${endHour}`,
+      `SUMMARY:${esc(ev.title)} (MCBÜ PİK)`,
+      `DESCRIPTION:${esc(ev.description)}`,
+      `LOCATION:${esc(ev.location)}`,
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ].join('\r\n');
+    downloadFile(`mcbu-pik-${cleanDate}.ics`, ics, 'text/calendar;charset=utf-8;');
+    showToast('Takvim dosyası (.ics) indirildi! 📅');
   }
 
   function renderAnnouncementCard(ann) {
@@ -1984,11 +2139,17 @@
           <div class="event-date-box"><span class="event-date-day">${day}</span><span class="event-date-month">${month}</span></div>
           <div style="flex:1;min-width:0">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px">
-              <span class="badge ${ev.status === 'completed' ? 'badge-gray' : 'badge-blue'}">${escapeHtml(ev.category)}</span>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <span class="badge ${ev.status === 'completed' ? 'badge-gray' : 'badge-blue'}">${escapeHtml(ev.category)}</span>
+                ${ev.status === 'upcoming' && getEventCountdown(ev) ? `<span class="countdown-pill">${getEventCountdown(ev)}</span>` : ''}
+              </div>
               ${hasPerm('manage_events') ? `<button type="button" class="icon-btn" style="width:28px;height:28px" data-del-event="${ev.id}">${ICONS.trash}</button>` : ''}
             </div>
             <h3 style="font-size:0.98rem;font-weight:800;line-height:1.3">${escapeHtml(ev.title)}</h3>
-            <div class="event-meta"><span>${ICONS.clock} ${escapeHtml(ev.time)}</span><span>${ICONS.pin} ${escapeHtml(ev.location)}</span></div>
+            <div class="event-meta">
+              <span>${ICONS.clock} ${escapeHtml(ev.time)}</span>
+              <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.location + ' Manisa')}" target="_blank" rel="noopener noreferrer" class="map-link" title="Google Haritalar'da Aç">${ICONS.pin} ${escapeHtml(ev.location)}</a>
+            </div>
           </div>
         </div>
         <p style="font-size:0.83rem;color:var(--text-secondary)">${escapeHtml(ev.description)}</p>
@@ -1999,6 +2160,7 @@
         <div class="event-footer">
           <span class="badge ${joined ? 'badge-green' : 'badge-gray'}">${joined ? '✓ Kayıtlısın' : ev.status === 'completed' ? 'Tamamlandı' : 'Kayıt Açık'}</span>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${ev.status === 'upcoming' ? `<button type="button" class="btn btn-sm btn-secondary" data-add-ics="${ev.id}" title="iPhone / Google Takvime Ekle">📅 Takvim</button>` : ''}
             ${ev.status === 'upcoming' && hasPerm('manage_events') ? `<button type="button" class="btn btn-sm btn-secondary" data-trip-qr-share="${ev.id}">📷 Gezi QR</button>` : ''}
             ${isSiteAdmin() ? `<button type="button" class="btn btn-sm btn-outline" data-trip-report="${ev.id}">📋 Yoklama (${getEventWaivers(ev.id).length})</button>` : ''}
             <button type="button" class="btn btn-sm btn-secondary" data-event-hub="${ev.id}">📸 Albüm & Anket</button>
@@ -2008,19 +2170,119 @@
       </article>`;
   }
 
+  function openNewProjectBoardModal() {
+    openModal('Proje & Ekip İlanı Aç', `
+      <form id="modal-project-board-form">
+        <div class="form-group">
+          <label class="form-label" for="pb-title">Proje Adı *</label>
+          <input id="pb-title" class="form-input" maxlength="90" placeholder="Örn: Otonom İHA — TEKNOFEST 2027" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="pb-cat">Kategori</label>
+            <select id="pb-cat" class="form-select">
+              <option value="TEKNOFEST">TEKNOFEST</option>
+              <option value="TÜBİTAK 2209">TÜBİTAK 2209</option>
+              <option value="ÜNİDES">ÜNİDES</option>
+              <option value="MECHATHON">MECHATHON</option>
+              <option value="Girişim / Ar-Ge">Girişim / Ar-Ge</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pb-roles">Aranan Ekip Arkadaşları *</label>
+            <input id="pb-roles" class="form-input" placeholder="Örn: 1 Yazılım, 1 Mekatronik" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pb-desc">Proje Özeti *</label>
+          <textarea id="pb-desc" class="form-textarea" rows="3" placeholder="Projenin amacını ve hangi alanlarda destek aradığını yaz..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">🤝 İlanı Yayınla</button>
+      </form>
+    `);
+
+    document.getElementById('modal-project-board-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('pb-title').value.trim();
+      const category = document.getElementById('pb-cat').value;
+      const neededRoles = document.getElementById('pb-roles').value.trim();
+      const description = document.getElementById('pb-desc').value.trim();
+      if (!title || !neededRoles || !description) return showToast('Lütfen tüm alanları doldurun.');
+      const { error } = await sb.from('project_boards').insert({
+        author_id: currentUser().id,
+        title,
+        category,
+        needed_roles: neededRoles,
+        description
+      });
+      if (error) return showToast('İlan eklenemedi: ' + error.message);
+      await syncFromCloud();
+      closeModal();
+      renderCurrentView();
+      showToast('Proje ekip ilanın yayınlandı! 🤝');
+    });
+  }
+
+  function renderProjectBoardsSection() {
+    const me = currentUser();
+    const list = state.projectBoards || [];
+    return `
+      <div class="grid-2">
+        ${list.length ? list.map((b) => {
+          const author = state.users.find((u) => u.id === b.authorId);
+          const applied = (b.applicants || []).includes(me.id);
+          const isOwner = b.authorId === me.id;
+          const applicantUsers = (b.applicants || []).map((id) => state.users.find((u) => u.id === id)).filter(Boolean);
+          return `
+            <article class="project-board-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <span class="badge badge-blue">${escapeHtml(b.category)}</span>
+                ${isOwner || isSiteAdmin() ? `<button type="button" class="icon-btn" style="width:28px;height:28px" data-del-board="${b.id}" title="İlanı Sil">${ICONS.trash}</button>` : ''}
+              </div>
+              <h3 style="font-size:1rem;font-weight:800">${escapeHtml(b.title)}</h3>
+              <p style="font-size:0.83rem;color:var(--text-secondary);line-height:1.5">${escapeHtml(b.description)}</p>
+              <div style="font-size:0.78rem"><strong>Aranan:</strong> <span style="color:var(--brand-primary);font-weight:700">${escapeHtml(b.neededRoles)}</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--border);flex-wrap:wrap">
+                <button type="button" class="link-btn" data-view-profile="${b.authorId}">👤 ${escapeHtml(author ? author.name : 'Üye')}</button>
+                ${!isOwner ? `<button type="button" class="btn btn-sm ${applied ? 'btn-outline' : 'btn-primary'}" data-apply-board="${b.id}">${applied ? '✓ Başvurdun (Geri Al)' : '✋ Ekibe Başvur'}</button>` : `<span class="badge badge-green">Senin İlanın (${applicantUsers.length} başvuru)</span>`}
+              </div>
+              ${(isOwner || isSiteAdmin()) && applicantUsers.length ? `
+                <div style="padding-top:8px;border-top:1px dashed var(--border)">
+                  <div style="font-size:0.74rem;font-weight:700;color:var(--text-muted);margin-bottom:6px">Başvuranlar (${applicantUsers.length})</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px">
+                    ${applicantUsers.map((au) => `<button type="button" class="btn btn-secondary btn-sm" data-view-profile="${au.id}">👤 ${escapeHtml(au.name)}</button>`).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </article>
+          `;
+        }).join('') : `<div class="empty-state" style="grid-column:1/-1">Henüz proje ekip ilanı yok. TEKNOFEST / TÜBİTAK / ÜNİDES projen için ilk ilanı sen aç! 🤝</div>`}
+      </div>
+    `;
+  }
+
   function renderTasks() {
+    const sub = ui.taskSubTab || 'tasks';
     let list = state.tasks.slice();
     if (ui.taskFilter !== 'all') list = list.filter((t) => t.status === ui.taskFilter);
     return `
       <div class="section-header">
-        <div><h2 class="section-title">Görev & Proje Takibi</h2><p style="font-size:0.8rem;color:var(--text-muted)">Görevleri takip et ve tamamla</p></div>
-        <button type="button" class="btn btn-primary btn-sm" id="btn-create-task">+ Yeni Görev</button>
+        <div><h2 class="section-title">Görev & Proje Ekip Panosu</h2><p style="font-size:0.8rem;color:var(--text-muted)">Kulüp görevlerini takip et veya yarışma projelerine ekip arkadaşı bul</p></div>
+        ${sub === 'boards'
+          ? `<button type="button" class="btn btn-primary btn-sm" id="btn-create-board">+ Proje İlanı</button>`
+          : `<button type="button" class="btn btn-primary btn-sm" id="btn-create-task">+ Yeni Görev</button>`}
       </div>
-      <div class="filter-row">
-        ${[['all', 'Tümü'], ['todo', 'Yapılacak'], ['in_progress', 'Devam Ediyor'], ['done', 'Tamamlandı']]
-          .map(([id, label]) => `<button type="button" class="chip ${ui.taskFilter === id ? 'active' : ''}" data-tfilter="${id}">${label}</button>`).join('')}
+      <div class="sub-tabs">
+        <button type="button" class="sub-tab ${sub === 'tasks' ? 'active' : ''}" data-tsub="tasks">📋 Görev Takibi (${state.tasks.length})</button>
+        <button type="button" class="sub-tab ${sub === 'boards' ? 'active' : ''}" data-tsub="boards">🤝 Proje & Ekip Panosu (${(state.projectBoards || []).length})</button>
       </div>
-      <div class="stack">${list.map((t) => renderTaskCard(t)).join('') || `<div class="empty-state">Görev bulunmuyor.</div>`}</div>`;
+      ${sub === 'boards' ? renderProjectBoardsSection() : `
+        <div class="filter-row">
+          ${[['all', 'Tümü'], ['todo', 'Yapılacak'], ['in_progress', 'Devam Ediyor'], ['done', 'Tamamlandı']]
+            .map(([id, label]) => `<button type="button" class="chip ${ui.taskFilter === id ? 'active' : ''}" data-tfilter="${id}">${label}</button>`).join('')}
+        </div>
+        <div class="stack">${list.map((t) => renderTaskCard(t)).join('') || `<div class="empty-state">Görev bulunmuyor.</div>`}</div>
+      `}`;
   }
 
   function renderTaskCard(task) {
@@ -2424,17 +2686,62 @@
     });
   }
 
+  function openEditPostModal(post) {
+    if (!post) return;
+    openModal('Gönderiyi Düzenle', `
+      <form id="modal-edit-post-form">
+        <div class="form-group">
+          <label class="form-label" for="edit-post-caption">Açıklama (Etiket için #MECHATHON, #Gezi vb. kullanabilirsin)</label>
+          <textarea id="edit-post-caption" class="form-textarea" rows="4" maxlength="800">${escapeHtml(post.caption || '')}</textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Değişiklikleri Kaydet ✓</button>
+      </form>
+    `);
+    document.getElementById('modal-edit-post-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nextCaption = (document.getElementById('edit-post-caption')?.value || '').trim();
+      const { error } = await sb.from('posts').update({ caption: nextCaption }).eq('id', post.id);
+      if (error) return showToast('Gönderi güncellenemedi: ' + error.message);
+      await syncFromCloud();
+      closeModal();
+      renderCurrentView();
+      showToast('Gönderi güncellendi! ✏️');
+    });
+  }
+
+  function formatCaptionWithHashtags(raw) {
+    return escapeHtml(raw || '').replace(/(#[a-zA-Z0-9çğıöşüÇĞİÖŞÜ_]+)/g, '<span class="hashtag-link" data-feed-tag="$1">$1</span>');
+  }
+
   function renderFeed() {
     const me = currentUser();
-    const posts = state.posts || [];
+    const allPosts = state.posts || [];
+    const activeTag = ui.feedTagFilter || '';
+    const tagSet = new Set();
+    allPosts.forEach((p) => {
+      const matches = String(p.caption || '').match(/#[a-zA-Z0-9çğıöşüÇĞİÖŞÜ_]+/g);
+      if (matches) matches.forEach((t) => tagSet.add(t));
+    });
+    const tags = Array.from(tagSet).slice(0, 12);
+    const posts = activeTag
+      ? allPosts.filter((p) => String(p.caption || '').toLowerCase().includes(activeTag.toLowerCase()))
+      : allPosts;
+
     return `
       <div class="section-header">
         <div>
           <h2 class="section-title">Kulüp Akışı</h2>
-          <p style="font-size:0.8rem;color:var(--text-muted)">MCBÜ PİK üyelerinin fotoğraf ve proje paylaşımları</p>
+          <p style="font-size:0.8rem;color:var(--text-muted)">MCBÜ PİK üyelerinin fotoğraf ve proje paylaşımları (#etiket destekli)</p>
         </div>
         <button type="button" id="btn-new-post" class="btn btn-primary btn-sm">📸 Paylaş</button>
       </div>
+
+      ${tags.length ? `
+        <div class="filter-row" style="max-width:620px;margin:0 auto 14px">
+          <button type="button" class="chip ${!activeTag ? 'active' : ''}" data-feed-tag="">Tümü</button>
+          ${tags.map((t) => `<button type="button" class="chip ${activeTag.toLowerCase() === t.toLowerCase() ? 'active' : ''}" data-feed-tag="${escapeHtml(t)}">${escapeHtml(t)}</button>`).join('')}
+        </div>
+      ` : ''}
 
       <div class="feed-list">
         ${posts.length ? posts.map((post) => {
@@ -2452,7 +2759,12 @@
                     <span>${escapeHtml(author ? author.department : '')} • ${timeStr}</span>
                   </div>
                 </button>
-                ${canDelete ? `<button type="button" class="icon-btn" style="width:30px;height:30px" data-del-post="${post.id}" title="Gönderiyi Sil">${ICONS.trash}</button>` : ''}
+                ${canDelete ? `
+                  <div style="display:flex;gap:6px">
+                    <button type="button" class="icon-btn" style="width:30px;height:30px" data-edit-post="${post.id}" title="Düzenle">✏️</button>
+                    <button type="button" class="icon-btn" style="width:30px;height:30px" data-del-post="${post.id}" title="Gönderiyi Sil">${ICONS.trash}</button>
+                  </div>
+                ` : ''}
               </div>
               ${(() => {
                 const imgs = post.imageUrls && post.imageUrls.length ? post.imageUrls : (post.imageUrl ? [post.imageUrl] : []);
@@ -2486,7 +2798,7 @@
                     return `<button type="button" class="emoji-react-btn ${reacted ? 'active' : ''}" data-react-post="${post.id}" data-react-emoji="${em}">${em}${arr.length ? ` <span>${arr.length}</span>` : ''}</button>`;
                   }).join('')}
                 </div>
-                ${post.caption ? `<div class="feed-caption"><strong>${escapeHtml(author ? author.name : 'Üye')}</strong> ${escapeHtml(post.caption)}</div>` : ''}
+                ${post.caption ? `<div class="feed-caption"><strong>${escapeHtml(author ? author.name : 'Üye')}</strong> ${formatCaptionWithHashtags(post.caption)}</div>` : ''}
                 ${post.comments.length ? `
                   <div class="feed-comments">
                     ${post.comments.slice(-4).map((c) => `
@@ -2546,9 +2858,13 @@
               ${member.githubUrl ? `<a href="${escapeHtml(member.githubUrl.startsWith('http') ? member.githubUrl : 'https://' + member.githubUrl)}" target="_blank" rel="noopener noreferrer" class="social-pill">💻 GitHub</a>` : ''}
             </div>
           ` : ''}
-          <div class="return-summary-bar" style="grid-template-columns:1fr 1fr;margin-top:12px">
+          <div class="return-summary-bar" style="grid-template-columns:1fr 1fr 1fr;margin-top:12px">
             <div class="return-stat-box"><strong>${memberPosts.length}</strong><span>Paylaşım</span></div>
             <div class="return-stat-box"><strong>${evCount}</strong><span>Etkinlik</span></div>
+            <div class="return-stat-box"><strong>🏆 ${getMemberScore(member)}</strong><span>Puan</span></div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+            ${getMemberBadges(member).map((b) => `<span class="badge badge-amber">${b}</span>`).join('')}
           </div>
           <div style="font-size:0.8rem;font-weight:700;margin-top:12px">Paylaşımlar (${memberPosts.length})</div>
           ${memberPosts.length ? `
@@ -4266,13 +4582,49 @@
       });
     });
 
+    content.querySelectorAll('[data-add-ics]').forEach((el) => el.addEventListener('click', () => {
+      const ev = state.events.find((x) => x.id === el.getAttribute('data-add-ics'));
+      if (ev) downloadEventIcs(ev);
+    }));
+
+    content.querySelectorAll('[data-tsub]').forEach((el) => el.addEventListener('click', () => {
+      ui.taskSubTab = el.getAttribute('data-tsub') || 'tasks';
+      renderCurrentView();
+    }));
+
+    on('btn-create-board', openNewProjectBoardModal);
+
+    content.querySelectorAll('[data-apply-board]').forEach((el) => el.addEventListener('click', async () => {
+      const bid = el.getAttribute('data-apply-board');
+      const { error } = await sb.rpc('toggle_project_apply', { p_board_id: bid });
+      if (error) return showToast('Başvuru güncellenemedi: ' + error.message);
+      await syncFromCloud();
+      renderCurrentView();
+      showToast('Proje ekip başvuru durumun güncellendi! 🤝');
+    }));
+
+    content.querySelectorAll('[data-del-board]').forEach((el) => el.addEventListener('click', async () => {
+      if (!confirm('Bu proje ilanını silmek istediğinize emin misiniz?')) return;
+      await sb.from('project_boards').delete().eq('id', el.getAttribute('data-del-board'));
+      await syncFromCloud();
+      renderCurrentView();
+      showToast('Proje ilanı silindi.');
+    }));
+
+    content.querySelectorAll('[data-feed-tag]').forEach((el) => el.addEventListener('click', () => {
+      ui.feedTagFilter = el.getAttribute('data-feed-tag') || '';
+      renderCurrentView();
+    }));
+
+    content.querySelectorAll('[data-edit-post]').forEach((btn) => btn.addEventListener('click', () => {
+      const post = (state.posts || []).find((p) => p.id === btn.getAttribute('data-edit-post'));
+      if (post) openEditPostModal(post);
+    }));
+
     content.querySelectorAll('[data-like-post]').forEach((btn) => btn.addEventListener('click', async () => {
       const pid = btn.getAttribute('data-like-post');
-      const post = (state.posts || []).find((p) => p.id === pid);
-      if (!post) return;
-      const uid = currentUser().id;
-      const likes = post.likes.includes(uid) ? post.likes.filter((x) => x !== uid) : [...post.likes, uid];
-      await sb.from('posts').update({ likes }).eq('id', post.id);
+      const { error } = await sb.rpc('toggle_post_like', { p_post_id: pid });
+      if (error) return showToast('Beğeni kaydedilemedi.');
       await syncFromCloud();
       renderCurrentView();
     }));
@@ -4280,14 +4632,9 @@
     content.querySelectorAll('[data-react-post]').forEach((btn) => btn.addEventListener('click', async () => {
       const pid = btn.getAttribute('data-react-post');
       const em = btn.getAttribute('data-react-emoji');
-      const post = (state.posts || []).find((p) => p.id === pid);
-      if (!post || !em) return;
-      const uid = currentUser().id;
-      const reactions = Object.assign({}, post.reactions || {});
-      const cur = Array.isArray(reactions[em]) ? reactions[em] : [];
-      reactions[em] = cur.includes(uid) ? cur.filter((x) => x !== uid) : [...cur, uid];
-      if (!reactions[em].length) delete reactions[em];
-      await sb.from('posts').update({ reactions }).eq('id', post.id);
+      if (!pid || !em) return;
+      const { error } = await sb.rpc('toggle_post_reaction', { p_post_id: pid, p_emoji: em });
+      if (error) return showToast('Tepki kaydedilemedi.');
       await syncFromCloud();
       renderCurrentView();
     }));
@@ -4318,20 +4665,12 @@
     content.querySelectorAll('[data-comment-post]').forEach((form) => form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const pid = form.getAttribute('data-comment-post');
-      const post = (state.posts || []).find((p) => p.id === pid);
       const inp = form.querySelector('input[name="comment"]');
       const text = (inp?.value || '').trim();
-      if (!post || !text) return;
-      const me = currentUser();
-      const comments = [...(post.comments || []), {
-        id: 'c-' + Date.now(),
-        userId: me.id,
-        name: me.name,
-        text,
-        createdAt: new Date().toISOString()
-      }];
+      if (!pid || !text) return;
       inp.value = '';
-      await sb.from('posts').update({ comments }).eq('id', post.id);
+      const { error } = await sb.rpc('add_post_comment', { p_post_id: pid, p_text: text });
+      if (error) return showToast('Yorum gönderilemedi.');
       await syncFromCloud();
       renderCurrentView();
     }));

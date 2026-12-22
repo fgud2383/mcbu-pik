@@ -2842,3 +2842,88 @@ html, body {
   background: var(--bg-elevated);
   transform: scale(1.16);
 }
+
+/* ==========================================================================
+   LİDERLİK TABLOSU, ROZETLER, HARİTA/GERİ SAYIM & PROJE EKİP PANOSU
+   ========================================================================== */
+.leaderboard-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.leaderboard-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: border-color 0.16s;
+}
+
+.leaderboard-row:hover {
+  border-color: var(--brand-primary);
+}
+
+.leaderboard-rank {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.leaderboard-rank.top-1 { background: rgba(245, 158, 11, 0.22); color: #f59e0b; }
+.leaderboard-rank.top-2 { background: rgba(148, 163, 184, 0.22); color: #94a3b8; }
+.leaderboard-rank.top-3 { background: rgba(217, 119, 6, 0.2); color: #d97706; }
+
+.countdown-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  color: var(--success);
+}
+
+.map-link {
+  color: #60a5fa;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+[data-theme="light"] .map-link {
+  color: var(--brand-primary);
+}
+
+.project-board-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hashtag-link {
+  color: #60a5fa;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+[data-theme="light"] .hashtag-link {
+  color: var(--brand-primary);
+}
