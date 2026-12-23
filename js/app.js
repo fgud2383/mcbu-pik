@@ -1522,7 +1522,7 @@
           <p style="margin-bottom:10px"><strong>6698 Sayılı Kişisel Verilerin Korunması Kanunu (KVKK)</strong> kapsamında Manisa Celal Bayar Üniversitesi Proje ve İnovasyon Kulübü (MCBÜ PİK) üye portalında paylaştığınız ad-soyad, öğrenci numarası, bölüm, sınıf, e-posta, telefon, etkinlik yoklama ve takım başvuru bilgileriniz;</p>
           <ul style="padding-left:18px;margin-bottom:10px">
             <li>Kulüp üyelik kayıtlarının ve dijital üye kartının oluşturulması,</li>
-            <li>Etkinlik, teknik gezi yoklamaları ve katılım sertifikalarının düzenlenmesi,</li>
+            <li>Etkinlik, teknik gezi yoklamaları ve katılım belgelerinin düzenlenmesi,</li>
             <li>Vorion Robotics, A2 Stardust ve UARTEK Rover Team başvurularının değerlendirilmesi,</li>
             <li>Acil durumlarda yetkili kulüp yönetimince iletişim kurulması</li>
           </ul>
@@ -3990,7 +3990,7 @@
             ${(() => {
               const certEvents = state.events.filter((ev) => ev.attendees.includes(u.id) || getUserEventWaiver(ev.id, u.id));
               if (!certEvents.length) {
-                return `<div style="font-size:0.78rem;color:var(--text-muted)">QR yoklama ile katıldığın etkinlik ve gezilerin sertifikaları burada otomatik oluşur.</div>`;
+                return `<div style="font-size:0.78rem;color:var(--text-muted)">QR yoklama ile katıldığın etkinlik ve gezilerin katılım belgeleri burada otomatik oluşur.</div>`;
               }
               return certEvents.map((ev) => `
                 <div class="cert-item">
@@ -3998,7 +3998,7 @@
                     <div style="font-weight:700;font-size:0.84rem">${escapeHtml(ev.title)}</div>
                     <div style="font-size:0.72rem;color:var(--text-muted)">${formatDateTR(ev.date)} • ${escapeHtml(ev.category)}</div>
                   </div>
-                  <button type="button" class="btn btn-primary btn-sm" data-open-cert="${ev.id}">📜 Sertifika</button>
+                  <button type="button" class="btn btn-primary btn-sm" data-open-cert="${ev.id}">📜 Katılım Belgesi</button>
                 </div>
               `).join('');
             })()}
@@ -4685,9 +4685,9 @@
 
   async function openVerifyCertificateModal(certCode) {
     const cleanCode = String(certCode || '').trim().toUpperCase();
-    openModal('Resmi Sertifika Doğrulama — MCBÜ PİK', `
+    openModal('Katılım Belgesi Doğrulama — PİK', `
       <div class="alert-box alert-info" style="margin-bottom:12px">
-        🔍 Sertifika kodu doğrulanıyor: <strong>${escapeHtml(cleanCode)}</strong>
+        🔍 Katılım belgesi seri numarası doğrulanıyor: <strong>${escapeHtml(cleanCode)}</strong>
       </div>
     `);
 
@@ -4701,12 +4701,19 @@
       }
     } catch (_) {}
 
-    // RPC henüz kurulmamışsa mevcut oturum verisinden doğrula
+    // RPC henüz kurulmamışsa mevcut oturum verisinden doğrula (ETK-YYYY-EV-USR veya eski PIK-EV-USR)
     if (!result && state.events.length && state.users.length) {
       const parts = cleanCode.split('-');
-      if (parts.length >= 3 && parts[0] === 'PIK') {
-        const evPref = parts[1].toLowerCase();
-        const uPref = parts[2].toLowerCase();
+      let evPref = '';
+      let uPref = '';
+      if (parts.length >= 4 && parts[0] === 'ETK') {
+        evPref = parts[2].toLowerCase();
+        uPref = parts[3].toLowerCase();
+      } else if (parts.length >= 3 && parts[0] === 'PIK') {
+        evPref = parts[1].toLowerCase();
+        uPref = parts[2].toLowerCase();
+      }
+      if (evPref && uPref) {
         const ev = state.events.find((e) => String(e.id || '').replace(/-/g, '').toLowerCase().startsWith(evPref));
         const u = state.users.find((x) => String(x.id || '').replace(/-/g, '').toLowerCase().startsWith(uPref));
         if (ev && u && (ev.attendees.includes(u.id) || getUserEventWaiver(ev.id, u.id))) {
@@ -4726,29 +4733,30 @@
     }
 
     if (result && result.valid) {
-      openModal('✓ Resmi Sertifika Doğrulandı — MCBÜ PİK', `
+      openModal('✓ Katılım Belgesi Doğrulandı — PİK', `
         <div class="cert-verify-box valid">
-          <div style="font-size:2rem;margin-bottom:6px">🏆</div>
+          <div style="font-size:2rem;margin-bottom:6px">📜</div>
           <div class="badge badge-green" style="margin-bottom:8px">✓ GEÇERLİ KATILIM BELGESİ</div>
           <h3 style="font-size:1.1rem;font-weight:800;margin-bottom:4px">${escapeHtml(result.member_name)}</h3>
-          <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:12px">${escapeHtml(result.department || 'Manisa Celal Bayar Üniversitesi')}</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:12px">${escapeHtml(result.department || 'Proje ve İnovasyon Kulübü Üyesi')}</div>
           <div class="cert-verify-meta">
             <div><span>Etkinlik</span><strong>${escapeHtml(result.event_title)}</strong></div>
             <div><span>Kategori</span><strong>${escapeHtml(result.event_category || 'Kulüp Etkinliği')}</strong></div>
             <div><span>Tarih</span><strong>${formatDateTR(result.event_date)}</strong></div>
             <div><span>Konum</span><strong>${escapeHtml(result.event_location || 'Manisa')}</strong></div>
-            <div><span>Belge Kodu</span><strong>${escapeHtml(result.cert_code || cleanCode)}</strong></div>
+            <div><span>Seri Numarası</span><strong>${escapeHtml(result.cert_code || cleanCode)}</strong></div>
             <div><span>Yoklama Durumu</span><strong>${result.qr_verified ? '✍️ QR İmzalı Doğrulandı' : '✓ Kayıtlı Katılım'}</strong></div>
           </div>
+          <p style="font-size:0.72rem;color:var(--text-muted);margin-top:10px">Proje ve İnovasyon Kulübü (PİK) dijital katılım belgesi doğrulama kaydıdır.</p>
         </div>
       `);
     } else {
-      openModal('Sertifika Doğrulanamadı — MCBÜ PİK', `
+      openModal('Katılım Belgesi Doğrulanamadı — PİK', `
         <div class="cert-verify-box invalid">
           <div style="font-size:2rem;margin-bottom:6px">⚠️</div>
           <div class="badge badge-red" style="margin-bottom:8px">BELGE DOĞRULANAMADI</div>
           <p style="font-size:0.84rem;color:var(--text-secondary);line-height:1.5">
-            <strong>${escapeHtml(cleanCode)}</strong> kodlu sertifika doğrulanamadı.
+            <strong>${escapeHtml(cleanCode)}</strong> seri numaralı katılım belgesi doğrulanamadı.
             ${result && result.reason ? `<br/>${escapeHtml(result.reason)}` : ''}
           </p>
         </div>
@@ -4757,19 +4765,26 @@
   }
 
   // ========================================================================
-  // OTOMATİK KATILIM SERTİFİKASI (KOYU MODERN TASARIM + QR DOĞRULAMA)
+  // OTOMATİK DİJİTAL KATILIM BELGESİ (YALNIZCA KULÜP LOGOSU + SERİ NO + QR DOĞRULAMA)
   // ========================================================================
   function openCertificatePrint(eventObj) {
     const u = currentUser();
     if (!u || !eventObj) return;
-    const certCode = `PIK-${String(u.studentNo).slice(-4)}-${String(eventObj.id).slice(0, 6).toUpperCase()}`;
-    const qrSvg = generateQrSvg(`MCBU-PIK-CERT|${certCode}|${u.studentNo}|${eventObj.title}`, 92);
-    const logoUrl = `${window.location.origin}${window.location.pathname.replace(/index\.html$/, '')}assets/icon-192.png`;
+    const evYear = String(eventObj.date || new Date().getFullYear()).slice(0, 4) || String(new Date().getFullYear());
+    const evCode = String(eventObj.id || '').replace(/-/g, '').slice(0, 6).toUpperCase();
+    const usrCode = String(u.id || '').replace(/-/g, '').slice(0, 6).toUpperCase();
+    const serialNo = `ETK-${evYear}-${evCode}-${usrCode}`;
+    const baseUrl = (window.PikSupabase && window.PikSupabase.redirectUrl)
+      ? window.PikSupabase.redirectUrl.replace(/\/?$/, '/')
+      : `${window.location.origin}${window.location.pathname.replace(/index\.html$/, '')}`;
+    const verifyUrl = `${baseUrl}?dogrula=${encodeURIComponent(serialNo)}`;
+    const qrSvg = generateQrSvg(verifyUrl, 96);
+    const clubLogoUrl = `${window.location.origin}${window.location.pathname.replace(/index\.html$/, '')}assets/logo.jpg?v=15`;
 
     const win = window.open('', '_blank');
     if (!win) return showToast('Tarayıcı yeni pencereyi engelledi; lütfen izin verin.');
     win.document.write(`
-      <!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>Katılım Belgesi — ${escapeHtml(u.name)}</title>
+      <!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>Katılım Belgesi — ${escapeHtml(u.name)} (${serialNo})</title>
       <style>
         @page { size: landscape; margin: 0; }
         * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -4797,7 +4812,7 @@
             radial-gradient(circle at 88% 86%, rgba(56, 189, 248, 0.22), transparent 44%),
             linear-gradient(145deg, #050814 0%, #0b132b 52%, #070d1f 100%);
           border-radius: 23px;
-          padding: 44px 56px 40px;
+          padding: 40px 56px 32px;
           position: relative;
           overflow: hidden;
           text-align: center;
@@ -4814,7 +4829,7 @@
           display: flex;
           align-items: center;
           justify-content: space-between;
-          margin-bottom: 26px;
+          margin-bottom: 24px;
           position: relative;
           z-index: 1;
         }
@@ -4832,7 +4847,7 @@
         .cert-pill {
           font-size: 11px;
           font-weight: 700;
-          letter-spacing: 0.14em;
+          letter-spacing: 0.12em;
           color: #7dd3fc;
           background: rgba(56, 189, 248, 0.12);
           border: 1px solid rgba(56, 189, 248, 0.35);
@@ -4873,7 +4888,7 @@
           color: #cbd5e1;
           line-height: 1.7;
           max-width: 740px;
-          margin: 0 auto 30px;
+          margin: 0 auto 26px;
         }
         .body-text strong { color: #ffffff; }
         .footer {
@@ -4914,20 +4929,27 @@
           line-height: 0;
         }
         .qr-meta { font-size: 11px; color: #94a3b8; line-height: 1.45; }
-        .qr-meta strong { display: block; color: #7dd3fc; font-size: 12px; letter-spacing: 0.06em; }
+        .qr-meta strong { display: block; color: #7dd3fc; font-size: 12px; letter-spacing: 0.05em; }
+        .cert-disclaimer {
+          margin-top: 16px;
+          font-size: 10.5px;
+          color: #64748b;
+          position: relative;
+          z-index: 1;
+        }
       </style></head>
       <body>
         <div class="cert-frame">
           <div class="cert">
             <div class="cert-top">
               <div class="cert-brand">
-                <img src="${logoUrl}" alt="MCBÜ PİK" />
+                <img src="${clubLogoUrl}" alt="Proje ve İnovasyon Kulübü Logosu" />
                 <div>
-                  <strong>MANİSA CELAL BAYAR ÜNİVERSİTESİ</strong>
-                  <span>Proje ve İnovasyon Kulübü • MCBÜ PİK (2021)</span>
+                  <strong>PROJE VE İNOVASYON KULÜBÜ (PİK)</strong>
+                  <span>Öğrenci Topluluğu • Kuruluş 2021</span>
                 </div>
               </div>
-              <span class="cert-pill">DOĞRULANMIŞ DİJİTAL BELGE</span>
+              <span class="cert-pill">SERİ NO: ${serialNo}</span>
             </div>
 
             <h1>KATILIM BELGESİ</h1>
@@ -4935,28 +4957,31 @@
             <div class="name">${escapeHtml(u.name)}</div>
 
             <p class="body-text">
-              <strong>${formatDateTR(eventObj.date)}</strong> tarihinde Manisa Celal Bayar Üniversitesi Proje ve İnovasyon Kulübü
-              (<strong>MCBÜ PİK</strong>) tarafından düzenlenen <strong>"${escapeHtml(eventObj.title)}"</strong>
-              etkinliğine göstermiş olduğu değerli katılım ve katkılarından dolayı bu belgeyi almaya hak kazanmıştır.
+              <strong>${formatDateTR(eventObj.date)}</strong> tarihinde <strong>Proje ve İnovasyon Kulübü (PİK)</strong>
+              tarafından düzenlenen <strong>"${escapeHtml(eventObj.title)}"</strong>
+              etkinliğine göstermiş olduğu değerli katılım ve katkılarından dolayı bu katılım belgesini almaya hak kazanmıştır.
             </p>
 
             <div class="footer">
               <div class="sig-card">
-                <strong>MCBÜ PİK Yönetim Kurulu</strong>
+                <strong>PİK Yönetim Kurulu</strong>
                 Proje ve İnovasyon Kulübü
               </div>
               <div class="qr-wrap">
                 <div class="qr-white">${qrSvg}</div>
                 <div class="qr-meta">
-                  QR Doğrulama Kodu
-                  <strong>${certCode}</strong>
+                  QR Kod ile Doğrula
+                  <strong>${serialNo}</strong>
                   Tarih: ${formatDateTR(eventObj.date)}
                 </div>
               </div>
               <div class="sig-card">
-                <strong>Öğrenci No: ${escapeHtml(u.studentNo)}</strong>
+                <strong>${escapeHtml(u.name)}</strong>
                 ${escapeHtml(u.department)}
               </div>
+            </div>
+            <div class="cert-disclaimer">
+              Bu belge Proje ve İnovasyon Kulübü (PİK) tarafından düzenlenmiş kulüp içi dijital katılım belgesidir; resmi sertifika niteliği taşımaz. QR kod okutularak kulüp doğrulama sayfasından teyit edilebilir.
             </div>
           </div>
         </div>

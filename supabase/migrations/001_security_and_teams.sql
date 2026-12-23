@@ -360,7 +360,7 @@ BEGIN
 END;
 $$;
 
--- Herkese açık sertifika doğrulama RPC'si (?dogrula=PIK-<evPrefix>-<userPrefix>)
+-- Herkese açık Katılım Belgesi doğrulama RPC'si (?dogrula=ETK-<YIL>-<evPrefix>-<userPrefix> veya eski PIK-<evPrefix>-<userPrefix>)
 CREATE OR REPLACE FUNCTION public.verify_certificate(p_cert_code text)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -377,12 +377,15 @@ DECLARE
   v_has_waiver boolean := false;
 BEGIN
   v_parts := string_to_array(v_clean, '-');
-  IF array_length(v_parts, 1) < 3 OR v_parts[1] <> 'PIK' THEN
-    RETURN jsonb_build_object('valid', false, 'reason', 'Geçersiz sertifika kodu formatı.');
+  IF array_length(v_parts, 1) >= 4 AND v_parts[1] = 'ETK' THEN
+    v_ev_prefix := lower(v_parts[3]);
+    v_user_prefix := lower(v_parts[4]);
+  ELSIF array_length(v_parts, 1) >= 3 AND v_parts[1] = 'PIK' THEN
+    v_ev_prefix := lower(v_parts[2]);
+    v_user_prefix := lower(v_parts[3]);
+  ELSE
+    RETURN jsonb_build_object('valid', false, 'reason', 'Geçersiz katılım belgesi seri numarası formatı.');
   END IF;
-
-  v_ev_prefix := lower(v_parts[2]);
-  v_user_prefix := lower(v_parts[3]);
 
   SELECT id, title, category, event_date, location, attendees
   INTO v_ev
@@ -391,7 +394,7 @@ BEGIN
   LIMIT 1;
 
   IF NOT FOUND THEN
-    RETURN jsonb_build_object('valid', false, 'reason', 'Sertifika ile eşleşen etkinlik bulunamadı.');
+    RETURN jsonb_build_object('valid', false, 'reason', 'Seri numarası ile eşleşen etkinlik bulunamadı.');
   END IF;
 
   SELECT id, name, department
@@ -401,7 +404,7 @@ BEGIN
   LIMIT 1;
 
   IF NOT FOUND THEN
-    RETURN jsonb_build_object('valid', false, 'reason', 'Sertifika ile eşleşen katılımcı bulunamadı.');
+    RETURN jsonb_build_object('valid', false, 'reason', 'Seri numarası ile eşleşen katılımcı bulunamadı.');
   END IF;
 
   SELECT EXISTS (
