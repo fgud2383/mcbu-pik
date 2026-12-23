@@ -13,24 +13,25 @@
       id: 'vorion-robotics',
       name: 'Vorion Robotics',
       shortBadge: '🤖 Vorion Robotics',
+      logo: './assets/teams/vorion-robotics.png',
       badgeColor: 'blue',
       accentColor: 'blue',
       icon: '🤖',
       category: 'Robotik & Gömülü Sistemler',
-      tagline: 'İZTECH RoboLeague & Ulusal Robotik Yarışmaları ve Uygulamalı Eğitim Takımı',
-      description: 'İZTECH RoboLeague ve ulusal robotik yarışmalarında derece hedefleyen; Mega Sumo / Mega Futro, Hızlı Çizgi İzleyen ve Arazi Robotu geliştiren uygulamalı robotik ve teknik eğitim takımı.',
-      competitions: ['İZTECH RoboLeague', 'Ulusal Robotik Yarışmaları', 'Mega Sumo / Mega Futro', 'Hızlı Çizgi İzleyen', 'Arazi Robotu'],
+      tagline: 'İZTECH RoboLeague, Ulusal Robot Yarışmaları & Teknik Eğitim Topluluğu',
+      description: 'Robot teknolojisi alanında önemli bir oyuncu olmayı hedefleyen; İZTECH RoboLeague başta olmak üzere ulusal robot yarışmalarına katılarak Mega Futro, Hızlı Çizgi İzleyen ve Arazi robotları geliştiren, üyelerine AutoCAD, SolidWorks, Arduino ve Altium Designer (PCB) eğitimleri sunan robotik takımı.',
+      competitions: ['İZTECH RoboLeague', 'Ulusal Robot Yarışmaları', 'Mega Futro', 'Hızlı Çizgi İzleyen', 'Arazi Robotu'],
       subteams: [
-        { name: 'Mekanik Tasarım', focus: 'SolidWorks & AutoCAD ile şasi, bıçak ve aktarma organı tasarımı' },
-        { name: 'Elektronik & PCB', focus: 'Altium Designer ile motor sürücü, sensör dizisi ve özel PCB tasarımı' },
-        { name: 'Gömülü Yazılım', focus: 'Arduino / C++ ile yüksek hızlı sensör okuma ve PID kontrol algoritmaları' },
-        { name: 'Sponsorluk & Organizasyon', focus: 'Yarışma lojistiği, malzeme tedariki ve atölye eğitim koordinasyonu' }
+        { name: 'Mekanik Tasarım', focus: 'SolidWorks & AutoCAD ile şasi, gövde ve mekanik modelleme' },
+        { name: 'Elektronik & PCB', focus: 'Altium Designer ile özgün devre ve PCB tasarımı' },
+        { name: 'Gömülü Yazılım', focus: 'Arduino / C++ ile sensör okuma ve yüksek hızlı kontrol algoritmaları' },
+        { name: 'Sponsorluk & Organizasyon', focus: 'Yarışma hazırlığı, malzeme tedariki ve teknik eğitim programları' }
       ],
       techSpecs: [
-        { label: 'Robot Kategorileri', value: 'Mega Sumo / Mega Futro, Hızlı Çizgi İzleyen, Arazi Robotu' },
-        { label: 'Teknik Eğitimler', value: 'AutoCAD, SolidWorks, Arduino, Altium Designer (PCB)' },
-        { label: 'Odak Alanı', value: 'Hızlı prototipleme, sensör füzyonu ve uygulamalı atölye' },
-        { label: 'Hedef', value: 'İZTECH RoboLeague ve ulusal pistlerde kürsü' }
+        { label: 'Robot Kategorileri', value: 'Mega Futro, Hızlı Çizgi İzleyen, Arazi Robotu' },
+        { label: 'Eğitim Programları', value: 'AutoCAD, SolidWorks, Arduino, Altium Designer (PCB)' },
+        { label: 'Hedef Yarışmalar', value: 'İZTECH RoboLeague ve ulusal robotik pistleri' },
+        { label: 'Odak Alanı', value: 'Yarışma robotiği, devre tasarımı ve uygulamalı eğitim' }
       ],
       sponsorshipNeeds: [
         'Yüksek torklu DC/Fırçasız motorlar ve sürücüler',
@@ -46,30 +47,31 @@
       id: 'a2-stardust',
       name: 'A2 Stardust',
       shortBadge: '🚀 A2 Stardust',
+      logo: './assets/teams/a2-stardust.png',
       badgeColor: 'purple',
       accentColor: 'purple',
       icon: '🚀',
       category: 'Havacılık & Uzay',
-      tagline: 'Stardust Roket Takımı — TEKNOFEST A2 Orta İrtifa & GreenTech / COP31',
-      description: 'MCBÜ bünyesinde TEKNOFEST Roket Yarışması (A2 Orta İrtifa / Görev Yüklü) ile GreenTech ve COP31 odaklı yenilikçi projeler geliştiren havacılık ve uzay takımı.',
-      competitions: ['TEKNOFEST Roket Yarışması (A2 Orta İrtifa)', 'GreenTech', 'COP31 Projeleri'],
+      tagline: 'Stardust Roket Takımı • Yerli ve Milli Yüksek İrtifa Havacılık Teknolojileri (2023)',
+      description: '2023 yılında Manisa Celal Bayar Üniversitesi bünyesinde kurulan Stardust Roket Takımı; teorik mühendislik bilgisini saha tecrübesiyle birleştirerek TEKNOFEST A2 Orta İrtifa Roket Yarışması için yerli suborbital roket sistemleri, çift yedekli aviyonik ve otonom kurtarma çözümleri geliştirir. Ekip ayrıca GREENTECH (COP31) başarı sertifikalı sürdürülebilir teknoloji projeleri yürütmektedir.',
+      competitions: ['TEKNOFEST A2 Orta İrtifa Roket', 'GREENTECH (COP31)', '2000m İleri Düzey Roket'],
       subteams: [
-        { name: 'Yönetim ve Sistem Entegrasyonu', focus: 'Proje takvimi, teknik raporlama (KTR/ÖTR/ATİR) ve alt sistem uyumu' },
-        { name: 'Aerodinamik ve Mekanik Tasarım', focus: 'OpenRocket & ANSYS akış/yapısal analizleri, kompozit gövde üretimi' },
-        { name: 'Aviyonik ve Gömülü Yazılım', focus: 'Çift yedekli STM32 uçuş bilgisayarı, Kalman filtresi, LoRa telemetri' },
-        { name: 'Kurtarma ve Piroteknik Sistemler', focus: '2 aşamalı paraşüt kurtarma ve ayrılma mekanizmaları' },
-        { name: 'Sosyal Medya ve Tanıtım', focus: 'Marka iletişimi, sponsorluk sunumları ve içerik üretimi' }
+        { name: 'Yönetim ve Sistem Entegrasyonu', focus: 'Proje yönetimi, şartname kontrolü, koordinasyon ve 3D CAD montaj entegrasyonu' },
+        { name: 'Aerodinamik ve Mekanik Tasarım', focus: 'Gövde kompozit sarımı, OpenRocket & ANSYS analizleri, motor kundağı ve burun konisi' },
+        { name: 'Aviyonik ve Gömülü Yazılım', focus: 'STM32/ATmega2560 özgün PCB, Kalman Filtresi ve E32 LoRa telemetri entegrasyonu' },
+        { name: 'Kurtarma ve Piroteknik Sistemler', focus: '2 aşamalı kara barut ateşleme, paraşüt boyutlandırma ve şok kordonu testleri' },
+        { name: 'Sosyal Medya ve Tanıtım', focus: 'Sosyal medya yönetimi, içerik/görsel üretimi ve takım tanıtımı' }
       ],
       techSpecs: [
-        { label: 'Roket Mimarisi', value: 'Apollonia / A2 (~2745 mm boy, 140 mm çap, kompozit/fiberglas gövde)' },
-        { label: 'Hedef İrtifa & Yük', value: '~3028 m hedef apogee • 4000 g bilimsel görev yükü' },
-        { label: 'Aviyonik & Telemetri', value: 'Çift yedekli STM32, Kalman filtresi, LoRa 433/868 MHz' },
-        { label: 'Kurtarma Sistemi', value: '2 aşamalı sürüklenme + ana paraşüt kurtarma' }
+        { label: 'Apollonia / A2 Roket', value: '2745 mm boy • 140 mm çap • 27.132 g kalkış / 18.783 g kuru • Cesaroni 8429-M2020' },
+        { label: 'Uçuş & Görev Yükü', value: '3028 m apogee • 272 m/s (0,81 Mach) • 4000 g yük (BF350-3AA & HX711)' },
+        { label: 'Aviyonik & Telemetri', value: 'STM32/ATmega2560 PCB, BMP390/BMI088 + Kalman, RRC3 yedek, LoRa 433/868 MHz (5+ km)' },
+        { label: 'Kurtarma Sistemi', value: '2 aşamalı kara barut; 90 cm Marş, 300 cm Ana ve 120 cm Bağımsız Uydu Paraşütü' }
       ],
       sponsorshipNeeds: [
-        'Fiberglas kumaş & epoksi reçine',
-        'Alüminyum levha ve hassas CNC işleme',
-        'Aviyonik sensörler (IMU, barometre, GPS, LoRa)',
+        'Fiberglas ve epoksi (kompozit gövde üretimi)',
+        'Alüminyum levha (mekanik parçalar)',
+        'Aviyonik sensörler & telemetri bileşenleri',
         'Çok katmanlı PCB üretimi ve dizgi'
       ],
       socialLinks: {
@@ -83,25 +85,26 @@
       id: 'uartek-rover',
       name: 'UARTEK Rover Team',
       shortBadge: '🛞 UARTEK Rover',
+      logo: './assets/teams/uartek-rover.png',
       badgeColor: 'green',
       accentColor: 'green',
       icon: '🛞',
       category: 'Uzay Robotik & Astrobiyoloji',
       tagline: 'ERC, ARC & TEKNOFEST Gezegen Keşif Aracı (Planetary Rover) Takımı',
-      description: 'European Rover Challenge (ERC), Anatolian Rover Challenge (ARC) ve TEKNOFEST standartlarında engebeli arazi gezegen keşif aracı ve astrobiyoloji bilim modülü geliştiren disiplinlerarası takım.',
+      description: 'European Rover Challenge (ERC), Anatolian Rover Challenge (ARC) ve TEKNOFEST standartlarında engebeli arazi gezegen keşif aracı (planetary rover) geliştiren disiplinlerarası uzay robotiği takımı. Astrobiyoloji bilim görevinde nükleik asit ve organik analizler, toprakta NPK (azot-fosfor-potasyum) ölçümü ve basınç/sıcaklık/nem atmosferik izleme gerçekleştirir.',
       competitions: ['European Rover Challenge (ERC)', 'Anatolian Rover Challenge (ARC)', 'TEKNOFEST'],
       subteams: [
         { name: 'Mekanik (Şasi & Robotik Kol)', focus: 'Engebeli arazi süspansiyon şasisi ve çok eksenli robotik kol (manipülatör)' },
         { name: 'Elektronik & Güç Sistemleri', focus: 'Batarya yönetim sistemi (BMS), güç dağıtımı ve motor kontrol kartları' },
         { name: 'Otonom Yazılım & Yer İstasyonu', focus: 'Otonom sürüş, navigasyon, görüntü işleme ve yer kontrol istasyonu' },
-        { name: 'Bilim (Astrobiyoloji & Toprak Analizi)', focus: 'Toprakta NPK sensörleri, mikrobiyal yaşam/organik analiz, atmosferik ölçüm' },
+        { name: 'Bilim (Astrobiyoloji & Toprak Analizi)', focus: 'Nükleik asit/mikrobiyal analiz, toprakta NPK sensörleri ve atmosferik ölçüm' },
         { name: 'Organizasyon & Sponsorluk', focus: 'Uluslararası yarışma başvuruları, kurumsal iş birlikleri ve bütçe yönetimi' }
       ],
       techSpecs: [
         { label: 'Mobilite & Kol', value: 'Engebeli arazi şasi/süspansiyon + robotik kol (manipülatör)' },
         { label: 'Otonom Sürüş', value: 'Otonom navigasyon, engel aşma ve yer istasyonu telemetri' },
-        { label: 'Astrobiyoloji Bilim', value: 'Toprakta NPK (Azot-Fosfor-Potasyum), mikrobiyal & organik analiz' },
-        { label: 'Atmosferik İzleme', value: 'Basınç, sıcaklık ve nem sensör dizisi' }
+        { label: 'Astrobiyoloji Bilim', value: 'Nükleik asit & mikrobiyal analiz + toprakta NPK (Azot-Fosfor-Potasyum) ölçümü' },
+        { label: 'Atmosferik İzleme', value: 'Basınç, sıcaklık ve nem sensör dizisi ile hava/ortam izleme' }
       ],
       sponsorshipNeeds: [
         'Yüksek torklu tekerlek ve eklem aktüatörleri',
@@ -110,7 +113,8 @@
         'Karbon fiber / alüminyum profil ve yarışma lojistiği'
       ],
       socialLinks: {
-        instagram: 'https://instagram.com/uartekrover'
+        instagram: 'https://instagram.com/uartekrover',
+        youtube: 'https://www.youtube.com/@uartekrover'
       },
       captainId: null,
       recruitingOpen: true

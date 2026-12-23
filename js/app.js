@@ -431,6 +431,7 @@
             id: ct.id,
             name: ct.name,
             shortBadge: seed.shortBadge || `🚀 ${ct.name}`,
+            logo: seed.logo || '',
             icon: seed.icon || '🚀',
             badgeColor: ct.accent_color || seed.badgeColor || 'blue',
             accentColor: ct.accent_color || seed.accentColor || 'blue',
@@ -2930,12 +2931,13 @@
           const canManage = canManageTeam(team);
           const safeWeb = safeExternalUrl(team.socialLinks && team.socialLinks.website);
           const safeIg = safeExternalUrl(team.socialLinks && team.socialLinks.instagram);
+          const safeYt = safeExternalUrl(team.socialLinks && team.socialLinks.youtube);
 
           return `
             <article class="card team-showcase-card team-accent-${escapeHtml(team.accentColor || team.badgeColor || 'blue')}">
               <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
                 <div style="display:flex;align-items:center;gap:12px">
-                  <div class="team-icon-box">${team.icon || '🚀'}</div>
+                  ${team.logo ? `<img src="${escapeHtml(team.logo)}" alt="${escapeHtml(team.name)} Logo" class="team-logo-img" loading="lazy" />` : `<div class="team-icon-box">${team.icon || '🚀'}</div>`}
                   <div>
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                       <h3 style="font-size:1.12rem;font-weight:800">${escapeHtml(team.name)}</h3>
@@ -2948,6 +2950,7 @@
                 <div style="display:flex;gap:6px;flex-wrap:wrap">
                   ${safeWeb ? `<a href="${escapeHtml(safeWeb)}" target="_blank" rel="noopener noreferrer" class="social-pill">🌐 Web</a>` : ''}
                   ${safeIg ? `<a href="${escapeHtml(safeIg)}" target="_blank" rel="noopener noreferrer" class="social-pill">📸 Instagram</a>` : ''}
+                  ${safeYt ? `<a href="${escapeHtml(safeYt)}" target="_blank" rel="noopener noreferrer" class="social-pill">▶️ YouTube</a>` : ''}
                 </div>
               </div>
 
