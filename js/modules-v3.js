@@ -1243,6 +1243,134 @@
     });
   }
 
+  // ========================================================================
+  // 8. SAĞ ALT SABİT SİTE TAVSİYE & YORUM KUTUSU (ZİYARETÇİ + ÜYE + YÖNETİM)
+  // ========================================================================
+  function initSiteFeedbackWidget(getCtx) {
+    const trigger = document.getElementById('btn-site-feedback');
+    const panel = document.getElementById('site-feedback-panel');
+    const closeBtn = document.getElementById('btn-close-site-fb');
+    const form = document.getElementById('site-feedback-form');
+    const listEl = document.getElementById('site-feedback-list');
+    const nameEl = document.getElementById('site-fb-name');
+    const catEl = document.getElementById('site-fb-cat');
+    const msgEl = document.getElementById('site-fb-msg');
+    if (!trigger || !panel || !form || !listEl) return;
+
+    const catLabels = {
+      tavsiye: ['badge-blue', '💡 Tavsiye'],
+      yorum: ['badge-green', '💬 Yorum'],
+      ozellik: ['badge-purple', '✨ Özellik'],
+      hata: ['badge-red', '🐞 Hata']
+    };
+
+    async function loadFeedbackList() {
+      const ctx = getCtx();
+      if (!ctx.sb) {
+        listEl.innerHTML = `<div style="font-size:0.76rem;color:var(--text-muted);text-align:center;padding:12px">Bağlantı hazır değil.</div>`;
+        return;
+      }
+      const { data, error } = await ctx.sb
+        .from('site_feedback')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(25);
+      if (error) {
+        listEl.innerHTML = `<div style="font-size:0.76rem;color:var(--text-muted);text-align:center;padding:12px">Yorumlar yüklenemedi.</div>`;
+        return;
+      }
+      const rows = data || [];
+      const me = ctx.currentUser ? ctx.currentUser() : null;
+      const isLead = me && ctx.isSiteAdmin ? ctx.isSiteAdmin() : false;
+      if (!rows.length) {
+        listEl.innerHTML = `<div style="font-size:0.76rem;color:var(--text-muted);text-align:center;padding:14px">Henüz yorum veya tavsiye yok. İlk yorumu siz bırakın! ✨</div>`;
+        return;
+      }
+      listEl.innerHTML = rows.map((r) => {
+        const [bc, bl] = catLabels[r.category] || catLabels.tavsiye;
+        const canDel = isLead || (me && r.user_id && r.user_id === me.id);
+        const dt = r.created_at ? new Date(r.created_at).toLocaleDateString('tr-TR', { day: '2-digit', month: 'short' }) : '';
+        return `
+          <div class="site-fb-item">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px">
+              <strong style="font-size:0.78rem">${ctx.escapeHtml(r.sender_name || 'Anonim')}</strong>
+              <div style="display:flex;align-items:center;gap:4px">
+                <span class="badge ${bc}" style="font-size:0.65rem;padding:2px 6px">${bl}</span>
+                <span style="font-size:0.68rem;color:var(--text-muted)">${ctx.escapeHtml(dt)}</span>
+              </div>
+            </div>
+            <div style="color:var(--text-secondary);line-height:1.45;word-break:break-word">${ctx.escapeHtml(r.message)}</div>
+            ${r.admin_reply ? `<div class="site-fb-reply"><strong>🛡️ Yönetim Yanıtı:</strong> ${ctx.escapeHtml(r.admin_reply)}</div>` : ''}
+            ${(isLead || canDel) ? `
+              <div style="display:flex;gap:6px;margin-top:6px">
+                ${isLead ? `<button type="button" class="link-btn" style="font-size:0.72rem" data-sfb-reply="${r.id}">Yanıtla</button>` : ''}
+                ${canDel ? `<button type="button" class="link-btn" style="font-size:0.72rem;color:var(--danger)" data-sfb-del="${r.id}">Sil</button>` : ''}
+              </div>
+            ` : ''}
+          </div>`;
+      }).join('');
+
+      listEl.querySelectorAll('[data-sfb-reply]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-sfb-reply');
+          const reply = prompt('Yönetim yanıtınızı yazın:');
+          if (reply === null) return;
+          const { error: uErr } = await ctx.sb.from('site_feedback').update({ admin_reply: reply.trim() }).eq('id', id);
+          if (uErr) return ctx.showToast('Yanıt kaydedilemedi: ' + uErr.message);
+          ctx.showToast('Yanıt kaydedildi.');
+          loadFeedbackList();
+        });
+      });
+
+      listEl.querySelectorAll('[data-sfb-del]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('Bu yorumu silmek istediğinize emin misiniz?')) return;
+          const { error: dErr } = await ctx.sb.from('site_feedback').delete().eq('id', btn.getAttribute('data-sfb-del'));
+          if (dErr) return ctx.showToast('Silinemedi: ' + dErr.message);
+          ctx.showToast('Yorum silindi.');
+          loadFeedbackList();
+        });
+      });
+    }
+
+    function togglePanel(forceOpen) {
+      const willOpen = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !willOpen);
+      trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      if (willOpen) {
+        const ctx = getCtx();
+        const me = ctx.currentUser ? ctx.currentUser() : null;
+        if (me && nameEl && !nameEl.value) nameEl.value = me.name || '';
+        loadFeedbackList();
+      }
+    }
+
+    trigger.addEventListener('click', () => togglePanel());
+    closeBtn?.addEventListener('click', () => togglePanel(false));
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const ctx = getCtx();
+      if (!ctx.sb) return ctx.showToast('Sunucu bağlantısı bulunamadı.');
+      const msg = (msgEl?.value || '').trim();
+      if (msg.length < 5) return ctx.showToast('Lütfen en az 5 karakter yazın.');
+      const me = ctx.currentUser ? ctx.currentUser() : null;
+      const senderName = (nameEl?.value || '').trim() || (me ? me.name : 'Anonim Ziyaretçi');
+      const category = catEl?.value || 'tavsiye';
+      const { error } = await ctx.sb.from('site_feedback').insert({
+        user_id: me ? me.id : null,
+        sender_name: senderName.slice(0, 60),
+        category,
+        message: msg.slice(0, 1000),
+        is_public: true
+      });
+      if (error) return ctx.showToast('Gönderilemedi: ' + error.message);
+      if (msgEl) msgEl.value = '';
+      ctx.showToast('Tavsiye / yorumunuz paylaşıldı! Teşekkürler 💙');
+      loadFeedbackList();
+    });
+  }
+
   global.PikModulesV3 = {
     downloadFullClubIcs,
     renderEventsCalendar,
@@ -1254,6 +1382,7 @@
     renderLeadershipSuite,
     bindLeadershipSuite,
     renderProfileV3Cards,
-    bindProfileV3Events
+    bindProfileV3Events,
+    initSiteFeedbackWidget
   };
 })(window);

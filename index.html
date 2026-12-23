@@ -55,7 +55,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=36" />
+  <link rel="stylesheet" href="./css/styles.css?v=37" />
   <style>
     /* İlk milisaniyede CSS yüklenmeden önce ekran yanıp sönmesini engelle */
     body { background: #000000; }
@@ -669,13 +669,47 @@
     <button type="button" id="btn-dismiss-pwa-banner" class="pwa-banner-close" aria-label="Kapat">✕</button>
   </div>
 
+  <!-- Sağ Alt Sabit Site Tavsiye & Yorum Kutusu -->
+  <div id="site-feedback-wrap" class="site-feedback-wrap">
+    <div id="site-feedback-panel" class="site-feedback-panel hidden" role="dialog" aria-label="Site Hakkında Tavsiye ve Yorumlar">
+      <div class="site-fb-head">
+        <div>
+          <strong>💬 Tavsiye &amp; Yorum Kutusu</strong>
+          <span>Site hakkında öneri, yorum veya hata bildirimi paylaşın</span>
+        </div>
+        <button type="button" id="btn-close-site-fb" class="icon-btn" aria-label="Kapat">✕</button>
+      </div>
+      <form id="site-feedback-form" class="site-fb-form">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <select id="site-fb-cat" class="form-select" style="padding:7px 8px;font-size:0.78rem">
+            <option value="tavsiye">💡 Tavsiye</option>
+            <option value="yorum">💬 Site Yorumu</option>
+            <option value="ozellik">✨ Özellik İsteği</option>
+            <option value="hata">🐞 Hata Bildir</option>
+          </select>
+          <input id="site-fb-name" class="form-input" style="padding:7px 9px;font-size:0.78rem" maxlength="60" placeholder="Adınız (İsteğe bağlı)" />
+        </div>
+        <textarea id="site-fb-msg" class="form-textarea" style="min-height:66px;padding:8px 10px;font-size:0.8rem" maxlength="1000" placeholder="Site hakkında fikrinizi, tavsiyenizi veya yorumunuzu yazın..." required></textarea>
+        <button type="submit" class="btn btn-primary btn-sm btn-full">Gönder 🚀</button>
+      </form>
+      <div class="site-fb-list-head">Son Yorumlar &amp; Tavsiyeler</div>
+      <div id="site-feedback-list" class="site-fb-list">
+        <div style="font-size:0.76rem;color:var(--text-muted);text-align:center;padding:12px">Yükleniyor...</div>
+      </div>
+    </div>
+    <button type="button" id="btn-site-feedback" class="site-fb-trigger" aria-expanded="false" title="Site hakkında tavsiye ver ve yorum yap">
+      <span>💬</span>
+      <span class="site-fb-trigger-label">Tavsiye &amp; Yorum</span>
+    </button>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script defer src="./js/supabase-client.js?v=36"></script>
-  <script defer src="./js/data.js?v=36"></script>
-  <script defer src="./js/i18n.js?v=36"></script>
-  <script defer src="./js/workshop.js?v=36"></script>
-  <script defer src="./js/modules-v3.js?v=36"></script>
-  <script defer src="./js/app.js?v=36"></script>
+  <script defer src="./js/supabase-client.js?v=37"></script>
+  <script defer src="./js/data.js?v=37"></script>
+  <script defer src="./js/i18n.js?v=37"></script>
+  <script defer src="./js/workshop.js?v=37"></script>
+  <script defer src="./js/modules-v3.js?v=37"></script>
+  <script defer src="./js/app.js?v=37"></script>
 </body>
 </html>

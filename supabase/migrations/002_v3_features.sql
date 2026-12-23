@@ -1035,4 +1035,28 @@ GRANT EXECUTE ON FUNCTION public.get_member_attendance_stats() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.check_rate_limit(text, integer, integer) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.verify_certificate(text) TO anon, authenticated;
 
+-- Sağ alt site tavsiye & yorum kutusu (ziyaretçi + üye + yönetim yanıtı)
+CREATE TABLE IF NOT EXISTS public.site_feedback (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NULL REFERENCES auth.users(id) ON DELETE SET NULL,
+  sender_name text NOT NULL DEFAULT 'Anonim Ziyaretçi',
+  category text NOT NULL DEFAULT 'tavsiye' CHECK (category IN ('tavsiye', 'yorum', 'ozellik', 'hata')),
+  message text NOT NULL CHECK (length(trim(message)) >= 5 AND length(message) <= 1000),
+  is_public boolean NOT NULL DEFAULT true,
+  admin_reply text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_site_feedback_created ON public.site_feedback (created_at DESC);
+ALTER TABLE public.site_feedback ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "site_feedback_select" ON public.site_feedback;
+CREATE POLICY "site_feedback_select" ON public.site_feedback FOR SELECT TO anon, authenticated USING (is_public = true OR (auth.uid() IS NOT NULL AND (user_id = auth.uid() OR public.is_club_leadership(auth.uid()))));
+DROP POLICY IF EXISTS "site_feedback_insert" ON public.site_feedback;
+CREATE POLICY "site_feedback_insert" ON public.site_feedback FOR INSERT TO anon, authenticated WITH CHECK (length(trim(message)) >= 5 AND length(message) <= 1000);
+DROP POLICY IF EXISTS "site_feedback_update_lead" ON public.site_feedback;
+CREATE POLICY "site_feedback_update_lead" ON public.site_feedback FOR UPDATE TO authenticated USING (public.is_club_leadership(auth.uid())) WITH CHECK (public.is_club_leadership(auth.uid()));
+DROP POLICY IF EXISTS "site_feedback_delete" ON public.site_feedback;
+CREATE POLICY "site_feedback_delete" ON public.site_feedback FOR DELETE TO authenticated USING (public.is_club_leadership(auth.uid()) OR user_id = auth.uid());
+GRANT SELECT, INSERT ON public.site_feedback TO anon, authenticated;
+GRANT UPDATE, DELETE ON public.site_feedback TO authenticated;
+
 COMMIT;

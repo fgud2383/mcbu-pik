@@ -6495,6 +6495,7 @@
       }
     });
     window.PikI18n?.applyStaticDom();
+    window.PikModulesV3?.initSiteFeedbackWidget(getV3Context);
     document.getElementById('btn-notifs').addEventListener('click', openNotificationsModal);
     document.getElementById('btn-profile-shortcut').addEventListener('click', () => {
       ui.activeTab = 'profile';
