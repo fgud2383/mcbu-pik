@@ -17,27 +17,27 @@
       badgeColor: 'blue',
       accentColor: 'blue',
       icon: '🤖',
-      category: 'Robotik & Gömülü Sistemler',
-      tagline: 'İZTECH RoboLeague, Ulusal Robot Yarışmaları & Teknik Eğitim Topluluğu',
-      description: 'Robot teknolojisi alanında önemli bir oyuncu olmayı hedefleyen; İZTECH RoboLeague başta olmak üzere ulusal robot yarışmalarına katılarak Mega Futro, Hızlı Çizgi İzleyen ve Arazi robotları geliştiren, üyelerine AutoCAD, SolidWorks, Arduino ve Altium Designer (PCB) eğitimleri sunan robotik takımı.',
-      competitions: ['İZTECH RoboLeague', 'Ulusal Robot Yarışmaları', 'Mega Futro', 'Hızlı Çizgi İzleyen', 'Arazi Robotu'],
+      category: 'İHA, Robotik & Gömülü Sistemler',
+      tagline: 'TEKNOFEST İHA Yarışması, Otonom Hava Araçları & Teknik Eğitim Takımı',
+      description: 'TEKNOFEST Uluslararası İnsansız Hava Araçları (İHA) Yarışması hedefiyle özgün İHA prototipleri geliştiren; mekanik tasarım, aviyonik, uçuş kontrol ve otonom görev yazılımlarını kendi bünyesinde üreten teknoloji takımı. İlk İHA prototiplerini tamamlayarak test ve paylaşım aşamasına geçen ekip, aynı zamanda üyelerine AutoCAD, SolidWorks, Arduino ve Altium Designer (PCB) eğitimleri sunar.',
+      competitions: ['TEKNOFEST Uluslararası İHA', 'Otonom Uçuş & Görev Yükü', 'Ulusal Robot Yarışmaları'],
       subteams: [
-        { name: 'Mekanik Tasarım', focus: 'SolidWorks & AutoCAD ile şasi, gövde ve mekanik modelleme' },
-        { name: 'Elektronik & PCB', focus: 'Altium Designer ile özgün devre ve PCB tasarımı' },
-        { name: 'Gömülü Yazılım', focus: 'Arduino / C++ ile sensör okuma ve yüksek hızlı kontrol algoritmaları' },
-        { name: 'Sponsorluk & Organizasyon', focus: 'Yarışma hazırlığı, malzeme tedariki ve teknik eğitim programları' }
+        { name: 'Mekanik & Gövde Tasarımı', focus: 'SolidWorks & AutoCAD ile İHA gövde, kanat/şasi ve mekanik prototip üretimi' },
+        { name: 'Aviyonik, Elektronik & PCB', focus: 'Uçuş kontrolcü entegrasyonu, güç dağıtımı, telemetri ve Altium Designer ile PCB tasarımı' },
+        { name: 'Otonom & Gömülü Yazılım', focus: 'Otonom uçuş görevleri, görüntü işleme, yer kontrol istasyonu ve Arduino/C++ kontrol algoritmaları' },
+        { name: 'Sponsorluk & Organizasyon', focus: 'TEKNOFEST İHA süreç yönetimi, malzeme tedariki ve teknik eğitim programları' }
       ],
       techSpecs: [
-        { label: 'Robot Kategorileri', value: 'Mega Futro, Hızlı Çizgi İzleyen, Arazi Robotu' },
+        { label: 'Hedef Yarışma', value: 'TEKNOFEST Uluslararası İnsansız Hava Araçları (İHA) Yarışması' },
+        { label: 'Proje Durumu', value: 'İHA prototipleri üretildi — test ve görsel/video paylaşımları yakında!' },
         { label: 'Eğitim Programları', value: 'AutoCAD, SolidWorks, Arduino, Altium Designer (PCB)' },
-        { label: 'Hedef Yarışmalar', value: 'İZTECH RoboLeague ve ulusal robotik pistleri' },
-        { label: 'Odak Alanı', value: 'Yarışma robotiği, devre tasarımı ve uygulamalı eğitim' }
+        { label: 'Odak Alanı', value: 'İHA gövde & prototipleme, otonom uçuş, aviyonik ve uygulamalı eğitim' }
       ],
       sponsorshipNeeds: [
-        'Yüksek torklu DC/Fırçasız motorlar ve sürücüler',
-        'LiPo batarya & şarj ekipmanları',
-        'PCB üretim ve SMD komponent desteği',
-        'CNC/3D yazıcı filament ve şasi malzemeleri'
+        'Fırçasız İHA motorları, ESC ve pervane setleri',
+        'Uçuş kontrol kartı (Pixhawk/Cube), GPS ve telemetri modülleri',
+        'LiPo batarya, şarj cihazları ve karbon/kompozit gövde malzemeleri',
+        'PCB üretim, SMD komponent ve 3D yazıcı filament desteği'
       ],
       socialLinks: {},
       captainId: null,
