@@ -47,16 +47,20 @@
     auditLogs: [],
     notifications: [],
     clubTeams: PROJECT_TEAMS.map((t) => ({ ...t })),
-    teamApplications: []
+    teamApplications: [],
+    workshop: {},
+    v3: {}
   };
 
   const ui = {
     activeTab: 'dashboard',
     eventFilter: 'all',
+    eventViewMode: 'list',
     taskFilter: 'all',
     taskTeamFilter: 'all',
     memberSubTab: 'list',
     memberTeamFilter: 'all',
+    memberAttendanceFilter: 'all',
     memberQuery: '',
     chatPeerId: null, // null = Genel Kulüp Sohbeti, uuid = Birebir DM
     pendingVerifyEmail: '',
@@ -90,18 +94,21 @@
     shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
     chat: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
     camera: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`,
-    rocket: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>`
+    rocket: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>`,
+    wrench: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>`,
+    book: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`
   };
 
   const NAV_ITEMS = [
-    { id: 'dashboard', label: 'Ana Sayfa', icon: ICONS.home },
-    { id: 'feed', label: 'Akış', icon: ICONS.camera },
-    { id: 'teams', label: 'Takımlar', icon: ICONS.rocket },
-    { id: 'events', label: 'Etkinlikler', icon: ICONS.calendar },
-    { id: 'tasks', label: 'Görevler', icon: ICONS.tasks },
-    { id: 'messages', label: 'Mesajlar', icon: ICONS.chat },
-    { id: 'members', label: 'Üyeler', icon: ICONS.users },
-    { id: 'profile', label: 'Profil', icon: ICONS.profile }
+    { id: 'dashboard', label: 'Ana Sayfa', i18nKey: 'nav_dashboard', icon: ICONS.home },
+    { id: 'feed', label: 'Akış', i18nKey: 'nav_feed', icon: ICONS.camera },
+    { id: 'teams', label: 'Takımlar', i18nKey: 'nav_teams', icon: ICONS.rocket },
+    { id: 'events', label: 'Etkinlikler', i18nKey: 'nav_events', icon: ICONS.calendar },
+    { id: 'tasks', label: 'Görevler', i18nKey: 'nav_tasks', icon: ICONS.tasks },
+    { id: 'hub', label: 'Kütüphane & Ağ', i18nKey: 'nav_hub', icon: ICONS.book },
+    { id: 'messages', label: 'Mesajlar', i18nKey: 'nav_messages', icon: ICONS.chat },
+    { id: 'members', label: 'Üyeler', i18nKey: 'nav_members', icon: ICONS.users },
+    { id: 'profile', label: 'Profil', i18nKey: 'nav_profile', icon: ICONS.profile }
   ];
 
   // ========================================================================
@@ -175,7 +182,13 @@
           linkedinUrl: p.linkedin_url || '',
           githubUrl: p.github_url || '',
           skills: p.skills || '',
-          joinedAt: p.joined_at || ''
+          joinedAt: p.joined_at || '',
+          notificationPrefs: p.notification_prefs || null,
+          isAlumni: !!p.is_alumni,
+          graduationYear: p.graduation_year || null,
+          company: p.company || '',
+          jobTitle: p.job_title || '',
+          kvkkAcceptedAt: p.kvkk_accepted_at || ''
         }));
       }
 
@@ -228,6 +241,7 @@
           capacity: e.capacity,
           description: e.description,
           attendees: e.attendees || [],
+          waitlistCapacity: Number(e.waitlist_capacity) || 0,
           status: e.status
         }));
       }
@@ -251,7 +265,9 @@
           clubSubtitle: setRes.data.club_subtitle,
           allowRegistration: setRes.data.allow_registration,
           requireApproval: setRes.data.require_approval,
-          maintenanceBanner: setRes.data.maintenance_banner || ''
+          maintenanceBanner: setRes.data.maintenance_banner || '',
+          workshopReminderHour: setRes.data.workshop_reminder_hour || '22:00',
+          workshopQrSecret: setRes.data.workshop_qr_secret || ''
         };
       }
 
@@ -465,6 +481,55 @@
       } else {
         state.teamApplications = state.teamApplications || [];
       }
+
+      // v3.0 tabloları (002_v3_features.sql göçü uygulanmamışsa sessizce boş dizi döner)
+      const safeQ = (p) => p.then((r) => (r && !r.error && Array.isArray(r.data) ? r.data : [])).catch(() => []);
+      const [
+        waitlist, eventFeedback, polls, pollVotes, milestones, wiki, pitches, pitchApps, mechathonScores, careers
+      ] = await Promise.all([
+        safeQ(sb.from('event_waitlist').select('*').order('joined_at', { ascending: true }).limit(300)),
+        safeQ(sb.from('event_feedback').select('*').order('created_at', { ascending: false }).limit(300)),
+        safeQ(sb.from('polls').select('*').order('created_at', { ascending: false }).limit(50)),
+        safeQ(sb.from('poll_votes').select('*').limit(500)),
+        safeQ(sb.from('competition_milestones').select('*').order('due_date', { ascending: true }).limit(100)),
+        safeQ(sb.from('knowledge_resources').select('*').order('is_pinned', { ascending: false }).order('created_at', { ascending: false }).limit(100)),
+        safeQ(sb.from('project_pitches').select('*').order('created_at', { ascending: false }).limit(80)),
+        safeQ(sb.from('project_pitch_applicants').select('*').limit(300)),
+        safeQ(sb.from('mechathon_scores').select('*').limit(300)),
+        safeQ(sb.from('career_posts').select('*').order('created_at', { ascending: false }).limit(80))
+      ]);
+      state.v3 = { waitlist, eventFeedback, polls, pollVotes, milestones, wiki, pitches, pitchApps, mechathonScores, careers, mentorships: [], handovers: [], deletionRequests: [], securityAlerts: [] };
+
+      if (isSiteAdmin()) {
+        const [mentorships, handovers, deletionRequests, securityAlerts] = await Promise.all([
+          safeQ(sb.from('mentorship_pairs').select('*').order('created_at', { ascending: false }).limit(100)),
+          safeQ(sb.from('handover_packages').select('*').order('created_at', { ascending: false }).limit(30)),
+          safeQ(sb.from('account_deletion_requests').select('*').order('created_at', { ascending: false }).limit(50)),
+          safeQ(sb.from('security_alerts').select('*').order('created_at', { ascending: false }).limit(50))
+        ]);
+        state.v3.mentorships = mentorships;
+        state.v3.handovers = handovers;
+        state.v3.deletionRequests = deletionRequests;
+        state.v3.securityAlerts = securityAlerts;
+      }
+
+      if (hasWorkshopAccess()) {
+        const [sessions, reservations, keys, machines, machineCerts, machineBookings, inventoryItems, inventoryLoans, issues, cleaningRoster] = await Promise.all([
+          safeQ(sb.from('workshop_sessions').select('*').order('checkin_at', { ascending: false }).limit(100)),
+          safeQ(sb.from('workshop_reservations').select('*').order('start_time', { ascending: true }).limit(100)),
+          safeQ(sb.from('workshop_keys').select('*').order('key_name', { ascending: true })),
+          safeQ(sb.from('workshop_machines').select('*').order('name', { ascending: true })),
+          safeQ(sb.from('machine_certifications').select('*').limit(200)),
+          safeQ(sb.from('machine_bookings').select('*').order('start_time', { ascending: false }).limit(100)),
+          safeQ(sb.from('inventory_items').select('*').order('name', { ascending: true }).limit(200)),
+          safeQ(sb.from('inventory_loans').select('*').order('created_at', { ascending: false }).limit(150)),
+          safeQ(sb.from('workshop_issues').select('*').order('created_at', { ascending: false }).limit(100)),
+          safeQ(sb.from('workshop_cleaning_roster').select('*').order('week_start', { ascending: false }).limit(60))
+        ]);
+        state.workshop = { sessions, reservations, keys, machines, machineCerts, machineBookings, inventoryItems, inventoryLoans, issues, cleaningRoster };
+      } else {
+        state.workshop = {};
+      }
     } catch (err) {
       console.error('Supabase senkronizasyon hatası:', err);
     }
@@ -658,6 +723,51 @@
     return u ? getUserRoles(u).some((r) => isFullAccessRole(r)) : false;
   }
 
+  function hasWorkshopAccess() {
+    const u = currentUser();
+    if (!u) return false;
+    if (isSiteAdmin()) return true;
+    const roleIds = Array.isArray(u.roleIds) ? u.roleIds : [];
+    return roleIds.includes('role-atolye');
+  }
+
+  function isClubStaff() {
+    const u = currentUser();
+    if (!u) return false;
+    if (isSiteAdmin()) return true;
+    return hasPerm('manage_events') || hasPerm('manage_tasks') || hasPerm('manage_announcements');
+  }
+
+  function getV3Context() {
+    const i18n = window.PikI18n;
+    return {
+      sb,
+      state,
+      ui,
+      currentUser,
+      getUserRoles,
+      isFullAccessRole,
+      isSiteAdmin,
+      isClubStaff,
+      hasWorkshopAccess,
+      escapeHtml,
+      safeExternalUrl,
+      formatDateTR,
+      renderAvatarInner,
+      renderEventCard,
+      getUserEventWaiver,
+      isPastEvent,
+      openModal,
+      closeModal,
+      showToast,
+      downloadFile,
+      logAudit,
+      syncFromCloud,
+      renderCurrentView,
+      t: (k, fb) => (i18n ? i18n.t(k, fb) : (fb || k))
+    };
+  }
+
   function normalizeTeam(t) {
     const val = (t || '').trim();
     if (!val || val.toLocaleLowerCase('tr-TR') === 'üye') return 'Üye';
@@ -753,8 +863,26 @@
   }
 
   function getNavItems() {
-    const items = NAV_ITEMS.slice();
-    if (isSiteAdmin()) items.splice(1, 0, { id: 'admin', label: 'Admin', icon: ICONS.shield });
+    const i18n = window.PikI18n;
+    const items = NAV_ITEMS.map((it) => ({
+      ...it,
+      label: i18n && it.i18nKey ? i18n.t(it.i18nKey, it.label) : it.label
+    }));
+    if (hasWorkshopAccess()) {
+      const idx = items.findIndex((i) => i.id === 'teams');
+      items.splice(idx >= 0 ? idx + 1 : 3, 0, {
+        id: 'workshop',
+        label: i18n ? i18n.t('nav_workshop', 'Atölye') : 'Atölye',
+        icon: ICONS.wrench
+      });
+    }
+    if (isSiteAdmin()) {
+      items.splice(1, 0, {
+        id: 'admin',
+        label: i18n ? i18n.t('nav_admin', 'Admin') : 'Admin',
+        icon: ICONS.shield
+      });
+    }
     return items;
   }
 
@@ -2299,6 +2427,7 @@
           }).join('');
         })()}
       </div>
+      ${window.PikModulesV3 ? window.PikModulesV3.renderLeadershipSuite(getV3Context()) : ''}
     `;
   }
 
@@ -2522,12 +2651,18 @@
           <h2 class="section-title">Kulüp Etkinlikleri</h2>
           <p style="font-size:0.8rem;color:var(--text-muted)">${canSeePast ? 'Aktif etkinlikler, geçmiş etkinlik arşivi ve katılım verileri' : 'Katılım durumunu tek dokunuşla yönet'}</p>
         </div>
-        ${hasPerm('manage_events') ? `<button type="button" class="btn btn-primary btn-sm" id="btn-create-event">+ Etkinlik</button>` : ''}
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-download-club-ics">${window.PikI18n ? window.PikI18n.t('btn_calendar_sub', '📅 Tüm Takvime Abone Ol (.ics)') : '📅 Tüm Takvime Abone Ol (.ics)'}</button>
+          <button type="button" class="btn btn-outline btn-sm" data-ev-viewmode="${ui.eventViewMode === 'calendar' ? 'list' : 'calendar'}">${ui.eventViewMode === 'calendar' ? '📋 Liste Görünümü' : '🗓️ Aylık Takvim'}</button>
+          ${hasPerm('manage_events') ? `<button type="button" class="btn btn-primary btn-sm" id="btn-create-event">+ Etkinlik</button>` : ''}
+        </div>
       </div>
       <div class="filter-row">
         ${filterChips.map(([id, label]) => `<button type="button" class="chip ${ui.eventFilter === id ? 'active' : ''}" data-efilter="${id}">${label}</button>`).join('')}
       </div>
-      <div class="grid-2">${list.map((e) => renderEventCard(e)).join('') || `<div class="empty-state">Etkinlik bulunamadı.</div>`}</div>`;
+      ${ui.eventViewMode === 'calendar' && window.PikModulesV3
+        ? window.PikModulesV3.renderEventsCalendar(getV3Context(), list)
+        : `<div class="grid-2">${list.map((e) => renderEventCard(e)).join('') || `<div class="empty-state">Etkinlik bulunamadı.</div>`}</div>`}`;
   }
 
   function renderEventCard(ev) {
@@ -2536,6 +2671,10 @@
     const past = isPastEvent(ev);
     const { day, month } = getDayMonth(ev.date);
     const waivers = getEventWaivers(ev.id);
+    const waitRows = ((state.v3 && state.v3.waitlist) || []).filter((w) => w.event_id === ev.id);
+    const myWaitPos = waitRows.findIndex((w) => w.user_id === user.id);
+    const isWaitlisted = myWaitPos >= 0;
+    const isFull = ev.attendees.length >= ev.capacity;
     const uniqueParticipantCount = new Set([...(ev.attendees || []), ...waivers.map((w) => w.userId)]).size;
     const pct = Math.min(100, Math.round((uniqueParticipantCount / Math.max(1, ev.capacity)) * 100));
     return `
@@ -2547,6 +2686,7 @@
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                 <span class="badge ${past ? 'badge-gray' : 'badge-blue'}">${escapeHtml(ev.category)}</span>
                 ${past ? `<span class="badge badge-amber">Geçmiş Etkinlik</span>` : ''}
+                ${ev.waitlistCapacity > 0 ? `<span class="badge badge-purple">Yedek: ${waitRows.length}/${ev.waitlistCapacity}</span>` : ''}
                 ${!past && getEventCountdown(ev) ? `<span class="countdown-pill">${getEventCountdown(ev)}</span>` : ''}
               </div>
               ${hasPerm('manage_events') ? `<button type="button" class="icon-btn" style="width:28px;height:28px" data-del-event="${ev.id}">${ICONS.trash}</button>` : ''}
@@ -2564,14 +2704,16 @@
           <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
         </div>
         <div class="event-footer">
-          <span class="badge ${joined ? 'badge-green' : 'badge-gray'}">${joined ? '✓ Kayıtlısın' : past ? 'Tamamlandı' : 'Kayıt Açık'}</span>
+          <span class="badge ${joined ? 'badge-green' : isWaitlisted ? 'badge-amber' : 'badge-gray'}">${joined ? '✓ Kayıtlısın' : isWaitlisted ? `⏳ Yedek #${myWaitPos + 1}` : past ? 'Tamamlandı' : 'Kayıt Açık'}</span>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             ${!past ? `<button type="button" class="btn btn-sm btn-secondary" data-add-ics="${ev.id}" title="iPhone / Google Takvime Ekle">📅 Takvim</button>` : ''}
             ${!past && hasPerm('manage_events') ? `<button type="button" class="btn btn-sm btn-secondary" data-trip-qr-share="${ev.id}">📷 Gezi QR</button>` : ''}
-            ${isSiteAdmin() ? `<button type="button" class="btn btn-sm btn-primary" data-event-report="${ev.id}">📊 Katılımcılar & Veriler (${uniqueParticipantCount})</button>` : ''}
+            ${isClubStaff() && (ev.waitlistCapacity > 0 || waitRows.length > 0) ? `<button type="button" class="btn btn-sm btn-secondary" data-event-wl="${ev.id}">⏳ Yedek (${waitRows.length})</button>` : ''}
+            ${isSiteAdmin() ? `<button type="button" class="btn btn-sm btn-primary" data-event-report="${ev.id}">📊 Katılımcılar (${uniqueParticipantCount})</button>` : ''}
             ${isSiteAdmin() ? `<button type="button" class="btn btn-sm btn-outline" data-trip-report="${ev.id}">📋 Yoklama (${waivers.length})</button>` : ''}
-            <button type="button" class="btn btn-sm btn-secondary" data-event-hub="${ev.id}">📸 Albüm & Anket</button>
-            ${!past ? `<button type="button" class="btn btn-sm ${joined ? 'btn-outline' : 'btn-primary'}" data-rsvp="${ev.id}">${joined ? 'Katılımı İptal Et' : 'Etkinliğe Katıl'}</button>` : ''}
+            <button type="button" class="btn btn-sm btn-secondary" data-event-fb="${ev.id}">⭐ Değerlendir</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-event-hub="${ev.id}">📸 Albüm</button>
+            ${!past ? `<button type="button" class="btn btn-sm ${joined || isWaitlisted ? 'btn-outline' : 'btn-primary'}" data-rsvp="${ev.id}">${joined ? 'Katılımı İptal Et' : isWaitlisted ? 'Yedekten Çık' : (isFull && ev.waitlistCapacity > 0 ? '⏳ Yedek Listeye Gir' : 'Etkinliğe Katıl')}</button>` : ''}
           </div>
         </div>
       </article>`;
@@ -3048,6 +3190,12 @@
           : renderMembersListSection()}`;
   }
 
+  function getMemberAttendanceSummary(memberId) {
+    const attended = state.events.filter((e) => (e.attendees || []).includes(memberId));
+    const qrCount = attended.filter((e) => Boolean(getUserEventWaiver(e.id, memberId))).length;
+    return { total: attended.length, qr: qrCount, events: attended };
+  }
+
   function renderMembersListSection() {
     const q = ui.memberQuery.trim().toLowerCase();
     const teams = ['all', ...CLUB_TEAMS];
@@ -3057,7 +3205,8 @@
       'A2 Stardust': '🚀 A2 Stardust',
       'UARTEK Rover Team': '🛞 UARTEK Rover'
     };
-    const filtered = state.users.filter((u) => {
+    const staffCanSeeAtt = isClubStaff();
+    let filtered = state.users.filter((u) => {
       const teamOk = userMatchesTeam(u, ui.memberTeamFilter);
       const queryOk = !q ||
         u.name.toLowerCase().includes(q) ||
@@ -3065,11 +3214,28 @@
         (isSiteAdmin() && u.studentNo.toLowerCase().includes(q)) ||
         normalizeTeam(u.team).toLowerCase().includes(q) ||
         formatUserRoleNames(u).toLowerCase().includes(q);
-      return teamOk && queryOk;
+      if (!teamOk || !queryOk) return false;
+      if (staffCanSeeAtt && ui.memberAttendanceFilter === 'none') {
+        return getMemberAttendanceSummary(u.id).total === 0;
+      }
+      return true;
     });
+    if (staffCanSeeAtt && ui.memberAttendanceFilter === 'top') {
+      filtered = [...filtered].sort((a, b) => getMemberAttendanceSummary(b.id).total - getMemberAttendanceSummary(a.id).total);
+    }
     return `
       <div class="search-box">${ICONS.search}<input type="search" id="member-search" placeholder="İsim, bölüm, takım veya rol ara..." value="${escapeHtml(ui.memberQuery)}" /></div>
       <div class="filter-row">${teams.map((t) => `<button type="button" class="chip ${ui.memberTeamFilter === t ? 'active' : ''}" data-mteam="${escapeHtml(t)}">${escapeHtml(teamLabelMap[t] || t)}</button>`).join('')}</div>
+      ${staffCanSeeAtt ? `
+        <div class="filter-row" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px">
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="chip ${ui.memberAttendanceFilter === 'all' ? 'active' : ''}" data-matt-filter="all">📅 Tümü</button>
+            <button type="button" class="chip ${ui.memberAttendanceFilter === 'top' ? 'active' : ''}" data-matt-filter="top">🏆 En Çok Katılanlar</button>
+            <button type="button" class="chip ${ui.memberAttendanceFilter === 'none' ? 'active' : ''}" data-matt-filter="none">⚠️ Hiç Katılmayanlar</button>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-export-att-csv">📥 Katılım CSV</button>
+        </div>
+      ` : ''}
       <div class="grid-2">${filtered.map((m) => renderMemberCard(m)).join('') || `<div class="empty-state">Üye bulunamadı.</div>`}</div>`;
   }
 
@@ -3560,7 +3726,9 @@
     if (!member) return;
     const roles = getUserRoles(member);
     const memberPosts = (state.posts || []).filter((p) => p.authorId === member.id);
-    const evCount = state.events.filter((e) => e.attendees.includes(member.id)).length;
+    const canSeeAtt = member.id === me.id || isClubStaff();
+    const attSum = getMemberAttendanceSummary(member.id);
+    const evCount = attSum.total;
     const skills = (member.skills || '').split(',').map((s) => s.trim()).filter(Boolean);
     const igClean = (member.instagramHandle || '').replace(/^@/, '').trim();
     const safeLinkedin = safeExternalUrl(member.linkedinUrl);
@@ -3581,6 +3749,7 @@
             ${member.id !== me.id ? `<button type="button" class="btn btn-primary btn-sm" id="btn-pub-prof-dm">💬 Mesaj Gönder</button>` : ''}
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px">
+            ${member.isAlumni ? `<span class="badge badge-purple">🎓 Mezun</span>` : ''}
             ${teamBadges.map((tb) => `<span class="badge ${roleBadgeClass(tb.color)}">${escapeHtml(tb.label)}</span>`).join('')}
             ${roles.map((r) => `<span class="badge ${roleBadgeClass(r.color)}">${escapeHtml(r.name)}</span>`).join('')}
           </div>
@@ -3593,14 +3762,25 @@
               ${safeGithub ? `<a href="${escapeHtml(safeGithub)}" target="_blank" rel="noopener noreferrer" class="social-pill">💻 GitHub</a>` : ''}
             </div>
           ` : ''}
-          <div class="return-summary-bar" style="grid-template-columns:1fr 1fr 1fr;margin-top:12px">
+          <div class="return-summary-bar" style="grid-template-columns:${canSeeAtt ? '1fr 1fr 1fr' : '1fr 1fr'};margin-top:12px">
             <div class="return-stat-box"><strong>${memberPosts.length}</strong><span>Paylaşım</span></div>
-            <div class="return-stat-box"><strong>${evCount}</strong><span>Etkinlik</span></div>
+            ${canSeeAtt ? `<div class="return-stat-box"><strong>${evCount} (${attSum.qr} QR)</strong><span>Etkinlik</span></div>` : ''}
             <div class="return-stat-box"><strong>🏆 ${getMemberScore(member)}</strong><span>Puan</span></div>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
             ${getMemberBadges(member).map((b) => `<span class="badge badge-amber">${b}</span>`).join('')}
           </div>
+          ${canSeeAtt ? `
+            <div style="margin-top:12px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--bg-elevated)">
+              <div style="font-size:0.8rem;font-weight:800;margin-bottom:6px">📅 Etkinlik Katılım Geçmişi (${attSum.total} Toplam • ${attSum.qr} QR Onaylı)</div>
+              ${attSum.events.length ? attSum.events.slice(0, 8).map((ev) => `
+                <div style="display:flex;justify-content:space-between;gap:6px;font-size:0.76rem;padding:4px 0;border-bottom:1px solid var(--border)">
+                  <span>${escapeHtml(ev.title)}</span>
+                  <span style="color:var(--text-muted);white-space:nowrap">${formatDateTR(ev.date)} ${getUserEventWaiver(ev.id, member.id) ? '✓ QR' : ''}</span>
+                </div>
+              `).join('') : `<div style="font-size:0.76rem;color:var(--text-muted)">Henüz kayıtlı etkinlik katılımı yok.</div>`}
+            </div>
+          ` : ''}
           <div style="font-size:0.8rem;font-weight:700;margin-top:12px">Paylaşımlar (${memberPosts.length})</div>
           ${memberPosts.length ? `
             <div class="profile-photo-grid">
@@ -3648,14 +3828,17 @@
     const showFullPii = isSelf || isSiteAdmin();
     const displayStudentNo = showFullPii ? m.studentNo : maskStudentNo(m.studentNo);
     const displayEmail = showFullPii ? m.email : maskEmail(m.email);
+    const att = (isSelf || isClubStaff()) ? getMemberAttendanceSummary(m.id) : null;
     return `
       <div class="member-card">
         <button type="button" class="avatar" data-view-profile="${m.id}" title="Profili Görüntüle">${renderAvatarInner(m)}</button>
         <div class="member-info">
           <div class="member-name">
             <button type="button" data-view-profile="${m.id}" style="font-weight:800;text-align:left">${escapeHtml(m.name)}</button>
+            ${m.isAlumni ? `<span class="badge badge-purple">🎓 Mezun</span>` : ''}
             ${teamBadges.map((tb) => `<span class="badge ${roleBadgeClass(tb.color)}">${escapeHtml(tb.label)}</span>`).join('')}
             ${roles.map((r) => `<span class="badge ${roleBadgeClass(r.color)}">${escapeHtml(r.name)}</span>`).join('')}
+            ${att ? `<span class="badge badge-blue">📅 ${att.total} Etkinlik (${att.qr} QR)</span>` : ''}
             ${m.status === 'pending' ? `<span class="badge badge-amber">Onay Bekliyor</span>` : ''}
           </div>
           <div class="member-sub">${escapeHtml(m.department)}${m.grade ? ' • ' + escapeHtml(m.grade) : ''}</div>
@@ -3820,6 +4003,7 @@
               </div>
             </div>
           </div>
+          ${window.PikModulesV3 ? window.PikModulesV3.renderProfileV3Cards(getV3Context()) : ''}
         </div>
 
         <div class="card">
@@ -5101,6 +5285,9 @@
             ${CLUB_TEAMS.map((t) => `<option value="${escapeHtml(t)}" ${normalizeTeam(member.team) === t ? 'selected' : ''}>${escapeHtml(t)}</option>`).join('')}
           </select>
         </div>
+        <div class="form-group">
+          <label class="perm-item" style="justify-content:flex-start"><input type="checkbox" name="isAlumni" value="1" ${member.isAlumni ? 'checked' : ''} /><span>🎓 Mezun (Alumni) Statüsü</span></label>
+        </div>
         <button type="submit" class="btn btn-primary btn-full">Rol ve Takımları Kaydet</button>
       </form>`);
 
@@ -5111,13 +5298,14 @@
       const roleIds = selected.length ? selected : ['role-member'];
       const memberTeams = fd.getAll('memberTeams').map((x) => x.toString());
       const team = fd.get('team').toString();
+      const isAlumni = fd.get('isAlumni') === '1';
 
-      const { error } = await sb.from('profiles').update({ role_ids: roleIds, member_teams: memberTeams, team }).eq('id', member.id);
+      const { error } = await sb.from('profiles').update({ role_ids: roleIds, member_teams: memberTeams, team, is_alumni: isAlumni }).eq('id', member.id);
       if (error) {
-        // member_teams kolonu henüz göç edilmemişse geriye dönük kaydet
-        await sb.from('profiles').update({ role_ids: roleIds, team }).eq('id', member.id);
+        const { error: err2 } = await sb.from('profiles').update({ role_ids: roleIds, member_teams: memberTeams, team }).eq('id', member.id);
+        if (err2) await sb.from('profiles').update({ role_ids: roleIds, team }).eq('id', member.id);
       }
-      await logAudit('Rol & Takım Atandı', `${member.name} rolleri ve takımları güncellendi.`);
+      await logAudit('Rol & Takım Atandı', `${member.name} rolleri, takımları ve mezun durumu güncellendi.`);
       await syncFromCloud();
       closeModal();
       renderShellChrome();
@@ -5198,13 +5386,16 @@
         <div class="form-group"><label class="form-label">Etkinlik Adı</label><input name="title" class="form-input" required /></div>
         <div class="form-row">
           <div class="form-group"><label class="form-label">Kategori</label><select name="category" class="form-select"><option>Seminer</option><option>Atölye</option><option>Teknik Gezi</option><option>Toplantı</option><option>Sosyal</option></select></div>
-          <div class="form-group"><label class="form-label">Kontenjan</label><input name="capacity" type="number" min="5" value="60" class="form-input" required /></div>
+          <div class="form-group"><label class="form-label">Asıl Kontenjan</label><input name="capacity" type="number" min="5" value="60" class="form-input" required /></div>
         </div>
         <div class="form-row">
+          <div class="form-group"><label class="form-label">Yedek Kontenjan (Waitlist)</label><input name="waitlistCapacity" type="number" min="0" value="10" class="form-input" /></div>
           <div class="form-group"><label class="form-label">Tarih</label><input name="date" type="date" value="2027-01-10" class="form-input" required /></div>
-          <div class="form-group"><label class="form-label">Saat</label><input name="time" type="time" value="14:00" class="form-input" required /></div>
         </div>
-        <div class="form-group"><label class="form-label">Konum</label><input name="location" class="form-input" required /></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Saat</label><input name="time" type="time" value="14:00" class="form-input" required /></div>
+          <div class="form-group"><label class="form-label">Konum</label><input name="location" class="form-input" required /></div>
+        </div>
         <div class="form-group"><label class="form-label">Açıklama</label><textarea name="description" class="form-textarea"></textarea></div>
         <button type="submit" class="btn btn-primary btn-full">Etkinliği Yayınla</button>
       </form>`);
@@ -5212,7 +5403,7 @@
     document.getElementById('modal-event-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
-      await sb.from('events').insert({
+      const basePayload = {
         title: fd.get('title').toString().trim(),
         category: fd.get('category').toString(),
         event_date: fd.get('date').toString(),
@@ -5222,7 +5413,12 @@
         description: fd.get('description').toString().trim(),
         attendees: [currentUser().id],
         status: 'upcoming'
-      });
+      };
+      const wlCap = Math.max(0, Number(fd.get('waitlistCapacity')) || 0);
+      const { error } = await sb.from('events').insert({ ...basePayload, waitlist_capacity: wlCap });
+      if (error) {
+        await sb.from('events').insert(basePayload);
+      }
       await logAudit('Etkinlik', `Yeni etkinlik: ${fd.get('title')}`);
       await syncFromCloud();
       closeModal();
@@ -5597,22 +5793,33 @@
       if (!ev) return;
       const uid = currentUser().id;
       const joined = ev.attendees.includes(uid);
-      if (!joined) {
-        if (ev.attendees.length >= ev.capacity) return showToast('Kontenjan dolu.');
+      const wl = (state.v3?.eventWaitlist || []).filter((w) => w.event_id === ev.id);
+      const isWaitlisted = wl.some((w) => w.user_id === uid);
+      if (!joined && !isWaitlisted) {
+        if (ev.attendees.length >= ev.capacity && !(ev.waitlistCapacity > 0)) {
+          return showToast('Kontenjan dolu.');
+        }
         // Etkinliğe katılmadan önce kayıt, sorumluluk taahhütnamesi ve dijital imza zorunlu
-        if (!getUserEventWaiver(ev.id, uid)) {
+        if (ev.attendees.length < ev.capacity && !getUserEventWaiver(ev.id, uid)) {
           openTripWaiverSignModal(ev);
           return;
         }
       }
-      const { error: rpcErr } = await sb.rpc('toggle_event_rsvp', { p_event_id: ev.id });
+      const { data: rpcData, error: rpcErr } = await sb.rpc('toggle_event_rsvp', { p_event_id: ev.id });
       if (rpcErr) {
+        if (ev.attendees.length >= ev.capacity && !joined) {
+          return showToast('Kontenjan dolu: ' + rpcErr.message);
+        }
         const attendees = joined ? ev.attendees.filter((x) => x !== uid) : [...ev.attendees, uid];
         await sb.from('events').update({ attendees }).eq('id', ev.id);
       }
       await syncFromCloud();
       renderCurrentView();
-      showToast(joined ? 'Etkinlik kaydınız iptal edildi.' : 'Etkinliğe kaydınız alındı! 🎉');
+      const st = rpcData?.status;
+      if (st === 'waitlisted') showToast(`Yedek listeye eklendiniz! Sıranız: #${rpcData.position || ''}`);
+      else if (st === 'waitlist_left') showToast('Yedek listeden çıkıldı.');
+      else if (st === 'left' || joined) showToast('Etkinlik kaydınız iptal edildi.');
+      else showToast('Etkinliğe kaydınız alındı! 🎉');
     }));
 
     content.querySelectorAll('[data-del-event]').forEach((el) => el.addEventListener('click', async () => {
@@ -5856,6 +6063,56 @@
         showToast('Profilin ve özelleştirmelerin kaydedildi! ✨');
       });
     }
+
+    // --- V3.0 & ATÖLYE BAĞLANTILARI ---
+    on('btn-download-club-ics', () => window.PikModulesV3?.downloadFullClubIcs(getV3Context()));
+
+    content.querySelectorAll('[data-ev-viewmode]').forEach((el) => el.addEventListener('click', () => {
+      ui.eventViewMode = el.getAttribute('data-ev-viewmode') || 'list';
+      renderCurrentView();
+    }));
+
+    content.querySelectorAll('[data-event-fb]').forEach((el) => el.addEventListener('click', () => {
+      const ev = state.events.find((e) => e.id === el.getAttribute('data-event-fb'));
+      if (ev) window.PikModulesV3?.openEventFeedbackModal(getV3Context(), ev);
+    }));
+
+    content.querySelectorAll('[data-event-wl]').forEach((el) => el.addEventListener('click', () => {
+      const ev = state.events.find((e) => e.id === el.getAttribute('data-event-wl'));
+      if (ev) window.PikModulesV3?.openWaitlistModal(getV3Context(), ev);
+    }));
+
+    content.querySelectorAll('[data-matt-filter]').forEach((el) => el.addEventListener('click', () => {
+      ui.memberAttendanceFilter = el.getAttribute('data-matt-filter') || 'all';
+      renderCurrentView();
+    }));
+
+    on('btn-export-att-csv', () => {
+      if (!isClubStaff()) return;
+      const rows = [['Ad Soyad', 'Bölüm', 'Takım', 'Toplam Etkinlik', 'QR Onaylı Katılım']];
+      state.users.forEach((u) => {
+        const s = getMemberAttendanceSummary(u.id);
+        rows.push([u.name, u.department, normalizeTeam(u.team), String(s.total), String(s.qr)]);
+      });
+      const csv = '\uFEFF' + rows.map((r) => r.map((c) => `"${String(c || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'mcbu-pik-uye-katilim.csv';
+      a.click();
+      showToast('Üye katılım raporu (CSV) indirildi.');
+    });
+
+    if (ui.activeTab === 'events' && ui.eventViewMode === 'calendar') {
+      window.PikModulesV3?.bindCalendarControls(getV3Context());
+    } else if (ui.activeTab === 'workshop') {
+      window.PikWorkshop?.bindWorkshopEvents(getV3Context(), content);
+    } else if (ui.activeTab === 'hub') {
+      window.PikModulesV3?.bindHubEvents(getV3Context(), content);
+    } else if (ui.activeTab === 'admin') {
+      window.PikModulesV3?.bindLeadershipSuite(getV3Context(), content);
+    } else if (ui.activeTab === 'profile') {
+      window.PikModulesV3?.bindProfileV3Events(getV3Context());
+    }
   }
 
   function renderCurrentView() {
@@ -5864,6 +6121,8 @@
     else if (ui.activeTab === 'dashboard') content.innerHTML = renderDashboard();
     else if (ui.activeTab === 'feed') content.innerHTML = renderFeed();
     else if (ui.activeTab === 'teams') content.innerHTML = renderTeamsHub();
+    else if (ui.activeTab === 'workshop') content.innerHTML = window.PikWorkshop ? window.PikWorkshop.renderWorkshopView(getV3Context()) : '';
+    else if (ui.activeTab === 'hub') content.innerHTML = window.PikModulesV3 ? window.PikModulesV3.renderHubView(getV3Context()) : '';
     else if (ui.activeTab === 'events') content.innerHTML = renderEvents();
     else if (ui.activeTab === 'tasks') content.innerHTML = renderTasks();
     else if (ui.activeTab === 'messages') content.innerHTML = renderMessages();
@@ -6178,6 +6437,17 @@
 
     document.getElementById('btn-theme').addEventListener('click', toggleTheme);
     document.getElementById('auth-theme-btn').addEventListener('click', toggleTheme);
+    document.querySelectorAll('[data-lang-toggle]').forEach((btn) => {
+      btn.addEventListener('click', () => window.PikI18n?.toggleLang());
+    });
+    window.addEventListener('pik:langchange', () => {
+      window.PikI18n?.applyStaticDom();
+      if (currentUser()) {
+        renderShellChrome();
+        renderCurrentView();
+      }
+    });
+    window.PikI18n?.applyStaticDom();
     document.getElementById('btn-notifs').addEventListener('click', openNotificationsModal);
     document.getElementById('btn-profile-shortcut').addEventListener('click', () => {
       ui.activeTab = 'profile';

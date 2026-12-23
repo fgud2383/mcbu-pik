@@ -2,15 +2,18 @@
    MCBÜ PİK — Service Worker (PWA Uygulama Desteği)
    ========================================================================== */
 
-const CACHE_NAME = 'mcbu-pik-pwa-v33';
+const CACHE_NAME = 'mcbu-pik-pwa-v34';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/styles.css?v=33',
-  './js/supabase-client.js?v=33',
-  './js/data.js?v=33',
-  './js/app.js?v=33',
+  './css/styles.css?v=34',
+  './js/supabase-client.js?v=34',
+  './js/data.js?v=34',
+  './js/i18n.js?v=34',
+  './js/workshop.js?v=34',
+  './js/modules-v3.js?v=34',
+  './js/app.js?v=34',
   './assets/logo.jpg?v=15',
   './assets/teams/vorion-robotics.png',
   './assets/teams/a2-stardust.png',

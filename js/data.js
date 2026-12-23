@@ -223,6 +223,14 @@
         permissions: []
       },
       {
+        id: 'role-atolye',
+        name: 'Atölye Üyesi',
+        color: 'amber',
+        system: true,
+        fullAccess: false,
+        permissions: []
+      },
+      {
         id: 'role-member',
         name: 'Üye',
         color: 'gray',
