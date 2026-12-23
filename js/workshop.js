@@ -349,6 +349,7 @@
                     ? `<span class="badge badge-amber">⏳ İSG Rozeti Onay Bekliyor</span>`
                     : `<button type="button" class="btn btn-secondary btn-sm" data-ws-req-cert="${ctx.escapeHtml(m.machine_type)}">🛡️ İSG Talimatını Onayla</button>`}
                 ${isAdmin ? `<button type="button" class="btn btn-outline btn-sm" data-ws-toggle-maint="${m.id}">${m.status === 'maintenance' ? '✓ Bakımdan Çıkar' : '🔧 Bakıma Al'}</button>` : ''}
+                ${isAdmin ? `<button type="button" class="btn btn-danger btn-sm" data-ws-del-machine="${m.id}">🗑️ Sil</button>` : ''}
               </div>
             </div>`;
         }).join('') || `<div class="empty-state">Henüz tanımlı cihaz yok.</div>`}
@@ -854,12 +855,25 @@
       });
     });
 
+    rootEl.querySelectorAll('[data-ws-del-machine]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!ctx.isSiteAdmin()) return;
+        const mid = btn.getAttribute('data-ws-del-machine');
+        if (!confirm('Bu cihazı atölye listesinden silmek istediğinize emin misiniz?')) return;
+        const { error } = await ctx.sb.from('workshop_machines').delete().eq('id', mid);
+        if (error) return ctx.showToast('Silinemedi: ' + error.message);
+        await ctx.syncFromCloud();
+        ctx.renderCurrentView();
+        ctx.showToast('Cihaz silindi.');
+      });
+    });
+
     document.getElementById('ws-btn-add-machine')?.addEventListener('click', () => {
       if (!ctx.isSiteAdmin()) return;
       ctx.openModal('Yeni Atölye Cihazı Ekle', `
         <form id="ws-add-machine-form">
-          <div class="form-group"><label class="form-label">Cihaz Adı *</label><input name="name" class="form-input" placeholder="Örn: Bambu Lab X1C #2" required /></div>
-          <div class="form-group"><label class="form-label">Cihaz Türü *</label><select name="type" class="form-select"><option value="3D Yazıcı">3D Yazıcı</option><option value="CNC">CNC</option><option value="Lazer Kesici">Lazer Kesici</option><option value="Lehim / Ölçüm">Lehim / Ölçüm</option></select></div>
+          <div class="form-group"><label class="form-label">Cihaz Adı *</label><input name="name" class="form-input" placeholder="Örn: Creality Ender 3 V2 Neo" required /></div>
+          <div class="form-group"><label class="form-label">Cihaz Türü *</label><select name="type" class="form-select"><option value="3D Yazıcı">3D Yazıcı</option><option value="Lehim İstasyonu">Lehim İstasyonu</option><option value="Ölçüm / Güç Kaynağı">Ölçüm / Güç Kaynağı</option><option value="Diğer">Diğer</option></select></div>
           <div class="form-group"><label class="form-label">Notlar</label><input name="notes" class="form-input" /></div>
           <button type="submit" class="btn btn-primary btn-full">Cihazı Kaydet</button>
         </form>

@@ -287,9 +287,8 @@ CREATE TABLE IF NOT EXISTS public.workshop_machines (
 
 INSERT INTO public.workshop_machines (name, machine_type, requires_cert, status, notes)
 VALUES
-  ('Bambu Lab / Creality 3D Yazıcı #1', '3D Yazıcı', true, 'available', 'PLA / PETG baskı istasyonu'),
-  ('CNC Router / Freze Tezgahı', 'CNC', true, 'available', 'İSG eğitimi ve göz koruyucu zorunludur'),
-  ('Lazer Kesici & Gravür', 'Lazer Kesici', true, 'available', 'Havalandırma açık olmalıdır')
+  ('Creality Ender 3 V2 Neo', '3D Yazıcı', true, 'available', 'PLA / PETG baskı istasyonu (220×220×250 mm)'),
+  ('Havya & Lehim İstasyon Seti', 'Lehim İstasyonu', true, 'available', 'Sıcaklık kontrollü havya & lehim seti — çıkışta prizden çekilmelidir')
 ON CONFLICT (name) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS public.machine_certifications (
