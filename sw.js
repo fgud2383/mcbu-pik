@@ -2,22 +2,27 @@
    MCBÜ PİK — Service Worker (PWA Uygulama Desteği)
    ========================================================================== */
 
-const CACHE_NAME = 'mcbu-pik-pwa-v34';
+const CACHE_NAME = 'mcbu-pik-pwa-v35';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/styles.css?v=34',
-  './js/supabase-client.js?v=34',
-  './js/data.js?v=34',
-  './js/i18n.js?v=34',
-  './js/workshop.js?v=34',
-  './js/modules-v3.js?v=34',
-  './js/app.js?v=34',
+  './css/styles.css?v=35',
+  './js/supabase-client.js?v=35',
+  './js/data.js?v=35',
+  './js/i18n.js?v=35',
+  './js/workshop.js?v=35',
+  './js/modules-v3.js?v=35',
+  './js/app.js?v=35',
   './assets/logo.jpg?v=15',
   './assets/teams/vorion-robotics.png',
   './assets/teams/a2-stardust.png',
   './assets/teams/uartek-rover.png',
+  './assets/teams/gallery/stardust-a2-roket.jpg',
+  './assets/teams/gallery/stardust-ileri-roket.jpg',
+  './assets/teams/gallery/stardust-cop31.jpg',
+  './assets/teams/gallery/uartek-erc25.jpg',
+  './assets/teams/gallery/uartek-erc24.jpg',
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/apple-touch-icon.png',

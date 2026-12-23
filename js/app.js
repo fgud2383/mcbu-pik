@@ -788,7 +788,15 @@
   }
 
   function getClubTeamsList() {
-    return (state.clubTeams && state.clubTeams.length) ? state.clubTeams : PROJECT_TEAMS;
+    const raw = (state.clubTeams && state.clubTeams.length) ? state.clubTeams : PROJECT_TEAMS;
+    return raw.map((t) => {
+      const def = PROJECT_TEAMS.find((d) => d.id === t.id) || {};
+      return {
+        ...def,
+        ...t,
+        gallery: (Array.isArray(t.gallery) && t.gallery.length) ? t.gallery : (def.gallery || [])
+      };
+    });
   }
 
   function userMatchesTeam(u, teamNameOrSlug) {
@@ -3109,6 +3117,20 @@
                 <div class="return-stat-box"><strong>${captains.length}</strong><span>Kaptan / Lider</span></div>
                 <div class="return-stat-box"><strong>${openTasks}</strong><span>Aktif Görev</span></div>
               </div>
+
+              ${(team.gallery || []).length ? `
+                <div style="margin-bottom:12px">
+                  <div class="demo-col-title">📸 Takım Projeleri &amp; Saha Kareleri</div>
+                  <div class="team-gallery-strip ${team.gallery.length === 2 ? 'team-gallery-2' : ''}">
+                    ${team.gallery.map((g) => `
+                      <figure class="team-gallery-tile" data-preview-img="${escapeHtml(g.url)}">
+                        <img src="${escapeHtml(g.url)}" alt="${escapeHtml(g.caption || team.name)}" loading="lazy" />
+                        <figcaption>${escapeHtml(g.caption || '')}</figcaption>
+                      </figure>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
 
               ${(team.techSpecs || []).length ? `
                 <div class="team-specs-grid">

@@ -78,6 +78,11 @@
         website: 'https://stardustroket.com.tr',
         instagram: 'https://instagram.com/STARDUST_ROKET'
       },
+      gallery: [
+        { url: './assets/teams/gallery/stardust-a2-roket.jpg', caption: 'Teknofest A2 Roket Tasarımı (OpenRocket 3D)' },
+        { url: './assets/teams/gallery/stardust-ileri-roket.jpg', caption: 'Roket İç Yerleşimi — Kurtarma, Aviyonik & Motor' },
+        { url: './assets/teams/gallery/stardust-cop31.jpg', caption: 'Stardust Ekibi — GREENTECH (COP31) Başarı Sertifikaları' }
+      ],
       captainId: null,
       recruitingOpen: true
     },
@@ -116,6 +121,10 @@
         instagram: 'https://instagram.com/uartekrover',
         youtube: 'https://www.youtube.com/@uartekrover'
       },
+      gallery: [
+        { url: './assets/teams/gallery/uartek-erc25.jpg', caption: 'UARTEK Rover — European Rover Challenge (ERC \'25) Saha Aracı' },
+        { url: './assets/teams/gallery/uartek-erc24.jpg', caption: 'UARTEK Rover — 6 Tekerlekli Arazi Şasisi (ERC \'24)' }
+      ],
       captainId: null,
       recruitingOpen: true
     }
