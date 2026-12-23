@@ -51,10 +51,11 @@
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
   <meta name="format-detection" content="telephone=no" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://nguesxkhvtvdthjplnua.supabase.co https://*.supabase.co; connect-src 'self' https://nguesxkhvtvdthjplnua.supabase.co wss://nguesxkhvtvdthjplnua.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=31" />
+  <link rel="stylesheet" href="./css/styles.css?v=32" />
   <style>
     /* İlk milisaniyede CSS yüklenmeden önce ekran yanıp sönmesini engelle */
     body { background: #000000; }
@@ -112,6 +113,7 @@
 
         <nav id="landing-nav-links" class="landing-links" aria-label="Ana Menü">
           <a href="#hakkimizda">Hakkımızda</a>
+          <a href="#takimlar">Takımlarımız</a>
           <a href="#birimler">Birimler</a>
           <a href="#faaliyetler">Faaliyetler</a>
           <a href="#iletisim">İletişim</a>
@@ -191,7 +193,128 @@
         </div>
       </section>
 
-      <section id="birimler" class="landing-section landing-section-alt">
+      <section id="takimlar" class="landing-section landing-section-alt">
+        <div class="landing-container">
+          <div class="landing-sec-head">
+            <span class="landing-kicker">TEKNOLOJİ TAKIMLARIMIZ</span>
+            <h2>Ulusal ve Uluslararası Arenada Üreten Takımlar</h2>
+            <p>Robotikten roketçiliğe, gezegen keşif aracından astrobiyolojiye — MCBÜ PİK bünyesinde disiplinlerarası mühendislik takımlarımıza katıl.</p>
+          </div>
+          <div class="landing-teams-grid">
+            <article class="landing-team-card team-accent-blue">
+              <div class="landing-team-head">
+                <div class="landing-card-icon">🤖</div>
+                <div>
+                  <span class="badge badge-blue">Robotik &amp; Gömülü Sistemler</span>
+                  <h3>Vorion Robotics</h3>
+                </div>
+              </div>
+              <p class="landing-team-desc">
+                İZTECH RoboLeague ve ulusal robotik yarışmalarında derece hedefleyen; <strong>Mega Sumo / Mega Futro</strong>, <strong>Hızlı Çizgi İzleyen</strong> ve <strong>Arazi Robotu</strong> geliştiren uygulamalı robotik ve eğitim takımı.
+              </p>
+              <div class="landing-team-specs">
+                <div><span>Robot Kategorileri</span><strong>Mega Sumo/Futro, Hızlı Çizgi İzleyen, Arazi</strong></div>
+                <div><span>Teknik Eğitimler</span><strong>AutoCAD, SolidWorks, Arduino, Altium Designer (PCB)</strong></div>
+              </div>
+              <div class="landing-team-block">
+                <div class="landing-team-label">Alt Ekipler</div>
+                <div class="landing-team-chips">
+                  <span>Mekanik Tasarım</span>
+                  <span>Elektronik &amp; PCB</span>
+                  <span>Gömülü Yazılım</span>
+                  <span>Sponsorluk &amp; Org.</span>
+                </div>
+              </div>
+              <div class="landing-team-block">
+                <div class="landing-team-label">Sponsorluk İhtiyaçları</div>
+                <p class="landing-team-sponsor">Yüksek torklu DC/Fırçasız motorlar, LiPo batarya, PCB üretim/SMD komponent ve CNC/3D şasi malzemeleri.</p>
+              </div>
+              <div class="landing-team-footer">
+                <button type="button" class="btn btn-primary btn-full" data-apply-team-landing="vorion-robotics">✋ Vorion Robotics'e Başvur</button>
+              </div>
+            </article>
+
+            <article class="landing-team-card team-accent-purple">
+              <div class="landing-team-head">
+                <div class="landing-card-icon">🚀</div>
+                <div>
+                  <span class="badge badge-purple">Havacılık &amp; Uzay</span>
+                  <h3>A2 Stardust — Roket Takımı</h3>
+                </div>
+              </div>
+              <p class="landing-team-desc">
+                MCBÜ bünyesinde <strong>TEKNOFEST Roket Yarışması (A2 Orta İrtifa / Görev Yüklü)</strong> ile <strong>GreenTech / COP31</strong> projeleri geliştiren havacılık ve uzay takımı.
+              </p>
+              <div class="landing-team-specs">
+                <div><span>Apollonia / A2 Gövde</span><strong>~2745 mm boy • 140 mm çap • Kompozit/Fiberglas</strong></div>
+                <div><span>Hedef İrtifa &amp; Yük</span><strong>~3028 m apogee • 4000 g bilimsel görev yükü</strong></div>
+                <div><span>Aviyonik &amp; Kurtarma</span><strong>Çift yedekli STM32, Kalman, LoRa 433/868 MHz • 2 Aşamalı</strong></div>
+              </div>
+              <div class="landing-team-block">
+                <div class="landing-team-label">Alt Ekipler</div>
+                <div class="landing-team-chips">
+                  <span>Yönetim &amp; Sistem Enteg.</span>
+                  <span>Aerodinamik &amp; Mekanik (ANSYS)</span>
+                  <span>Aviyonik &amp; Gömülü</span>
+                  <span>Kurtarma &amp; Piroteknik</span>
+                  <span>Sosyal Medya</span>
+                </div>
+              </div>
+              <div class="landing-team-block">
+                <div class="landing-team-label">Sponsorluk İhtiyaçları</div>
+                <p class="landing-team-sponsor">Fiberglas &amp; epoksi, alüminyum levha, aviyonik sensörler ve çok katmanlı PCB üretimi.</p>
+              </div>
+              <div class="landing-team-links">
+                <a href="https://stardustroket.com.tr" target="_blank" rel="noopener noreferrer" class="social-pill">🌐 stardustroket.com.tr</a>
+                <a href="https://instagram.com/STARDUST_ROKET" target="_blank" rel="noopener noreferrer" class="social-pill">📸 @STARDUST_ROKET</a>
+              </div>
+              <div class="landing-team-footer">
+                <button type="button" class="btn btn-primary btn-full" data-apply-team-landing="a2-stardust">✋ A2 Stardust'a Başvur</button>
+              </div>
+            </article>
+
+            <article class="landing-team-card team-accent-green">
+              <div class="landing-team-head">
+                <div class="landing-card-icon">🛞</div>
+                <div>
+                  <span class="badge badge-green">Uzay Robotik &amp; Astrobiyoloji</span>
+                  <h3>UARTEK Rover Team</h3>
+                </div>
+              </div>
+              <p class="landing-team-desc">
+                <strong>European Rover Challenge (ERC)</strong>, <strong>Anatolian Rover Challenge (ARC)</strong> ve <strong>TEKNOFEST</strong> standartlarında gezegen keşif aracı (planetary rover) geliştiren disiplinlerarası takım.
+              </p>
+              <div class="landing-team-specs">
+                <div><span>Mobilite &amp; Kol</span><strong>Engebeli arazi süspansiyon + robotik kol (manipülatör)</strong></div>
+                <div><span>Astrobiyoloji Bilim</span><strong>Toprakta NPK sensörleri, mikrobiyal/organik &amp; atmosferik analiz</strong></div>
+                <div><span>Otonomi</span><strong>Otonom sürüş, navigasyon ve yer kontrol istasyonu</strong></div>
+              </div>
+              <div class="landing-team-block">
+                <div class="landing-team-label">Alt Ekipler</div>
+                <div class="landing-team-chips">
+                  <span>Mekanik (Şasi &amp; Kol)</span>
+                  <span>Elektronik &amp; Güç</span>
+                  <span>Otonom &amp; Yer İstasyonu</span>
+                  <span>Bilim (Astrobiyoloji)</span>
+                  <span>Org. &amp; Sponsorluk</span>
+                </div>
+              </div>
+              <div class="landing-team-block">
+                <div class="landing-team-label">Sponsorluk İhtiyaçları</div>
+                <p class="landing-team-sponsor">Tekerlek/eklem aktüatörleri, LiDAR &amp; stereo kamera, NPK/atmosferik bilim sensörleri ve yarışma lojistiği.</p>
+              </div>
+              <div class="landing-team-links">
+                <a href="https://instagram.com/uartekrover" target="_blank" rel="noopener noreferrer" class="social-pill">📸 @uartekrover</a>
+              </div>
+              <div class="landing-team-footer">
+                <button type="button" class="btn btn-primary btn-full" data-apply-team-landing="uartek-rover">✋ UARTEK Rover'a Başvur</button>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="birimler" class="landing-section">
         <div class="landing-container">
           <div class="landing-sec-head">
             <span class="landing-kicker">YAPILANMA</span>
@@ -213,7 +336,7 @@
         </div>
       </section>
 
-      <section id="faaliyetler" class="landing-section">
+      <section id="faaliyetler" class="landing-section landing-section-alt">
         <div class="landing-container">
           <div class="landing-sec-head">
             <span class="landing-kicker">ÖNE ÇIKANLAR</span>
@@ -241,6 +364,7 @@
         </div>
         <div class="landing-footer-links">
           <a href="#hakkimizda">Hakkımızda</a>
+          <a href="#takimlar">Takımlarımız</a>
           <a href="#birimler">Birimler</a>
           <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Instagram</a>
           <a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
@@ -326,6 +450,16 @@
                 <option value="Makine Mühendisliği">Makine Mühendisliği</option>
                 <option value="Enerji Sistemleri Mühendisliği">Enerji Sistemleri Mühendisliği</option>
                 <option value="Elektrik Mühendisliği">Elektrik Mühendisliği</option>
+                <option value="Bilgisayar Mühendisliği">Bilgisayar Mühendisliği</option>
+                <option value="Elektrik-Elektronik Mühendisliği">Elektrik-Elektronik Mühendisliği</option>
+                <option value="Endüstri Mühendisliği">Endüstri Mühendisliği</option>
+                <option value="Metalurji ve Malzeme Mühendisliği">Metalurji ve Malzeme Mühendisliği</option>
+                <option value="İnşaat Mühendisliği">İnşaat Mühendisliği</option>
+                <option value="Biyomühendislik">Biyomühendislik</option>
+                <option value="Gıda Mühendisliği">Gıda Mühendisliği</option>
+                <option value="Fen-Edebiyat (Fizik / Kimya / Biyoloji / Matematik)">Fen-Edebiyat (Fizik / Kimya / Biyoloji / Matematik)</option>
+                <option value="İktisadi ve İdari Bilimler / İşletme">İktisadi ve İdari Bilimler / İşletme</option>
+                <option value="Diğer">Diğer</option>
               </select>
             </div>
             <div class="form-group">
@@ -349,19 +483,27 @@
             <div class="form-group">
               <label class="form-label" for="reg-password">Şifreniz *</label>
               <div class="input-wrap">
-                <input id="reg-password" class="form-input" type="password" placeholder="En az 6 karakter" required />
+                <input id="reg-password" class="form-input" type="password" minlength="8" placeholder="En az 8 karakter" required autocomplete="new-password" />
                 <button type="button" class="pass-toggle" data-toggle-pass="reg-password" aria-label="Şifreyi göster"></button>
               </div>
             </div>
             <div class="form-group">
               <label class="form-label" for="reg-password-confirm">Şifre Tekrar *</label>
               <div class="input-wrap">
-                <input id="reg-password-confirm" class="form-input" type="password" placeholder="Tekrar yazın" required />
+                <input id="reg-password-confirm" class="form-input" type="password" minlength="8" placeholder="Tekrar yazın" required autocomplete="new-password" />
                 <button type="button" class="pass-toggle" data-toggle-pass="reg-password-confirm" aria-label="Şifreyi göster"></button>
               </div>
             </div>
           </div>
           <div class="strength-bar strength-bar-full"><div id="reg-pass-strength" class="strength-fill"></div></div>
+          <div class="form-group" style="margin-top:8px">
+            <label class="perm-item" style="align-items:flex-start;gap:8px;cursor:pointer">
+              <input id="reg-kvkk-accept" type="checkbox" required style="margin-top:3px" />
+              <span style="font-size:0.78rem;line-height:1.45;color:var(--text-secondary)">
+                <button type="button" id="btn-open-kvkk" class="link-btn" style="font-size:0.78rem;text-decoration:underline">KVKK Aydınlatma Metni</button>'ni okudum; kulüp üyeliği, etkinlik yoklaması ve iletişim amaçlarıyla kişisel verilerimin işlenmesini onaylıyorum. *
+              </span>
+            </label>
+          </div>
           <button type="submit" id="btn-register-submit" class="btn btn-primary btn-full">Hesap Oluştur</button>
         </form>
 
@@ -499,10 +641,10 @@
     <button type="button" id="btn-dismiss-pwa-banner" class="pwa-banner-close" aria-label="Kapat">✕</button>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-  <script defer src="./js/supabase-client.js?v=31"></script>
-  <script defer src="./js/data.js?v=31"></script>
-  <script defer src="./js/app.js?v=31"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script defer src="./js/supabase-client.js?v=32"></script>
+  <script defer src="./js/data.js?v=32"></script>
+  <script defer src="./js/app.js?v=32"></script>
 </body>
 </html>

@@ -15,7 +15,7 @@
       <img src="https://img.shields.io/badge/Yeni%20%C3%9Cye-Hemen%20Kat%C4%B1l-059669?style=for-the-badge" alt="Hemen Katıl" />
     </a>
     <img src="https://img.shields.io/badge/Platform-Web%20%7C%20Android%20%7C%20iOS-0f172a?style=for-the-badge" alt="Platform Desteği" />
-    <img src="https://img.shields.io/badge/S%C3%BCr%C3%BCm-v2.1.0-6d28d9?style=for-the-badge" alt="Sürüm v2.1.0" />
+    <img src="https://img.shields.io/badge/S%C3%BCr%C3%BCm-v2.5.0-6d28d9?style=for-the-badge" alt="Sürüm v2.5.0" />
   </p>
 
   <p>
@@ -29,9 +29,9 @@
 
 ## 🎯 Proje Hakkında
 
-**MCBÜ PİK Portalı**, Manisa Celal Bayar Üniversitesi **Proje ve İnovasyon Kulübü (2021)** için geliştirilmiş hepsi bir arada **resmi tanıtım sitesi ve mobil-öncelikli üye yönetim sistemidir**.
+**MCBÜ PİK Portalı**, Manisa Celal Bayar Üniversitesi **Proje ve İnovasyon Kulübü (2021)** için geliştirilmiş hepsi bir arada **resmi tanıtım sitesi, teknoloji takımları başvuru merkezi ve mobil-öncelikli üye yönetim sistemidir**.
 
-Ziyaretçiler için kulübü tanıtan herkese açık bir vitrin sunarken; kulüp üyeleri ve yetkilileri için dijital QR üye kartı, gezi QR yoklama & dijital imza, canlı sohbet, etkinlik/görev takibi ve yönetim kontrol merkezi özelliklerini tek bir çatı altında toplar.
+Ziyaretçiler için kulübü ve teknoloji takımlarını (**Vorion Robotics**, **A2 Stardust**, **UARTEK Rover Team**) tanıtan herkese açık bir vitrin sunarken; kulüp üyeleri ve yetkilileri için dijital QR üye kartı, gezi QR yoklama & dijital imza, canlı sohbet, akış, etkinlik/görev takibi, resmi sertifika doğrulama ve yönetim kontrol merkezi özelliklerini tek bir çatı altında toplar.
 
 <div align="center">
   <img src="./assets/preview-portal.png" alt="MCBÜ PİK Yönetim Portalı Arayüzü" width="100%" style="border-radius: 14px;" />
@@ -39,22 +39,20 @@ Ziyaretçiler için kulübü tanıtan herkese açık bir vitrin sunarken; kulüp
 
 ---
 
-## ✨ Özellikler (v2.1.0)
+## ✨ Özellikler (v2.5.0)
 
 | Modül | Açıklama |
 | :--- | :--- |
-| **🌐 Herkese Açık Tanıtım Sayfası** | Ziyaretçiler, yeni öğrenciler ve sponsorlar için kulüp vizyonu, **Üye / Yetkili** yapılanması, faaliyetler ve doğrudan portal erişimi. |
+| **🌐 Herkese Açık Tanıtım & Takım Vitrini** | Kulüp vizyonu, **Vorion Robotics**, **A2 Stardust** ve **UARTEK Rover Team** teknik kartları, alt ekipleri, sponsorluk ihtiyaçları ve doğrudan takım başvuru akışı (`?kayit=1&takim=<slug>`). |
+| **🚀 Teknoloji Takımları Merkezi & Rozetler** | Portal içi alt ekip seçmeli takım başvurusu, kaptan/yönetim değerlendirme paneli (`Bekliyor` / `Mülakat` / `Kabul Edildi`) ve kabulde profil + Dijital QR Kartına otomatik takım rozeti. |
 | **📲 iOS & Android Uygulama Kurulumu (PWA)** | Mağaza veya APK dosyası olmadan **Android** (tek dokunuşla kurulum) ve **iOS** (`Paylaş → Ana Ekrana Ekle`) cihazlara tam ekran uygulama olarak kurulur; web tarayıcısından da birebir aynı deneyimle girilir. |
-| **🚌 Gidiş + Dönüş Çift QR Yoklama & Dijital İmza** | Gidişte **Bireysel Sorumluluk Taahhütnamesi**, **Acil Durum İletişim** ve parmakla **dijital imza** alınır; dönüşte **Dönüş QR** (`?donus=...`) ile **"Dönüşte Eksik Olanlar"** listesi anında görülür. |
-| **📋 Başkan & Admin İmza Tutanağı** | Sadece **Başkan ve Admin**, katılımcı imzalarını, dönüş durumunu ve tek tıkla aranabilir acil durum telefonlarını görür; **Excel (CSV)** indirir veya **Yazdırılabilir Tutanak** alır. |
-| **🏆 Otomatik Katılım Sertifikası (PDF / QR)** | QR yoklama ile katılınan her etkinlik/gezi için profil ekranında tek tıkla indirilebilir, QR doğrulamalı **MCBÜ PİK Katılım Belgesi** üretilir. |
-| **📸 Etkinlik Fotoğraf Albümü & 3 Soruluk Anket** | Her etkinlik kartında katılımcıların fotoğraf paylaşabildiği ortak albüm ve 5 yıldızlı memnuniyet anketi. |
-| **🔔 Anlık Bildirimler (Web / Mobil Push)** | Yeni duyuru, etkinlik veya mesaj geldiğinde bildirim izni açık olan cihazlara anında sistem bildirimi gönderilir. |
-| **🖼️ Etkileşimli Profil Fotoğrafı Kırpıcı** | Profil fotoğrafı yüklerken dairesel rehber üzerinde sürükleme, kaydırıcıyla veya iki parmakla (pinch-to-zoom) büyütüp küçültme ve `512×512` yüksek kaliteli kırpma. |
-| **👥 Sadeleştirilmiş Birim Yapısı** | Hızlı ve net koordinasyon için tüm portalda yalnızca **Üye** ve **Yetkili** birimleri kullanılır; detaylı yetkiler çoklu rol sistemi üzerinden yönetilir. |
-| **🎓 Öğrenci No & E-posta Doğrulama** | Her öğrenci kendi öğrenci numarası, e-postası ve şifresiyle kayıt olur; gerçek Supabase e-posta doğrulaması ve şifre sıfırlama desteklenir. |
-| **💬 Canlı Kulüp Sohbeti & DM** | Genel kulüp sohbeti, birebir özel mesajlaşma ve **Admin/Başkan onaylı fotoğraf paylaşımı**. |
-| **🛡️ Admin Kontrol Merkezi** | Canlı istatistikler, üye/rol onayları, fotoğraf moderasyonu, kayıt açma/kapama anahtarı, CSV & JSON tam yedekleme. |
+| **🚌 Gidiş + Dönüş Çift QR Yoklama & Dijital İmza** | Gidişte **Bireysel Sorumluluk Taahhütnamesi**, **Acil Durum İletişim** ve parmakla **dijital imza** PII-korumalı `event_waivers` tablosunda saklanır; dönüşte **Dönüş QR** (`?donus=...`) ile **"Dönüşte Eksik Olanlar"** listesi anında görülür. |
+| **📊 Geçmiş Etkinlikler & Katılım Verileri** | Yalnızca **Admin, Başkan ve Başkan Yardımcısı** geçmiş etkinlik arşivini, kimin katıldığını, bölüm/sınıf/takım dağılımlarını, imza tutanaklarını ve **Excel (CSV)** raporlarını görüntüleyebilir. |
+| **🛡️ Liderliğe Özel Rol Oluşturma & Yetki Ekranı** | **Takım Kaptanı**, **Kaptan Yardımcısı**, takım bazlı kaptanlıklar ve özel roller oluşturma/düzenleme/atama ekranı yalnızca **Admin, Başkan ve Başkan Yardımcısı** yetkisine açıktır. |
+| **🏆 Resmi Katılım Sertifikası & QR Doğrulama** | QR yoklama ile katılınan her etkinlik/gezi için otomatik sertifika üretilir; `?dogrula=PIK-...` bağlantısıyla herkes belgeyi resmi olarak doğrulayabilir. |
+| **🔒 KVKK & Güvenlik Sertleştirmesi** | CSP politikası, HTTPS-only harici link doğrulama, standart üyelere maskelenmiş PII (`public_profiles`), 8+ karakter şifre & KVKK onayı, yetki yükseltme engelleyici DB trigger'ları ve atomik RPC'ler. |
+| **💬 Canlı Kulüp Sohbeti, Akış & DM** | Fotoğraflı kulüp akışı, emoji tepkileri, genel sohbet, grup sohbeti, birebir DM ve yönetim onaylı sohbet fotoğrafı paylaşımı. |
+| **🏛️ Admin Kontrol Merkezi** | Canlı istatistikler, geçmiş etkinlik verileri, üye/rol onayları, fotoğraf moderasyonu, bakım modu, kayıt açma/kapama ve CSV/JSON yedekleme. |
 
 ---
 

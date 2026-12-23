@@ -3016,3 +3016,233 @@ html, body {
   color: var(--brand-primary);
   margin-left: 3px;
 }
+
+/* ==========================================================================
+   TEKNOLOJİ TAKIMLARI (LANDING + PORTAL) & SERTİFİKA DOĞRULAMA
+   ========================================================================== */
+.landing-teams-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+@media (max-width: 980px) {
+  .landing-teams-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.landing-team-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.landing-team-card:hover {
+  transform: translateY(-2px);
+}
+
+.team-accent-blue { border-top: 3px solid #2557e8; }
+.team-accent-purple { border-top: 3px solid #8b5cf6; }
+.team-accent-green { border-top: 3px solid #10b981; }
+
+.landing-team-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.landing-team-head h3 {
+  font-size: 1.08rem;
+  font-weight: 800;
+  margin-top: 4px;
+}
+
+.landing-team-desc {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.landing-team-specs,
+.team-specs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.landing-team-specs {
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 640px) {
+  .team-specs-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.landing-team-specs > div,
+.team-spec-item {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.landing-team-specs span,
+.team-spec-item span {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.landing-team-specs strong,
+.team-spec-item strong {
+  font-size: 0.8rem;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.landing-team-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.landing-team-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.landing-team-chips span {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.landing-team-sponsor {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.landing-team-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.landing-team-footer {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.team-icon-box {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.45rem;
+  flex-shrink: 0;
+}
+
+.team-subteam-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+}
+
+.team-subteam-pill {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.team-subteam-pill strong {
+  font-size: 0.8rem;
+  color: var(--text);
+}
+
+.team-subteam-pill span {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.cert-verify-box {
+  text-align: center;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+
+.cert-verify-box.valid {
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.cert-verify-box.invalid {
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.cert-verify-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  text-align: left;
+}
+
+@media (max-width: 520px) {
+  .cert-verify-meta {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cert-verify-meta > div {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cert-verify-meta span {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.cert-verify-meta strong {
+  font-size: 0.82rem;
+  color: var(--text);
+}
+
