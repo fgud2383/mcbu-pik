@@ -992,4 +992,48 @@ $$;
 
 GRANT EXECUTE ON FUNCTION public.purge_expired_retention_data() TO authenticated;
 
+-- Tablo, sekans ve fonksiyon izinleri (satır düzeyinde erişim RLS politikalarıyla korunur)
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+  public.event_waivers,
+  public.club_teams,
+  public.team_applications,
+  public.workshop_sessions,
+  public.workshop_reservations,
+  public.workshop_keys,
+  public.workshop_key_logs,
+  public.workshop_machines,
+  public.machine_certifications,
+  public.machine_bookings,
+  public.inventory_items,
+  public.inventory_loans,
+  public.workshop_issues,
+  public.workshop_cleaning_roster,
+  public.event_waitlist,
+  public.event_feedback,
+  public.polls,
+  public.poll_votes,
+  public.competition_milestones,
+  public.knowledge_resources,
+  public.project_pitches,
+  public.project_pitch_applicants,
+  public.mechathon_scores,
+  public.career_posts,
+  public.mentorship_pairs,
+  public.handover_packages,
+  public.account_deletion_requests,
+  public.rate_limits,
+  public.security_alerts
+TO authenticated;
+GRANT SELECT ON public.club_teams, public.site_settings TO anon;
+GRANT SELECT ON public.public_profiles TO authenticated;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;
+GRANT EXECUTE ON FUNCTION public.has_workshop_access(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_club_staff(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_club_leadership(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.toggle_event_rsvp(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_member_attendance_stats() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.check_rate_limit(text, integer, integer) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.verify_certificate(text) TO anon, authenticated;
+
 COMMIT;
