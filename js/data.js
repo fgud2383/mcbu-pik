@@ -39,10 +39,12 @@
         'LiPo batarya, şarj cihazları ve karbon/kompozit gövde malzemeleri',
         'PCB üretim, SMD komponent ve 3D yazıcı filament desteği'
       ],
-      socialLinks: {},
+      socialLinks: {
+        instagram: 'https://www.instagram.com/vorionrobotics/'
+      },
       gallery: [
-        { url: './assets/teams/gallery/vorion-iha-prototip.jpg', caption: 'TEKNOFEST İHA Gövde & Prototip Çalışması (Temsili)' },
-        { url: './assets/teams/gallery/vorion-aviyonik-pcb.jpg', caption: 'Aviyonik, PCB Tasarım & Test İstasyonu (Temsili)' }
+        { url: './assets/teams/gallery/vorion-iha-prototip.jpg', caption: 'Vorion İHA — Uçan Kanat Prototip v1' },
+        { url: './assets/teams/gallery/vorion-aviyonik-pcb.jpg', caption: '485g Gövde, XA2212 Motor & Aviyonik Entegrasyonu' }
       ],
       captainId: null,
       recruitingOpen: true

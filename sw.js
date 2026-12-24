@@ -2,18 +2,19 @@
    MCBÜ PİK — Service Worker (PWA Uygulama Desteği)
    ========================================================================== */
 
-const CACHE_NAME = 'mcbu-pik-pwa-v38';
+const CACHE_NAME = 'mcbu-pik-pwa-v39';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/styles.css?v=38',
-  './js/supabase-client.js?v=38',
-  './js/data.js?v=38',
-  './js/i18n.js?v=38',
-  './js/workshop.js?v=38',
-  './js/modules-v3.js?v=38',
-  './js/app.js?v=38',
+  './css/styles.css?v=39',
+  './js/supabase-client.js?v=39',
+  './js/data.js?v=39',
+  './js/i18n.js?v=39',
+  './js/workshop.js?v=39',
+  './js/modules-v3.js?v=39',
+  './js/modules-v4.js?v=39',
+  './js/app.js?v=39',
   './assets/logo.jpg?v=15',
   './assets/teams/vorion-robotics.png',
   './assets/teams/a2-stardust.png',
@@ -74,14 +75,37 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
+// Gerçek Mobil Web Push Bildirimleri (VAPID)
+self.addEventListener('push', (event) => {
+  let data = { title: 'MCBÜ PİK Bildirimi', body: 'Yeni bir güncelleme var.', url: './index.html?portal=1' };
+  try {
+    if (event.data) {
+      const parsed = event.data.json();
+      data = { ...data, ...parsed };
+    }
+  } catch (_) {
+    if (event.data) data.body = event.data.text();
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'MCBÜ PİK', {
+      body: data.body || '',
+      icon: './assets/icon-192.png',
+      badge: './assets/icon-192.png',
+      vibrate: [140, 60, 140],
+      data: { url: data.url || './index.html?portal=1' }
+    })
+  );
+});
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || './index.html?portal=1';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       if (clients.length > 0) {
         return clients[0].focus();
       }
-      return self.clients.openWindow('./index.html?portal=1');
+      return self.clients.openWindow(targetUrl);
     })
   );
 });

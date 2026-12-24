@@ -319,6 +319,7 @@
     const pendingCerts = certs.filter((c) => !c.approved_at);
 
     return `
+      ${global.PikModulesV4 ? global.PikModulesV4.renderFilamentSpoolsCard(ctx) : ''}
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
         <div style="font-size:0.82rem;color:var(--text-secondary)">Cihaz kullanımı için önce dijital İSG talimatını onaylayıp yönetimden yetkinlik rozeti alınmalıdır.</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -806,6 +807,7 @@
         if (!m) return;
         const now = new Date();
         const toLocal = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        const activeSpools = ((ctx.state.v4 && ctx.state.v4.filamentSpools) || []).filter((s) => s.status === 'active');
         ctx.openModal(`🖨️ Cihaz Randevusu — ${m.name}`, `
           <form id="ws-book-machine-form">
             <div class="form-row">
@@ -813,9 +815,18 @@
               <div class="form-group"><label class="form-label">Bitiş *</label><input name="end" type="datetime-local" class="form-input" value="${toLocal(new Date(now.getTime() + 7200000))}" required /></div>
             </div>
             <div class="form-row">
-              <div class="form-group"><label class="form-label">Filament / Malzeme</label><select name="filament" class="form-select"><option value="PLA">PLA</option><option value="PETG">PETG</option><option value="ABS">ABS</option><option value="CF">Karbon Fiber (CF)</option><option value="">Yok / CNC-Lazer</option></select></div>
+              <div class="form-group"><label class="form-label">Filament / Malzeme</label><select name="filament" class="form-select"><option value="PLA">PLA</option><option value="PETG">PETG</option><option value="ABS">ABS</option><option value="CF">Karbon Fiber (CF)</option><option value="">Yok / Lehim-Ölçüm</option></select></div>
               <div class="form-group"><label class="form-label">Tahmini Gramaj (g)</label><input name="grams" type="number" min="0" value="50" class="form-input" /></div>
             </div>
+            ${activeSpools.length ? `
+              <div class="form-group">
+                <label class="form-label">🧵 Makara Seçimi (Otomatik Stok Düşümü)</label>
+                <select name="spoolId" class="form-select">
+                  <option value="">Makara seçme / kendi filamentim</option>
+                  ${activeSpools.map((s) => `<option value="${s.id}">${ctx.escapeHtml(s.name)} — ${ctx.escapeHtml(s.material)} (${s.remaining_grams}g kaldı)</option>`).join('')}
+                </select>
+              </div>
+            ` : ''}
             <div class="form-group"><label class="form-label">Kullanım Amacı *</label><input name="purpose" class="form-input" placeholder="Örn: Rover süspansiyon braketi baskısı" required /></div>
             <button type="submit" class="btn btn-primary btn-full">📅 Randevuyu Onayla</button>
           </form>
@@ -823,6 +834,7 @@
         document.getElementById('ws-book-machine-form')?.addEventListener('submit', async (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
+          const spoolId = fd.get('spoolId') ? fd.get('spoolId').toString() : '';
           const { error } = await ctx.sb.from('machine_bookings').insert({
             machine_id: m.id,
             user_id: ctx.currentUser().id,
@@ -830,13 +842,14 @@
             end_time: new Date(fd.get('end').toString()).toISOString(),
             filament_type: fd.get('filament').toString(),
             estimated_grams: Number(fd.get('grams')) || 0,
+            spool_id: spoolId || null,
             purpose: fd.get('purpose').toString().trim()
           });
           if (error) return ctx.showToast('Randevu alınamadı: ' + error.message);
           await ctx.syncFromCloud();
           ctx.closeModal();
           ctx.renderCurrentView();
-          ctx.showToast('Cihaz randevusu oluşturuldu! 🖨️');
+          ctx.showToast(spoolId ? 'Randevu oluşturuldu & filament stoğu otomatik güncellendi! 🧵' : 'Cihaz randevusu oluşturuldu! 🖨️');
         });
       });
     });
@@ -1061,6 +1074,8 @@
         ctx.showToast('Temizlik nöbeti onaylandı ✓');
       });
     });
+
+    if (global.PikModulesV4) global.PikModulesV4.bindFilamentSpoolsEvents(ctx, content);
   }
 
   global.PikWorkshop = {

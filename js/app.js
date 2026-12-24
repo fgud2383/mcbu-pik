@@ -49,7 +49,14 @@
     clubTeams: PROJECT_TEAMS.map((t) => ({ ...t })),
     teamApplications: [],
     workshop: {},
-    v3: {}
+    v3: {},
+    v4: {
+      teamGallery: [],
+      sponsorshipOffers: [],
+      knowledgeProgress: [],
+      filamentSpools: [],
+      pushSubscriptions: []
+    }
   };
 
   const ui = {
@@ -267,7 +274,8 @@
           requireApproval: setRes.data.require_approval,
           maintenanceBanner: setRes.data.maintenance_banner || '',
           workshopReminderHour: setRes.data.workshop_reminder_hour || '22:00',
-          workshopQrSecret: setRes.data.workshop_qr_secret || ''
+          workshopQrSecret: setRes.data.workshop_qr_secret || '',
+          vapidPublicKey: setRes.data.vapid_public_key || ''
         };
       }
 
@@ -530,6 +538,16 @@
       } else {
         state.workshop = {};
       }
+
+      // v4.0 tabloları (003_v4_platform.sql)
+      const [teamGallery, knowledgeProgress, pushSubscriptions, sponsorshipOffers, filamentSpools] = await Promise.all([
+        safeQ(sb.from('team_gallery_photos').select('*').order('created_at', { ascending: false }).limit(80)),
+        safeQ(sb.from('knowledge_progress').select('*').eq('user_id', state.currentUserId).limit(300)),
+        safeQ(sb.from('push_subscriptions').select('*').eq('user_id', state.currentUserId).limit(20)),
+        isSiteAdmin() ? safeQ(sb.from('sponsorship_offers').select('*').order('created_at', { ascending: false }).limit(100)) : Promise.resolve([]),
+        hasWorkshopAccess() ? safeQ(sb.from('filament_spools').select('*').order('created_at', { ascending: false }).limit(50)) : Promise.resolve([])
+      ]);
+      state.v4 = { teamGallery, knowledgeProgress, pushSubscriptions, sponsorshipOffers, filamentSpools };
     } catch (err) {
       console.error('Supabase senkronizasyon hatası:', err);
     }
@@ -789,12 +807,17 @@
 
   function getClubTeamsList() {
     const raw = (state.clubTeams && state.clubTeams.length) ? state.clubTeams : PROJECT_TEAMS;
+    const cloudGallery = (state.v4 && state.v4.teamGallery) || [];
     return raw.map((t) => {
       const def = PROJECT_TEAMS.find((d) => d.id === t.id) || {};
+      const baseGallery = (Array.isArray(t.gallery) && t.gallery.length) ? t.gallery : (def.gallery || []);
+      const livePhotos = cloudGallery
+        .filter((r) => r.team_id === t.id)
+        .map((r) => ({ id: r.id, url: r.image_url, caption: r.caption || '', isCloud: true }));
       return {
         ...def,
         ...t,
-        gallery: (Array.isArray(t.gallery) && t.gallery.length) ? t.gallery : (def.gallery || [])
+        gallery: [...livePhotos, ...baseGallery]
       };
     });
   }
@@ -2719,6 +2742,7 @@
             ${isClubStaff() && (ev.waitlistCapacity > 0 || waitRows.length > 0) ? `<button type="button" class="btn btn-sm btn-secondary" data-event-wl="${ev.id}">⏳ Yedek (${waitRows.length})</button>` : ''}
             ${isSiteAdmin() ? `<button type="button" class="btn btn-sm btn-primary" data-event-report="${ev.id}">📊 Katılımcılar (${uniqueParticipantCount})</button>` : ''}
             ${isSiteAdmin() ? `<button type="button" class="btn btn-sm btn-outline" data-trip-report="${ev.id}">📋 Yoklama (${waivers.length})</button>` : ''}
+            ${isClubStaff() ? `<button type="button" class="btn btn-sm btn-secondary" data-v4-bulk-certs="${ev.id}">📜 Toplu Belgeler</button>` : ''}
             <button type="button" class="btn btn-sm btn-secondary" data-event-fb="${ev.id}">⭐ Değerlendir</button>
             <button type="button" class="btn btn-sm btn-secondary" data-event-hub="${ev.id}">📸 Albüm</button>
             ${!past ? `<button type="button" class="btn btn-sm ${joined || isWaitlisted ? 'btn-outline' : 'btn-primary'}" data-rsvp="${ev.id}">${joined ? 'Katılımı İptal Et' : isWaitlisted ? 'Yedekten Çık' : (isFull && ev.waitlistCapacity > 0 ? '⏳ Yedek Listeye Gir' : 'Etkinliğe Katıl')}</button>` : ''}
@@ -3120,17 +3144,25 @@
 
               ${(team.gallery || []).length ? `
                 <div style="margin-bottom:12px">
-                  <div class="demo-col-title">📸 Takım Projeleri &amp; Saha Kareleri</div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+                    <div class="demo-col-title" style="margin-bottom:0">📸 Takım Projeleri &amp; Saha Kareleri (${team.gallery.length})</div>
+                    ${canManage ? `<button type="button" class="btn btn-secondary btn-sm" data-v4-upload-gallery="${escapeHtml(team.id)}">📸 + Fotoğraf Yükle</button>` : ''}
+                  </div>
                   <div class="team-gallery-strip ${team.gallery.length === 2 ? 'team-gallery-2' : ''}">
                     ${team.gallery.map((g) => `
-                      <figure class="team-gallery-tile" data-preview-img="${escapeHtml(g.url)}">
+                      <figure class="team-gallery-tile" style="position:relative" data-preview-img="${escapeHtml(g.url)}">
+                        ${g.isCloud && canManage ? `<button type="button" class="icon-btn" data-v4-del-gallery="${escapeHtml(g.id)}" title="Fotoğrafı Sil" style="position:absolute;top:6px;right:6px;width:24px;height:24px;z-index:2;background:rgba(15,23,42,0.85);color:#fff;font-size:0.75rem">✕</button>` : ''}
                         <img src="${escapeHtml(g.url)}" alt="${escapeHtml(g.caption || team.name)}" loading="lazy" />
                         <figcaption>${escapeHtml(g.caption || '')}</figcaption>
                       </figure>
                     `).join('')}
                   </div>
                 </div>
-              ` : ''}
+              ` : (canManage ? `
+                <div style="margin-bottom:12px">
+                  <button type="button" class="btn btn-secondary btn-sm" data-v4-upload-gallery="${escapeHtml(team.id)}">📸 + Takım Galerisine Fotoğraf Yükle</button>
+                </div>
+              ` : '')}
 
               ${(team.techSpecs || []).length ? `
                 <div class="team-specs-grid">
@@ -3992,15 +4024,21 @@
               if (!certEvents.length) {
                 return `<div style="font-size:0.78rem;color:var(--text-muted)">QR yoklama ile katıldığın etkinlik ve gezilerin katılım belgeleri burada otomatik oluşur.</div>`;
               }
-              return certEvents.map((ev) => `
+              return certEvents.map((ev) => {
+                const liUrl = window.PikModulesV4 ? window.PikModulesV4.getLinkedInCertUrl(ev, u) : '';
+                return `
                 <div class="cert-item">
                   <div style="min-width:0">
                     <div style="font-weight:700;font-size:0.84rem">${escapeHtml(ev.title)}</div>
                     <div style="font-size:0.72rem;color:var(--text-muted)">${formatDateTR(ev.date)} • ${escapeHtml(ev.category)}</div>
                   </div>
-                  <button type="button" class="btn btn-primary btn-sm" data-open-cert="${ev.id}">📜 Katılım Belgesi</button>
-                </div>
-              `).join('');
+                  <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
+                    <button type="button" class="btn btn-primary btn-sm" data-open-cert="${ev.id}">📜 Katılım Belgesi</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-v4-copy-cert-url="${ev.id}" title="Doğrulama Bağlantısını Kopyala">🔗 Link</button>
+                    ${liUrl ? `<a href="${escapeHtml(liUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" title="LinkedIn Profiline Ekle">💼 LinkedIn</a>` : ''}
+                  </div>
+                </div>`;
+              }).join('');
             })()}
           </div>
 
@@ -5776,6 +5814,35 @@
       if (team) openTeamApplicationsModal(team);
     }));
 
+    content.querySelectorAll('[data-v4-upload-gallery]').forEach((el) => el.addEventListener('click', () => {
+      const team = getClubTeamsList().find((t) => t.id === el.getAttribute('data-v4-upload-gallery'));
+      if (team && window.PikModulesV4) window.PikModulesV4.openTeamGalleryUploadModal(getV3Context(), team);
+    }));
+
+    content.querySelectorAll('[data-v4-del-gallery]').forEach((el) => el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const pid = el.getAttribute('data-v4-del-gallery');
+      if (pid && window.PikModulesV4) window.PikModulesV4.deleteTeamGalleryPhoto(getV3Context(), pid);
+    }));
+
+    content.querySelectorAll('[data-v4-bulk-certs]').forEach((el) => el.addEventListener('click', () => {
+      const ev = state.events.find((x) => x.id === el.getAttribute('data-v4-bulk-certs'));
+      if (ev && window.PikModulesV4) window.PikModulesV4.openBulkCertificatesModal(getV3Context(), ev);
+    }));
+
+    content.querySelectorAll('[data-v4-copy-cert-url]').forEach((el) => el.addEventListener('click', async () => {
+      const ev = state.events.find((x) => x.id === el.getAttribute('data-v4-copy-cert-url'));
+      const u = currentUser();
+      if (!ev || !u || !window.PikModulesV4) return;
+      const url = window.PikModulesV4.getCertVerifyUrl(ev, u);
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast('Katılım Belgesi doğrulama linki kopyalandı! 🔗');
+      } catch (_) {
+        prompt('Doğrulama Bağlantısı:', url);
+      }
+    }));
+
     content.querySelectorAll('[data-jump-team]').forEach((el) => el.addEventListener('click', () => {
       ui.activeTab = 'members';
       ui.memberSubTab = 'list';
@@ -6496,6 +6563,8 @@
     });
     window.PikI18n?.applyStaticDom();
     window.PikModulesV3?.initSiteFeedbackWidget(getV3Context);
+    window.PikModulesV4?.initLandingSponsorForm(getV3Context);
+    if (sb) window.PikModulesV4?.hydrateLandingTeamGalleries(sb);
     document.getElementById('btn-notifs').addEventListener('click', openNotificationsModal);
     document.getElementById('btn-profile-shortcut').addEventListener('click', () => {
       ui.activeTab = 'profile';

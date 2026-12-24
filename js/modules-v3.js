@@ -278,6 +278,8 @@
   // ========================================================================
   // 3. KÜTÜPHANE, FİKİR PAZARI, YARIŞMA MİLESTONE, ANKETLER & MEZUN AĞI
   // ========================================================================
+  let wikiFilterMode = 'all';
+
   function renderHubView(ctx) {
     const v3 = ctx.state.v3 || {};
     const wikiCount = (v3.wiki || []).length;
@@ -290,12 +292,13 @@
       <div class="section-header">
         <div>
           <h2 class="section-title">${ctx.t('hub_title', '📚 Bilgi, Fikir, Yarışma & Mezun Ağı')}</h2>
-          <p style="font-size:0.8rem;color:var(--text-muted)">${ctx.t('hub_sub', 'Teknik Wiki, MECHATHON Fikir Pazarı, Yarışma Milestone Takibi, Canlı Anketler ve Alumni Kariyer Panosu')}</p>
+          <p style="font-size:0.8rem;color:var(--text-muted)">${ctx.t('hub_sub', 'Teknik Wiki, MECHATHON Fikir Pazarı, Liderlik Tablosu, Canlı Anketler ve Alumni Kariyer Panosu')}</p>
         </div>
       </div>
 
       <div class="sub-tabs">
         <button type="button" class="sub-tab ${hubSubTab === 'wiki' ? 'active' : ''}" data-hubsub="wiki">📚 Teknik Wiki (${wikiCount})</button>
+        <button type="button" class="sub-tab ${hubSubTab === 'leaderboard' ? 'active' : ''}" data-hubsub="leaderboard">🏆 Liderlik & Rozetler</button>
         <button type="button" class="sub-tab ${hubSubTab === 'pitches' ? 'active' : ''}" data-hubsub="pitches">💡 Fikir & MECHATHON (${pitchCount})</button>
         <button type="button" class="sub-tab ${hubSubTab === 'milestones' ? 'active' : ''}" data-hubsub="milestones">🏁 Milestone (${msCount})</button>
         <button type="button" class="sub-tab ${hubSubTab === 'polls' ? 'active' : ''}" data-hubsub="polls">📊 Anketler (${pollCount})</button>
@@ -303,6 +306,7 @@
       </div>
 
       ${hubSubTab === 'wiki' ? renderWikiTab(ctx) : ''}
+      ${hubSubTab === 'leaderboard' && global.PikModulesV4 ? global.PikModulesV4.renderLeaderboardView(ctx) : ''}
       ${hubSubTab === 'pitches' ? renderPitchesTab(ctx) : ''}
       ${hubSubTab === 'milestones' ? renderMilestonesTab(ctx) : ''}
       ${hubSubTab === 'polls' ? renderPollsTab(ctx) : ''}
@@ -311,26 +315,44 @@
   }
 
   function renderWikiTab(ctx) {
+    const me = ctx.currentUser();
+    const myProg = (ctx.state.v4?.knowledgeProgress || []).filter((p) => p.user_id === me.id);
+    const progMap = Object.fromEntries(myProg.map((p) => [p.resource_id, p]));
     const list = ((ctx.state.v3 && ctx.state.v3.wiki) || []).filter((w) => {
       const q = wikiQuery.trim().toLowerCase();
-      return !q || w.title.toLowerCase().includes(q) || w.category.toLowerCase().includes(q) || (w.summary || '').toLowerCase().includes(q);
+      const qOk = !q || w.title.toLowerCase().includes(q) || w.category.toLowerCase().includes(q) || (w.summary || '').toLowerCase().includes(q);
+      if (!qOk) return false;
+      const pr = progMap[w.id];
+      if (wikiFilterMode === 'fav') return Boolean(pr?.is_favorite);
+      if (wikiFilterMode === 'done') return Boolean(pr?.is_completed);
+      return true;
     });
     const isStaff = ctx.isClubStaff();
     const isAdmin = ctx.isSiteAdmin();
 
     return `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-        <div class="search-box" style="flex:1;margin:0"><input type="search" id="v3-wiki-search" placeholder="SolidWorks, Altium, STM32, OpenRocket, KTR şablonu ara..." value="${ctx.escapeHtml(wikiQuery)}" /></div>
-        ${isStaff ? `<button type="button" class="btn btn-primary btn-sm" id="v3-btn-add-wiki">+ Kaynak Ekle</button>` : ''}
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <div class="search-box" style="flex:1;margin:0"><input type="search" id="v3-wiki-search" placeholder="Yapay Zeka, Prompt, SolidWorks, Altium, Arduino, ESP32, Mantık Devreleri ara..." value="${ctx.escapeHtml(wikiQuery)}" /></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${isStaff ? `<button type="button" class="btn btn-secondary btn-sm" id="v4-btn-upload-wiki-pdf">📄 + PDF Yükle</button>` : ''}
+          ${isStaff ? `<button type="button" class="btn btn-primary btn-sm" id="v3-btn-add-wiki">+ Link Ekle</button>` : ''}
+        </div>
+      </div>
+      <div class="filter-row" style="margin-bottom:10px">
+        <button type="button" class="chip ${wikiFilterMode === 'all' ? 'active' : ''}" data-wiki-fmode="all">📚 Tümü</button>
+        <button type="button" class="chip ${wikiFilterMode === 'fav' ? 'active' : ''}" data-wiki-fmode="fav">⭐ Favorilerim (${myProg.filter((p) => p.is_favorite).length})</button>
+        <button type="button" class="chip ${wikiFilterMode === 'done' ? 'active' : ''}" data-wiki-fmode="done">✅ Tamamladıklarım (${myProg.filter((p) => p.is_completed).length})</button>
       </div>
       <div class="grid-2">
         ${list.length ? list.map((w) => {
           const safeUrl = ctx.safeExternalUrl(w.external_url);
+          const pr = progMap[w.id] || {};
           return `
             <article class="card">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px">
                 <div style="display:flex;gap:5px;flex-wrap:wrap">
                   ${w.is_pinned ? `<span class="badge badge-amber">📌 Sabit</span>` : ''}
+                  ${pr.is_completed ? `<span class="badge badge-green">✅ Tamamlandı</span>` : ''}
                   <span class="badge badge-blue">${ctx.escapeHtml(w.category)}</span>
                   <span class="badge badge-gray">${ctx.escapeHtml(w.resource_type)}</span>
                 </div>
@@ -340,10 +362,12 @@
               <p style="font-size:0.82rem;color:var(--text-secondary);line-height:1.5;margin-bottom:8px">${ctx.escapeHtml(w.summary || w.content_md || '')}</p>
               <div style="display:flex;gap:6px;flex-wrap:wrap">
                 ${safeUrl ? `<a href="${ctx.escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">🔗 Kaynağı Aç</a>` : ''}
+                <button type="button" class="btn ${pr.is_favorite ? 'btn-primary' : 'btn-outline'} btn-sm" data-v4-wiki-fav="${w.id}">${pr.is_favorite ? '⭐ Favori' : '☆ Favori'}</button>
+                <button type="button" class="btn ${pr.is_completed ? 'btn-primary' : 'btn-outline'} btn-sm" data-v4-wiki-done="${w.id}">${pr.is_completed ? '✅ Tamamlandı' : '✓ Tamamladım'}</button>
                 ${isAdmin ? `<button type="button" class="btn btn-outline btn-sm" data-pin-wiki="${w.id}">${w.is_pinned ? 'Sabiti Kaldır' : '📌 Sabitle'}</button>` : ''}
               </div>
             </article>`;
-        }).join('') : `<div class="empty-state" style="grid-column:1/-1">Henüz teknik kaynak eklenmedi. SolidWorks, Altium, STM32 ve KTR/ÖTR şablonları burada toplanır.</div>`}
+        }).join('') : `<div class="empty-state" style="grid-column:1/-1">Eşleşen eğitim kaynağı bulunamadı.</div>`}
       </div>`;
   }
 
@@ -593,6 +617,20 @@
       await ctx.sb.from('knowledge_resources').delete().eq('id', btn.getAttribute('data-del-wiki'));
       await ctx.syncFromCloud();
       ctx.renderCurrentView();
+    }));
+
+    document.getElementById('v4-btn-upload-wiki-pdf')?.addEventListener('click', () => {
+      if (global.PikModulesV4) global.PikModulesV4.openWikiPdfUploadModal(ctx);
+    });
+    content.querySelectorAll('[data-wiki-fmode]').forEach((btn) => btn.addEventListener('click', () => {
+      wikiFilterMode = btn.getAttribute('data-wiki-fmode') || 'all';
+      ctx.renderCurrentView();
+    }));
+    content.querySelectorAll('[data-v4-wiki-fav]').forEach((btn) => btn.addEventListener('click', () => {
+      if (global.PikModulesV4) global.PikModulesV4.toggleWikiProgress(ctx, btn.getAttribute('data-v4-wiki-fav'), 'favorite');
+    }));
+    content.querySelectorAll('[data-v4-wiki-done]').forEach((btn) => btn.addEventListener('click', () => {
+      if (global.PikModulesV4) global.PikModulesV4.toggleWikiProgress(ctx, btn.getAttribute('data-v4-wiki-done'), 'completed');
     }));
 
     // Fikir Pazarı & MECHATHON
@@ -1037,7 +1075,8 @@
               </div>`).join('') : `<div style="font-size:0.78rem;color:var(--text-muted)">Henüz devir-teslim paketi oluşturulmadı.</div>`}
           </div>
         </div>
-      </div>`;
+      </div>
+      ${global.PikModulesV4 ? global.PikModulesV4.renderSponsorCrmCard(ctx) : ''}`;
   }
 
   function bindLeadershipSuite(ctx, content) {
@@ -1153,6 +1192,8 @@
       await ctx.syncFromCloud();
       ctx.renderCurrentView();
     }));
+
+    if (global.PikModulesV4) global.PikModulesV4.bindSponsorCrmEvents(ctx, content);
   }
 
   // ========================================================================
@@ -1162,6 +1203,8 @@
     const u = ctx.currentUser();
     const prefs = (u && u.notificationPrefs) || { events: true, announcements: true, chat: true, teams: true, workshop: true, polls: true, quiet_start: '23:00', quiet_end: '08:00' };
     return `
+      ${global.PikModulesV4 ? global.PikModulesV4.renderLearningProgressCard(ctx) : ''}
+      ${global.PikModulesV4 ? global.PikModulesV4.renderWebPushCard(ctx) : ''}
       <div class="card">
         <h3 style="font-size:0.95rem;font-weight:800;margin-bottom:8px">🔔 Bildirim Tercihleri & Sessiz Saatler</h3>
         <form id="v3-notif-prefs-form">
@@ -1192,6 +1235,7 @@
   }
 
   function bindProfileV3Events(ctx) {
+    if (global.PikModulesV4) global.PikModulesV4.bindWebPushEvents(ctx);
     document.getElementById('v3-notif-prefs-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
