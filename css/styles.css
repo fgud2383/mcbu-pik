@@ -3462,10 +3462,10 @@ html, body {
   max-height: min(520px, calc(100vh - 110px));
   display: flex;
   flex-direction: column;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
   border-radius: 18px;
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55);
   overflow: hidden;
 }
 
@@ -3476,7 +3476,7 @@ html, body {
   gap: 10px;
   padding: 12px 14px;
   border-bottom: 1px solid var(--border);
-  background: var(--bg-elevated);
+  background: var(--bg-subtle);
 }
 
 .site-fb-head strong {
@@ -3496,6 +3496,7 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 7px;
+  background: var(--bg-elevated);
   border-bottom: 1px solid var(--border);
 }
 
@@ -3506,6 +3507,7 @@ html, body {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--text-muted);
+  background: var(--bg-elevated);
 }
 
 .site-fb-list {
@@ -3515,13 +3517,14 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  background: var(--bg-elevated);
 }
 
 .site-fb-item {
   padding: 9px 10px;
   border-radius: 11px;
   border: 1px solid var(--border);
-  background: var(--bg-elevated);
+  background: var(--bg-subtle);
   font-size: 0.78rem;
 }
 
