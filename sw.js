@@ -2,22 +2,24 @@
    MCBÜ PİK — Service Worker (PWA Uygulama Desteği)
    ========================================================================== */
 
-const CACHE_NAME = 'mcbu-pik-pwa-v37';
+const CACHE_NAME = 'mcbu-pik-pwa-v38';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/styles.css?v=37',
-  './js/supabase-client.js?v=37',
-  './js/data.js?v=37',
-  './js/i18n.js?v=37',
-  './js/workshop.js?v=37',
-  './js/modules-v3.js?v=37',
-  './js/app.js?v=37',
+  './css/styles.css?v=38',
+  './js/supabase-client.js?v=38',
+  './js/data.js?v=38',
+  './js/i18n.js?v=38',
+  './js/workshop.js?v=38',
+  './js/modules-v3.js?v=38',
+  './js/app.js?v=38',
   './assets/logo.jpg?v=15',
   './assets/teams/vorion-robotics.png',
   './assets/teams/a2-stardust.png',
   './assets/teams/uartek-rover.png',
+  './assets/teams/gallery/vorion-iha-prototip.jpg',
+  './assets/teams/gallery/vorion-aviyonik-pcb.jpg',
   './assets/teams/gallery/stardust-a2-roket.jpg',
   './assets/teams/gallery/stardust-ileri-roket.jpg',
   './assets/teams/gallery/stardust-cop31.jpg',

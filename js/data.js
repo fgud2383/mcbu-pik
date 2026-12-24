@@ -40,6 +40,10 @@
         'PCB üretim, SMD komponent ve 3D yazıcı filament desteği'
       ],
       socialLinks: {},
+      gallery: [
+        { url: './assets/teams/gallery/vorion-iha-prototip.jpg', caption: 'TEKNOFEST İHA Gövde & Prototip Çalışması (Temsili)' },
+        { url: './assets/teams/gallery/vorion-aviyonik-pcb.jpg', caption: 'Aviyonik, PCB Tasarım & Test İstasyonu (Temsili)' }
+      ],
       captainId: null,
       recruitingOpen: true
     },
