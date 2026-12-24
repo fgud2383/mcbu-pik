@@ -2,7 +2,7 @@
    MCBÜ PİK — Service Worker (PWA Uygulama Desteği)
    ========================================================================== */
 
-const CACHE_NAME = 'mcbu-pik-pwa-v41';
+const CACHE_NAME = 'mcbu-pik-pwa-v42';
 const STATIC_ASSETS = [
   './',
   './index.html',

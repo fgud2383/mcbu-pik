@@ -643,14 +643,101 @@
         if (careers) state.v3.careers = careers;
         return;
       }
+      if (slice === 'feed') {
+        const posts = await safeQ(sb.from('posts').select('*').order('created_at', { ascending: false }).limit(80));
+        if (posts) {
+          state.posts = posts.map((p) => {
+            const urls = Array.isArray(p.image_urls) && p.image_urls.length ? p.image_urls : (p.image_url ? [p.image_url] : []);
+            return {
+              id: p.id, authorId: p.author_id, caption: p.caption || '', imageUrl: urls[0] || '', imageUrls: urls,
+              likes: Array.isArray(p.likes) ? p.likes : [],
+              reactions: p.reactions && typeof p.reactions === 'object' ? p.reactions : {},
+              comments: Array.isArray(p.comments) ? p.comments : [], createdAt: p.created_at
+            };
+          });
+        }
+        return;
+      }
+      if (slice === 'announcements') {
+        const anns = await safeQ(sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(50));
+        if (anns) {
+          state.announcements = anns.map((a) => ({
+            id: a.id, title: a.title, body: a.body, priority: a.priority, authorId: a.author_id, likes: a.likes || [], createdAt: a.created_at
+          }));
+        }
+        return;
+      }
+      if (slice === 'tasks') {
+        const [tasks, boards] = await Promise.all([
+          safeQ(sb.from('tasks').select('*').order('created_at', { ascending: false }).limit(100)),
+          safeQ(sb.from('project_boards').select('*').order('created_at', { ascending: false }).limit(60))
+        ]);
+        if (tasks) {
+          state.tasks = tasks.map((t) => ({
+            id: t.id, title: t.title, description: t.description, team: t.team || 'Üye',
+            assigneeId: t.assignee_id, priority: t.priority, status: t.status, dueDate: t.due_date || ''
+          }));
+        }
+        if (boards) {
+          state.projectBoards = boards.map((b) => ({
+            id: b.id, authorId: b.author_id, title: b.title, category: b.category || 'TEKNOFEST',
+            neededRoles: b.needed_roles || '', description: b.description || '',
+            applicants: Array.isArray(b.applicants) ? b.applicants : [], status: b.status || 'open', createdAt: b.created_at
+          }));
+        }
+        return;
+      }
+      if (slice === 'events') {
+        const [evs, wl] = await Promise.all([
+          safeQ(sb.from('events').select('*').order('event_date', { ascending: true }).limit(50)),
+          safeQ(sb.from('event_waitlist').select('*').order('joined_at', { ascending: true }).limit(300))
+        ]);
+        if (evs) {
+          state.events = evs.map((e) => ({
+            id: e.id, title: e.title, category: e.category, date: e.event_date, time: e.event_time,
+            location: e.location, capacity: e.capacity, description: e.description,
+            attendees: e.attendees || [], waitlistCapacity: Number(e.waitlist_capacity) || 0, status: e.status
+          }));
+        }
+        if (wl) state.v3.waitlist = wl;
+        return;
+      }
       await syncFromCloud();
     } catch (_) {
       await syncFromCloud();
     }
   }
 
-  async function sendLiveNotification(title, body) {
+  function isInQuietHours(prefs) {
+    if (!prefs || !prefs.quiet_start || !prefs.quiet_end) return false;
+    const toMins = (hhmm) => {
+      const parts = String(hhmm).split(':');
+      if (parts.length < 2) return null;
+      return Number(parts[0]) * 60 + Number(parts[1]);
+    };
+    const start = toMins(prefs.quiet_start);
+    const end = toMins(prefs.quiet_end);
+    if (start === null || end === null || start === end) return false;
+    const now = new Date();
+    const cur = now.getHours() * 60 + now.getMinutes();
+    if (start < end) return cur >= start && cur < end;
+    return cur >= start || cur < end;
+  }
+
+  function canNotifyCategory(category) {
+    if (!isNotifsEnabled()) return false;
+    const u = currentUser();
+    const prefs = u && u.notificationPrefs;
+    if (prefs) {
+      if (category && prefs[category] === false) return false;
+      if (isInQuietHours(prefs)) return false;
+    }
+    return true;
+  }
+
+  async function sendLiveNotification(title, body, category) {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    if (category && !canNotifyCategory(category)) return;
     try {
       const reg = await navigator.serviceWorker?.getRegistration();
       if (reg && reg.showNotification) {
@@ -663,6 +750,21 @@
       } else {
         new Notification(title, { body, icon: './assets/icon-192.png' });
       }
+    } catch (_) {}
+  }
+
+  // Gerçek Mobil Web Push tetikleyicisi (Supabase Edge Function: send-web-push)
+  function sendWebPush(userIds, title, body, url) {
+    if (!sb || !state.currentUserId) return;
+    try {
+      sb.functions.invoke('send-web-push', {
+        body: {
+          user_ids: Array.isArray(userIds) ? userIds : [],
+          title: String(title || 'MCBÜ PİK').slice(0, 100),
+          body: String(body || '').slice(0, 240),
+          url: url || './index.html?portal=1'
+        }
+      }).catch(() => {});
     } catch (_) {}
   }
 
@@ -691,54 +793,56 @@
     return ('Notification' in window) && Notification.permission === 'granted' && localStorage.getItem('mcbu_pik_notifs') !== 'off';
   }
 
+  function teardownRealtimeChat() {
+    if (sb && realtimeChannel) {
+      try { sb.removeChannel(realtimeChannel); } catch (_) {}
+      realtimeChannel = null;
+    }
+  }
+
   function setupRealtimeChat() {
     if (!sb || realtimeChannel) return;
     realtimeChannel = sb
       .channel('pik-messages-live')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, async (payload) => {
-        const { data } = await sb.from('messages').select('*').order('created_at', { ascending: true }).limit(200);
-        if (data) {
-          state.messages = data.map((m) => ({
-            id: m.id,
-            senderId: m.sender_id,
-            recipientId: m.recipient_id,
-            groupId: m.group_id || null,
-            body: m.body || '',
-            imageUrl: m.image_url || '',
-            imageApproved: m.image_approved !== false,
-            createdAt: m.created_at
-          }));
-          if (payload.eventType === 'INSERT' && payload.new && payload.new.sender_id !== state.currentUserId && isNotifsEnabled()) {
-            const sender = state.users.find((u) => u.id === payload.new.sender_id);
-            sendLiveNotification('MCBÜ PİK — Yeni Mesaj', `${sender ? sender.name : 'Bir üye'}: ${payload.new.body || '📷 Fotoğraf gönderdi'}`);
+        await syncSlice('chat');
+        const msg = payload.new;
+        if (payload.eventType === 'INSERT' && msg && msg.sender_id !== state.currentUserId) {
+          const isForMe =
+            (!msg.recipient_id && !msg.group_id) ||
+            msg.recipient_id === state.currentUserId ||
+            (msg.group_id && (state.chatGroups || []).some((g) => g.id === msg.group_id && (g.memberIds || []).includes(state.currentUserId)));
+          if (isForMe) {
+            const sender = state.users.find((u) => u.id === msg.sender_id);
+            sendLiveNotification('MCBÜ PİK — Yeni Mesaj', `${sender ? sender.name : 'Bir üye'}: ${msg.body || '📷 Fotoğraf gönderdi'}`, 'chat');
           }
-          if (ui.activeTab === 'messages' || ui.activeTab === 'admin') renderCurrentView();
-          renderShellChrome();
         }
+        if (ui.activeTab === 'messages' || ui.activeTab === 'admin') renderCurrentView();
+        renderShellChrome();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_groups' }, async () => {
-        await syncFromCloud();
+        await syncSlice('chat');
         if (ui.activeTab === 'messages') renderCurrentView();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, async () => {
-        await syncFromCloud();
+        await syncSlice('feed');
         if (ui.activeTab === 'feed' || ui.activeTab === 'profile') renderCurrentView();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'project_boards' }, async () => {
-        await syncFromCloud();
+        await syncSlice('tasks');
         if (ui.activeTab === 'tasks') renderCurrentView();
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcements' }, async (payload) => {
-        await syncFromCloud();
-        if (isNotifsEnabled() && payload.new) {
-          sendLiveNotification('MCBÜ PİK — Yeni Duyuru 📢', payload.new.title || 'Yeni kulüp duyurusu yayınlandı.');
+        await syncSlice('announcements');
+        if (payload.new) {
+          sendLiveNotification('MCBÜ PİK — Yeni Duyuru 📢', payload.new.title || 'Yeni kulüp duyurusu yayınlandı.', 'announcements');
         }
         if (ui.activeTab === 'dashboard') renderCurrentView();
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'events' }, async (payload) => {
-        await syncFromCloud();
-        if (isNotifsEnabled() && payload.new) {
-          sendLiveNotification('MCBÜ PİK — Yeni Etkinlik 📅', payload.new.title || 'Yeni bir etkinlik veya gezi eklendi.');
+        await syncSlice('events');
+        if (payload.new) {
+          sendLiveNotification('MCBÜ PİK — Yeni Etkinlik 📅', payload.new.title || 'Yeni bir etkinlik veya gezi eklendi.', 'events');
         }
         if (ui.activeTab === 'events' || ui.activeTab === 'dashboard') renderCurrentView();
       })
@@ -878,6 +982,7 @@
       logAudit,
       syncFromCloud,
       syncSlice,
+      sendWebPush,
       renderCurrentView,
       t: (k, fb) => (i18n ? i18n.t(k, fb) : (fb || k))
     };
@@ -1889,9 +1994,25 @@
     return signingInPromise;
   }
 
-  async function logout() {
-    if (sb) await sb.auth.signOut();
+  function clearSensitiveState() {
     state.currentUserId = null;
+    state.users = [];
+    state.messages = [];
+    state.chatGroups = [];
+    state.waivers = [];
+    state.returnCheckins = [];
+    state.auditLogs = [];
+    state.roleRequests = [];
+    state.teamApplications = [];
+    state.workshop = {};
+    state.v3 = {};
+    state.v4 = { teamGallery: [], sponsorshipOffers: [], knowledgeProgress: [], filamentSpools: [], pushSubscriptions: [] };
+  }
+
+  async function logout() {
+    teardownRealtimeChat();
+    if (sb) await sb.auth.signOut();
+    clearSensitiveState();
     closeModal();
     showAuthPanel('login-form');
     renderApp();
@@ -2695,8 +2816,8 @@
           const g = window.PikModulesV4.computeMemberGamification(ctx, u);
           return {
             user: u,
-            score: g.points,
-            badges: (g.badges || []).map((b) => b.label)
+            score: Number(g.score) || 0,
+            badges: Array.isArray(g.badges) ? g.badges : []
           };
         })
         .sort((a, b) => b.score - a.score);
@@ -5635,15 +5756,18 @@
     document.getElementById('modal-ann-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
+      const title = fd.get('title').toString().trim();
+      const body = fd.get('body').toString().trim();
       await sb.from('announcements').insert({
-        title: fd.get('title').toString().trim(),
-        body: fd.get('body').toString().trim(),
+        title,
+        body,
         priority: fd.get('priority').toString(),
         author_id: currentUser().id,
         likes: [currentUser().id]
       });
-      await logAudit('Duyuru', `Yeni duyuru: ${fd.get('title')}`);
-      await syncFromCloud();
+      sendWebPush([], `📢 ${title}`, body, './index.html?portal=1');
+      await logAudit('Duyuru', `Yeni duyuru: ${title}`);
+      await syncSlice('announcements');
       closeModal();
       renderCurrentView();
       showToast('Duyuru paylaşıldı.');
@@ -5767,19 +5891,9 @@
       });
     }
 
-    content.querySelectorAll('[data-qr-checkin]').forEach((el) => el.addEventListener('click', () => {
-      const ev = state.events.find((x) => x.id === el.getAttribute('data-qr-checkin'));
-      if (ev) openQrCheckinModal(ev);
-    }));
-
     content.querySelectorAll('[data-trip-qr-share]').forEach((el) => el.addEventListener('click', () => {
       const ev = state.events.find((x) => x.id === el.getAttribute('data-trip-qr-share'));
       if (ev) openTripQrShareModal(ev);
-    }));
-
-    content.querySelectorAll('[data-trip-waiver]').forEach((el) => el.addEventListener('click', () => {
-      const ev = state.events.find((x) => x.id === el.getAttribute('data-trip-waiver'));
-      if (ev) openTripWaiverSignModal(ev);
     }));
 
     content.querySelectorAll('[data-trip-report]').forEach((el) => el.addEventListener('click', () => {
@@ -5822,7 +5936,7 @@
       if (!await window.PikDialog.confirm('Bu grup sohbetini ve mesajlarını silmek istediğinize emin misiniz?')) return;
       await sb.from('chat_groups').delete().eq('id', el.getAttribute('data-del-group'));
       ui.chatGroupId = null;
-      await syncFromCloud();
+      await syncSlice('chat');
       renderCurrentView();
       showToast('Grup sohbeti silindi.');
     }));
@@ -5837,12 +5951,21 @@
         const body = inp.value.trim();
         if (!body) return;
         inp.value = '';
+        const me = currentUser();
         await sb.from('messages').insert({
-          sender_id: currentUser().id,
+          sender_id: me.id,
           recipient_id: ui.chatGroupId ? null : (ui.chatPeerId || null),
           group_id: ui.chatGroupId || null,
           body
         });
+        if (ui.chatPeerId) {
+          sendWebPush([ui.chatPeerId], `💬 ${me.name}`, body, './index.html?portal=1');
+        } else if (ui.chatGroupId) {
+          const grp = (state.chatGroups || []).find((g) => g.id === ui.chatGroupId);
+          if (grp && Array.isArray(grp.memberIds) && grp.memberIds.length) {
+            sendWebPush(grp.memberIds.filter((id) => id !== me.id), `💬 ${grp.name} — ${me.name}`, body, './index.html?portal=1');
+          }
+        }
         await syncSlice('chat');
         renderCurrentView();
       });
@@ -6714,7 +6837,8 @@
             handleSignedIn(session.user);
           }, 0);
         } else if (event === 'SIGNED_OUT' && authBootstrapped) {
-          state.currentUserId = null;
+          teardownRealtimeChat();
+          clearSensitiveState();
           renderApp();
         }
       });

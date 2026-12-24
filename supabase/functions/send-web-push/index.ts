@@ -1,8 +1,7 @@
 // Supabase Edge Function: send-web-push
 // Gerçek Mobil Web Push Bildirimleri (VAPID) — Site kapalıyken telefona bildirim gönderir.
-// Kurulum:
-//   supabase secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:mcbuprojeveinovasyon@gmail.com
-//   supabase functions deploy send-web-push
+// Yalnızca oturum açmış (geçerli JWT'li) kulüp üyeleri tarafından çağrılabilir;
+// toplu bildirim (user_ids boş) yalnızca yetkili/yönetim tarafından gönderilebilir.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.4';
 import webpush from 'npm:web-push@3.6.7';
@@ -31,23 +30,55 @@ Deno.serve(async (req) => {
       );
     }
 
+    const authHeader = req.headers.get('Authorization') || '';
+    const jwt = authHeader.replace(/^Bearer\s+/i, '').trim();
+    if (!jwt) {
+      return new Response(JSON.stringify({ error: 'Yetkisiz istek' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const adminClient = createClient(supabaseUrl, serviceRoleKey);
+    const { data: userData, error: userErr } = await adminClient.auth.getUser(jwt);
+    if (userErr || !userData?.user) {
+      return new Response(JSON.stringify({ error: 'Geçersiz oturum' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const callerId = userData.user.id;
+    const { user_ids, title, body, url } = await req.json();
+
+    // Toplu bildirim (user_ids verilmemişse) yalnızca kulüp yetkilisi/yönetimi gönderebilir
+    const isBroadcast = !Array.isArray(user_ids) || user_ids.length === 0;
+    if (isBroadcast) {
+      const { data: isStaff } = await adminClient.rpc('is_club_staff', { p_uid: callerId });
+      if (!isStaff) {
+        return new Response(JSON.stringify({ error: 'Toplu bildirim yetkiniz yok' }), {
+          status: 403,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+    }
+
     webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
 
-    const { user_ids, title, body, url } = await req.json();
-    const adminClient = createClient(supabaseUrl, serviceRoleKey);
-
     let query = adminClient.from('push_subscriptions').select('*');
-    if (Array.isArray(user_ids) && user_ids.length > 0) {
-      query = query.in('user_id', user_ids);
+    if (!isBroadcast) {
+      query = query.in('user_id', user_ids.filter((id: string) => id && id !== callerId));
+    } else {
+      query = query.neq('user_id', callerId);
     }
 
     const { data: subs, error } = await query;
     if (error) throw error;
 
     const payload = JSON.stringify({
-      title: title || 'MCBÜ PİK Bildirimi',
-      body: body || '',
-      url: url || './index.html?portal=1',
+      title: String(title || 'MCBÜ PİK Bildirimi').slice(0, 100),
+      body: String(body || '').slice(0, 240),
+      url: String(url || './index.html?portal=1').slice(0, 200),
     });
 
     let sent = 0;

@@ -337,7 +337,7 @@
           created_by: ctx.currentUser().id
         });
         if (insErr) throw insErr;
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice('wiki') : ctx.syncFromCloud());
         ctx.closeModal();
         ctx.renderCurrentView();
         ctx.showToast('PDF ders notu kütüphaneye yüklendi! 📄');
@@ -363,7 +363,7 @@
       updated_at: new Date().toISOString()
     }, { onConflict: 'resource_id,user_id' });
     if (error) return ctx.showToast('Güncellenemedi: ' + error.message);
-    await ctx.syncFromCloud();
+    await (ctx.syncSlice ? ctx.syncSlice('wiki') : ctx.syncFromCloud());
     ctx.renderCurrentView();
     if (field === 'completed') ctx.showToast(nextDone ? 'Kaynak tamamlandı olarak işaretlendi! ✅' : 'Tamamlandı işareti kaldırıldı.');
     else ctx.showToast(nextFav ? 'Favorilere eklendi ⭐' : 'Favorilerden çıkarıldı.');
@@ -476,7 +476,7 @@
           cost_per_kg: Number(fd.get('cost')) || 650
         });
         if (error) return ctx.showToast('Eklenemedi: ' + error.message);
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice('workshop') : ctx.syncFromCloud());
         ctx.closeModal();
         ctx.renderCurrentView();
         ctx.showToast('Yeni filament makarası eklendi! 🧵');
@@ -487,7 +487,7 @@
       btn.addEventListener('click', async () => {
         const id = btn.getAttribute('data-v4-refill-spool');
         await ctx.sb.from('filament_spools').update({ remaining_grams: 1000, initial_grams: 1000, status: 'active', updated_at: new Date().toISOString() }).eq('id', id);
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice('workshop') : ctx.syncFromCloud());
         ctx.renderCurrentView();
         ctx.showToast('Makara stoğu 1000g olarak yenilendi.');
       });
@@ -502,11 +502,14 @@
         if (nextBooking) {
           const nextUser = ctx.state.users.find((u) => u.id === nextBooking.user_id);
           await ctx.logAudit('3D Baskı Kuyruğu', `Baskı tamamlandı. Sıradaki üye bilgilendirildi: ${nextUser ? nextUser.name : 'Üye'}`);
-          ctx.showToast(`Baskı tamamlandı! Sıradaki üye: ${nextUser ? nextUser.name : 'Üye'} 🖨️`);
+          if (ctx.sendWebPush) {
+            ctx.sendWebPush([nextBooking.user_id], '🖨️ Ender 3 V2 Neo Sırası Sende!', `${nextBooking.purpose || '3D baskın'} için yazıcı hazır.`, './index.html?portal=1');
+          }
+          ctx.showToast(`Baskı tamamlandı! Sıradaki üye (${nextUser ? nextUser.name : 'Üye'}) bildirildi 🖨️`);
         } else {
           ctx.showToast('Baskı tamamlandı olarak işaretlendi! 🖨️');
         }
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice('workshop') : ctx.syncFromCloud());
         ctx.renderCurrentView();
       });
     });
