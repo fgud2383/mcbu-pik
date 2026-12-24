@@ -111,7 +111,7 @@
         });
         if (insErr) throw insErr;
         await ctx.logAudit('Takım Galerisi', `${team.name} galerisine fotoğraf eklendi: ${caption}`);
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice("gallery") : ctx.syncFromCloud());
         ctx.closeModal();
         ctx.renderCurrentView();
         ctx.showToast('Fotoğraf takım galerisine eklendi! 📸');
@@ -123,7 +123,7 @@
   }
 
   async function deleteTeamGalleryPhoto(ctx, photoId) {
-    if (!confirm('Bu galeri fotoğrafını silmek istediğinize emin misiniz?')) return;
+    if (!await window.PikDialog.confirm('Bu galeri fotoğrafını silmek istediğinize emin misiniz?')) return;
     const { error } = await ctx.sb.from('team_gallery_photos').delete().eq('id', photoId);
     if (error) return ctx.showToast('Silinemedi: ' + error.message);
     await ctx.syncFromCloud();
@@ -244,7 +244,7 @@
       sel.addEventListener('change', async () => {
         const { error } = await ctx.sb.from('sponsorship_offers').update({ stage: sel.value, updated_at: new Date().toISOString() }).eq('id', sel.getAttribute('data-v4-sp-stage'));
         if (error) return ctx.showToast('Güncellenemedi: ' + error.message);
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice("sponsors") : ctx.syncFromCloud());
         ctx.renderCurrentView();
         ctx.showToast('Sponsorluk aşaması güncellendi.');
       });
@@ -253,7 +253,7 @@
       btn.addEventListener('click', async () => {
         const id = btn.getAttribute('data-v4-sp-note');
         const cur = (ctx.state.v4?.sponsorshipOffers || []).find((x) => x.id === id);
-        const note = prompt('İç yönetim notu:', cur?.internal_notes || '');
+        const note = await window.PikDialog.prompt('İç yönetim notu:', cur?.internal_notes || '');
         if (note === null) return;
         await ctx.sb.from('sponsorship_offers').update({ internal_notes: note.trim(), updated_at: new Date().toISOString() }).eq('id', id);
         await ctx.syncFromCloud();
@@ -263,7 +263,7 @@
     });
     rootEl.querySelectorAll('[data-v4-sp-del]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        if (!confirm('Bu sponsorluk kaydını silmek istiyor musunuz?')) return;
+        if (!await window.PikDialog.confirm('Bu sponsorluk kaydını silmek istiyor musunuz?')) return;
         await ctx.sb.from('sponsorship_offers').delete().eq('id', btn.getAttribute('data-v4-sp-del'));
         await ctx.syncFromCloud();
         ctx.renderCurrentView();
@@ -692,7 +692,7 @@
     document.getElementById('v4-btn-set-vapid')?.addEventListener('click', async () => {
       if (!ctx.isSiteAdmin()) return;
       const cur = ctx.state.settings?.vapidPublicKey || '';
-      const val = prompt('VAPID Public Key (Base64URL) girin:', cur);
+      const val = await window.PikDialog.prompt('VAPID Public Key (Base64URL) girin:', cur);
       if (val === null) return;
       const { error } = await ctx.sb.from('site_settings').update({ vapid_public_key: val.trim() }).eq('id', 1);
       if (error) return ctx.showToast('Kaydedilemedi: ' + error.message);

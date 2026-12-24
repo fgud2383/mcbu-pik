@@ -3539,7 +3539,7 @@ html, body {
 }
 
 #app-shell:not(.hidden) ~ #site-feedback-wrap {
-  right: 84px;
+  right: 88px;
 }
 
 @media (max-width: 768px) {
@@ -3548,14 +3548,75 @@ html, body {
     bottom: 18px;
   }
   #app-shell:not(.hidden) ~ #site-feedback-wrap {
-    right: 80px;
-    bottom: calc(var(--bottomnav-h) + var(--safe-bottom) + 20px);
+    right: 16px;
+    bottom: calc(var(--bottomnav-h) + var(--safe-bottom) + 84px);
+  }
+  #app-shell:not(.hidden) ~ #site-feedback-wrap .site-fb-trigger {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 1.05rem;
+  }
+  #app-shell:not(.hidden) ~ #site-feedback-wrap .site-fb-trigger-label {
+    display: none;
   }
   .site-fb-trigger {
     padding: 9px 13px;
     font-size: 0.78rem;
   }
 }
+
+/* ==========================================================================
+   ÖZEL ONAY & GİRDİ MODALI (PikDialog)
+   ========================================================================== */
+.pik-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: fadeIn 0.14s ease;
+}
+
+.pik-dialog-card {
+  width: min(400px, 100%);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  padding: 18px 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pik-dialog-title {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.pik-dialog-msg {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+}
+
+.pik-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
 
 
 

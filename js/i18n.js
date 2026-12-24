@@ -22,6 +22,7 @@
       landing_about: 'Hakkımızda',
       landing_teams: 'Takımlarımız',
       landing_units: 'Birimler',
+      landing_sponsor_nav: 'Sponsorluk',
       landing_activities: 'Faaliyetler',
       landing_contact: 'İletişim',
       landing_portal_btn: 'Üye Portalı',
@@ -36,10 +37,20 @@
       landing_teams_sub: 'Robotikten roketçiliğe, gezegen keşif aracından astrobiyolojiye — MCBÜ PİK bünyesinde disiplinlerarası mühendislik takımlarımıza katıl.',
       landing_about_kicker: 'BİZ KİMİZ?',
       landing_about_title: 'Mühendislik, Girişimcilik ve İnovasyon Kültürü',
+      landing_about_sub: 'Teorik eğitimi gerçek proje deneyimiyle birleştiren, paylaşımcı ve üretken öğrenci topluluğu.',
       landing_units_kicker: 'YAPILANMA',
       landing_units_title: 'Kulüp Birimlerimiz',
+      landing_sponsor_kicker: 'KURUMSAL SPONSORLUK & DESTEK',
+      landing_sponsor_title: 'Geleceğin Mühendislerine Sponsor Olun',
+      landing_sponsor_sub: 'Vorion Robotics (İHA), A2 Stardust (Roket) ve UARTEK Rover Team projelerimize nakdi, malzeme (filament, PCB, sensör, kompozit) veya eğitim desteği sağlamak için teklifinizi doğrudan kulüp yönetimine iletin.',
+      landing_sponsor_submit: '🤝 Sponsorluk Teklifini Gönder',
       landing_act_kicker: 'ÖNE ÇIKANLAR',
       landing_act_title: 'Etkinlikler ve Mobil Uygulama',
+      landing_app_title: 'MCBÜ PİK Mobil Uygulamasını Telefonuna Kur',
+      landing_app_desc: 'Mağaza aramadan, APK dosyasıyla uğraşmadan doğrudan tarayıcı üzerinden telefonuna uygulama gibi kur; hem webden hem telefondan aynı deneyimle giriş yap.',
+      landing_app_install: '📲 Uygulamayı İndir / Kur',
+      landing_app_web: 'Webden Giriş Yap',
+      feedback_trigger: 'Tavsiye & Yorum',
       portal_subtitle: 'MCBÜ PİK Yönetim',
       btn_apply_team: '✋ Takıma Başvur',
       btn_calendar_sub: '📅 Tüm Takvime Abone Ol (.ics)',
@@ -63,6 +74,7 @@
       landing_about: 'About Us',
       landing_teams: 'Our Teams',
       landing_units: 'Units',
+      landing_sponsor_nav: 'Sponsorship',
       landing_activities: 'Activities',
       landing_contact: 'Contact',
       landing_portal_btn: 'Member Portal',
@@ -77,10 +89,20 @@
       landing_teams_sub: 'From robotics and high-power rocketry to planetary rovers and astrobiology — join MCBU PIK interdisciplinary engineering teams.',
       landing_about_kicker: 'WHO WE ARE',
       landing_about_title: 'Engineering, Entrepreneurship & Innovation Culture',
+      landing_about_sub: 'A collaborative, hands-on student community bridging engineering theory with real-world prototypes.',
       landing_units_kicker: 'STRUCTURE',
       landing_units_title: 'Club Units',
+      landing_sponsor_kicker: 'CORPORATE SPONSORSHIP & SUPPORT',
+      landing_sponsor_title: 'Sponsor Tomorrow\'s Engineers',
+      landing_sponsor_sub: 'Support Vorion Robotics (UAV), A2 Stardust (Rocketry), and UARTEK Rover Team with financial, material (filament, PCB, sensors, composites), or mentorship sponsorship.',
+      landing_sponsor_submit: '🤝 Submit Sponsorship Proposal',
       landing_act_kicker: 'HIGHLIGHTS',
       landing_act_title: 'Events & Mobile App',
+      landing_app_title: 'Install MCBU PIK Mobile App on Your Phone',
+      landing_app_desc: 'Install directly from your browser as a native-like PWA without app stores or APKs — enjoy the same fast experience on web and mobile.',
+      landing_app_install: '📲 Install App',
+      landing_app_web: 'Sign In on Web',
+      feedback_trigger: 'Feedback',
       portal_subtitle: 'MCBU PIK Portal',
       btn_apply_team: '✋ Apply to Team',
       btn_calendar_sub: '📅 Subscribe Full Calendar (.ics)',
@@ -126,6 +148,92 @@
   function toggleLang() {
     setLang(currentLang === 'tr' ? 'en' : 'tr');
   }
+
+  // ========================================================================
+  // ÖZEL ONAY & GİRDİ MODALI (Tarayıcı confirm/prompt yerine koyu/açık tema uyumlu)
+  // ========================================================================
+  function escDialog(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showCustomDialog({ mode, title, message, defaultValue = '', confirmText = 'Onayla', cancelText = 'İptal', danger = false }) {
+    return new Promise((resolve) => {
+      const overlay = document.createElement('div');
+      overlay.className = 'pik-dialog-overlay';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.innerHTML = `
+        <div class="pik-dialog-card">
+          <div class="pik-dialog-title">${escDialog(title || (mode === 'prompt' ? 'Bilgi Girişi' : 'Onay'))}</div>
+          <div class="pik-dialog-msg">${escDialog(message)}</div>
+          ${mode === 'prompt' ? `<input type="text" class="form-input pik-dialog-input" value="${escDialog(defaultValue)}" />` : ''}
+          <div class="pik-dialog-actions">
+            <button type="button" class="btn btn-secondary btn-sm pik-dialog-cancel">${escDialog(cancelText)}</button>
+            <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'} btn-sm pik-dialog-ok">${escDialog(confirmText)}</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      const inp = overlay.querySelector('.pik-dialog-input');
+      const okBtn = overlay.querySelector('.pik-dialog-ok');
+      const cancelBtn = overlay.querySelector('.pik-dialog-cancel');
+
+      const cleanup = (val) => {
+        document.removeEventListener('keydown', onKey);
+        overlay.remove();
+        resolve(val);
+      };
+
+      const onKey = (e) => {
+        if (e.key === 'Escape') cleanup(mode === 'prompt' ? null : false);
+        if (e.key === 'Enter' && mode === 'prompt') {
+          e.preventDefault();
+          cleanup(inp ? inp.value : '');
+        }
+      };
+
+      document.addEventListener('keydown', onKey);
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) cleanup(mode === 'prompt' ? null : false);
+      });
+      cancelBtn.addEventListener('click', () => cleanup(mode === 'prompt' ? null : false));
+      okBtn.addEventListener('click', () => cleanup(mode === 'prompt' ? (inp ? inp.value : '') : true));
+
+      setTimeout(() => {
+        if (inp) { inp.focus(); inp.select(); }
+        else okBtn.focus();
+      }, 20);
+    });
+  }
+
+  global.PikDialog = {
+    confirm(message, opts = {}) {
+      const isDanger = opts.danger !== undefined ? opts.danger : /sil|çıkar|imha|anonim|iptal|çıkış/i.test(String(message));
+      return showCustomDialog({
+        mode: 'confirm',
+        title: opts.title || (isDanger ? '⚠️ İşlem Onayı' : '✓ Onay'),
+        message,
+        confirmText: opts.confirmText || (isDanger ? 'Evet, Devam Et' : 'Onayla'),
+        cancelText: opts.cancelText || 'Vazgeç',
+        danger: isDanger
+      });
+    },
+    prompt(message, defaultValue = '', opts = {}) {
+      return showCustomDialog({
+        mode: 'prompt',
+        title: opts.title || '✏️ Bilgi Girişi',
+        message,
+        defaultValue,
+        confirmText: opts.confirmText || 'Kaydet',
+        cancelText: opts.cancelText || 'Vazgeç',
+        danger: false
+      });
+    }
+  };
 
   global.PikI18n = {
     getLang,

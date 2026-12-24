@@ -613,7 +613,7 @@
     }));
 
     content.querySelectorAll('[data-del-wiki]').forEach((btn) => btn.addEventListener('click', async () => {
-      if (!confirm('Bu kaynağı silmek istediğinize emin misiniz?')) return;
+      if (!await window.PikDialog.confirm('Bu kaynağı silmek istediğinize emin misiniz?')) return;
       await ctx.sb.from('knowledge_resources').delete().eq('id', btn.getAttribute('data-del-wiki'));
       await ctx.syncFromCloud();
       ctx.renderCurrentView();
@@ -664,7 +664,7 @@
     });
 
     content.querySelectorAll('[data-apply-pitch]').forEach((btn) => btn.addEventListener('click', async () => {
-      const role = prompt('Hangi rol için başvuruyorsunuz? (Örn: Yazılım / Mekanik)') || 'Ekip Üyesi';
+      const role = await window.PikDialog.prompt('Hangi rol için başvuruyorsunuz? (Örn: Yazılım / Mekanik)') || 'Ekip Üyesi';
       const { error } = await ctx.sb.from('project_pitch_applicants').insert({
         pitch_id: btn.getAttribute('data-apply-pitch'),
         user_id: ctx.currentUser().id,
@@ -1086,7 +1086,7 @@
     document.getElementById('v3-btn-mfa')?.addEventListener('click', () => openMfaSetupModal(ctx));
 
     document.getElementById('v3-btn-purge-retention')?.addEventListener('click', async () => {
-      if (!confirm('KVKK saklama süresi dolmuş atölye fotoğrafları ve eski gezi tutanakları kalıcı olarak temizlenecektir. Onaylıyor musunuz?')) return;
+      if (!await window.PikDialog.confirm('KVKK saklama süresi dolmuş atölye fotoğrafları ve eski gezi tutanakları kalıcı olarak temizlenecektir. Onaylıyor musunuz?')) return;
       const { data, error } = await ctx.sb.rpc('purge_expired_retention_data');
       if (error) return ctx.showToast('İmha çalıştırılamadı: ' + error.message);
       ctx.showToast(`KVKK imha tamamlandı (Atölye foto: ${data?.workshop_photos_cleared || 0}, İmza: ${data?.expired_waivers_deleted || 0})`);
@@ -1177,7 +1177,7 @@
     }));
 
     content.querySelectorAll('[data-approve-delreq]').forEach((btn) => btn.addEventListener('click', async () => {
-      if (!confirm('Üye profili KVKK kapsamında anonimleştirilecek. Onaylıyor musunuz?')) return;
+      if (!await window.PikDialog.confirm('Üye profili KVKK kapsamında anonimleştirilecek. Onaylıyor musunuz?')) return;
       const rid = btn.getAttribute('data-approve-delreq');
       const uid = btn.getAttribute('data-delreq-uid');
       await ctx.sb.from('profiles').update({ name: 'Anonim Üye', phone: '', bio: '', instagram_handle: '', linkedin_url: '', github_url: '', status: 'pending' }).eq('id', uid);
@@ -1267,7 +1267,7 @@
     });
 
     document.getElementById('v3-global-logout')?.addEventListener('click', async () => {
-      if (!confirm('Açık olan tüm cihaz ve tarayıcılardan çıkış yapılsın mı?')) return;
+      if (!await window.PikDialog.confirm('Açık olan tüm cihaz ve tarayıcılardan çıkış yapılsın mı?')) return;
       await ctx.sb.auth.signOut({ scope: 'global' });
       ctx.showToast('Tüm cihazlardan çıkış yapıldı.');
       window.location.reload();
@@ -1276,7 +1276,7 @@
     document.getElementById('v3-profile-mfa')?.addEventListener('click', () => openMfaSetupModal(ctx));
 
     document.getElementById('v3-kvkk-del-req')?.addEventListener('click', async () => {
-      const reason = prompt('KVKK kapsamında hesabınızın anonimleştirilerek silinme talebiniz için kısa gerekçe:');
+      const reason = await window.PikDialog.prompt('KVKK kapsamında hesabınızın anonimleştirilerek silinme talebiniz için kısa gerekçe:');
       if (reason === null) return;
       const { error } = await ctx.sb.from('account_deletion_requests').insert({
         user_id: ctx.currentUser().id,
@@ -1357,7 +1357,7 @@
       listEl.querySelectorAll('[data-sfb-reply]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           const id = btn.getAttribute('data-sfb-reply');
-          const reply = prompt('Yönetim yanıtınızı yazın:');
+          const reply = await window.PikDialog.prompt('Yönetim yanıtınızı yazın:');
           if (reply === null) return;
           const { error: uErr } = await ctx.sb.from('site_feedback').update({ admin_reply: reply.trim() }).eq('id', id);
           if (uErr) return ctx.showToast('Yanıt kaydedilemedi: ' + uErr.message);
@@ -1368,7 +1368,7 @@
 
       listEl.querySelectorAll('[data-sfb-del]').forEach((btn) => {
         btn.addEventListener('click', async () => {
-          if (!confirm('Bu yorumu silmek istediğinize emin misiniz?')) return;
+          if (!await window.PikDialog.confirm('Bu yorumu silmek istediğinize emin misiniz?')) return;
           const { error: dErr } = await ctx.sb.from('site_feedback').delete().eq('id', btn.getAttribute('data-sfb-del'));
           if (dErr) return ctx.showToast('Silinemedi: ' + dErr.message);
           ctx.showToast('Yorum silindi.');

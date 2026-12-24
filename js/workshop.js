@@ -555,7 +555,7 @@
         });
         if (error) throw error;
         await ctx.logAudit('Atölye Giriş', `${ctx.currentUser().name} atölyeye giriş yaptı.`);
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice("workshop") : ctx.syncFromCloud());
         ctx.closeModal();
         ctx.renderCurrentView();
         ctx.showToast('Atölye girişiniz kaydedildi! 🏭');
@@ -660,7 +660,7 @@
           }).catch(() => {});
         }
         await ctx.logAudit('Atölye Çıkış', `${ctx.currentUser().name} çıkış yaptı${hasNo ? ' (⚠️ İSG Uyarısı)' : ''}.`);
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice("workshop") : ctx.syncFromCloud());
         ctx.closeModal();
         ctx.renderCurrentView();
         ctx.showToast(hasNo ? 'Çıkış kaydedildi — Üst Yönetime İSG uyarısı iletildi!' : 'Atölye çıkışınız güvenle tamamlandı! ✓');
@@ -695,7 +695,7 @@
       btn.addEventListener('click', async () => {
         if (!ctx.isSiteAdmin()) return;
         await ctx.sb.from('workshop_sessions').update({ checkout_at: new Date().toISOString(), issue_note: 'Üst Yönetim tarafından kapatıldı.' }).eq('id', btn.getAttribute('data-ws-force-close'));
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice("workshop") : ctx.syncFromCloud());
         ctx.renderCurrentView();
         ctx.showToast('Oturum kapatıldı.');
       });
@@ -716,7 +716,7 @@
           await ctx.sb.from('workshop_keys').update({ pending_transfer_to: targetId }).eq('id', keyId);
           ctx.showToast('Anahtar devir isteği gönderildi — karşı taraf onayladığında geçecektir.');
         }
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice("workshop") : ctx.syncFromCloud());
         ctx.renderCurrentView();
       });
     });
@@ -727,7 +727,7 @@
         const keyObj = ((ctx.state.workshop && ctx.state.workshop.keys) || []).find((k) => k.id === keyId);
         await ctx.sb.from('workshop_keys').update({ holder_id: ctx.currentUser().id, pending_transfer_to: null, transferred_at: new Date().toISOString() }).eq('id', keyId);
         await ctx.sb.from('workshop_key_logs').insert({ key_id: keyId, from_user: keyObj ? keyObj.holder_id : null, to_user: ctx.currentUser().id });
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice("workshop") : ctx.syncFromCloud());
         ctx.renderCurrentView();
         ctx.showToast('Anahtar teslim alındı! 🔑');
       });
@@ -758,16 +758,16 @@
       });
       if (error) return ctx.showToast('Rezervasyon oluşturulamadı: ' + error.message);
       await ctx.logAudit('Atölye Rezervasyonu', `${ctx.currentUser().name}: ${purpose.slice(0, 60)}`);
-      await ctx.syncFromCloud();
+      await (ctx.syncSlice ? ctx.syncSlice("workshop") : ctx.syncFromCloud());
       ctx.renderCurrentView();
       ctx.showToast('Atölye rezervasyonunuz oluşturuldu! 📅');
     });
 
     content.querySelectorAll('[data-ws-cancel-res]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        const reason = ctx.isSiteAdmin() ? (prompt('İptal gerekçesi (isteğe bağlı):') || '') : 'Üye tarafından iptal edildi';
+        const reason = ctx.isSiteAdmin() ? (await window.PikDialog.prompt('İptal gerekçesi (isteğe bağlı):') || '') : 'Üye tarafından iptal edildi';
         await ctx.sb.from('workshop_reservations').update({ status: 'cancelled', cancel_reason: reason }).eq('id', btn.getAttribute('data-ws-cancel-res'));
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice("workshop") : ctx.syncFromCloud());
         ctx.renderCurrentView();
         ctx.showToast('Rezervasyon iptal edildi.');
       });
@@ -777,13 +777,13 @@
     content.querySelectorAll('[data-ws-req-cert]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const mType = btn.getAttribute('data-ws-req-cert');
-        if (!confirm(`${mType} için İSG Güvenlik Talimatlarını okuduğumu, koruyucu ekipman kullanacağımı ve kurallara uyacağımı onaylıyorum.`)) return;
+        if (!await window.PikDialog.confirm(`${mType} için İSG Güvenlik Talimatlarını okuduğumu, koruyucu ekipman kullanacağımı ve kurallara uyacağımı onaylıyorum.`)) return;
         const { error } = await ctx.sb.from('machine_certifications').insert({
           user_id: ctx.currentUser().id,
           machine_type: mType
         });
         if (error) return ctx.showToast('Talep gönderilemedi: ' + error.message);
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice("workshop") : ctx.syncFromCloud());
         ctx.renderCurrentView();
         ctx.showToast('İSG talimatı onaylandı — Üst Yönetim rozet onayına iletildi! 🛡️');
       });
@@ -793,7 +793,7 @@
       btn.addEventListener('click', async () => {
         if (!ctx.isSiteAdmin()) return;
         await ctx.sb.from('machine_certifications').update({ approved_by: ctx.currentUser().id, approved_at: new Date().toISOString() }).eq('id', btn.getAttribute('data-ws-approve-cert'));
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice("workshop") : ctx.syncFromCloud());
         ctx.renderCurrentView();
         ctx.showToast('Cihaz yetkinlik rozeti verildi! ✓');
       });
@@ -846,7 +846,7 @@
             purpose: fd.get('purpose').toString().trim()
           });
           if (error) return ctx.showToast('Randevu alınamadı: ' + error.message);
-          await ctx.syncFromCloud();
+          await (ctx.syncSlice ? ctx.syncSlice("workshop") : ctx.syncFromCloud());
           ctx.closeModal();
           ctx.renderCurrentView();
           ctx.showToast(spoolId ? 'Randevu oluşturuldu & filament stoğu otomatik güncellendi! 🧵' : 'Cihaz randevusu oluşturuldu! 🖨️');
@@ -862,7 +862,7 @@
         if (!m) return;
         const nextSt = m.status === 'maintenance' ? 'available' : 'maintenance';
         await ctx.sb.from('workshop_machines').update({ status: nextSt }).eq('id', mid);
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice("workshop") : ctx.syncFromCloud());
         ctx.renderCurrentView();
         ctx.showToast(`Cihaz durumu: ${nextSt === 'maintenance' ? 'Bakımda' : 'Müsait'}`);
       });
@@ -872,10 +872,10 @@
       btn.addEventListener('click', async () => {
         if (!ctx.isSiteAdmin()) return;
         const mid = btn.getAttribute('data-ws-del-machine');
-        if (!confirm('Bu cihazı atölye listesinden silmek istediğinize emin misiniz?')) return;
+        if (!await window.PikDialog.confirm('Bu cihazı atölye listesinden silmek istediğinize emin misiniz?')) return;
         const { error } = await ctx.sb.from('workshop_machines').delete().eq('id', mid);
         if (error) return ctx.showToast('Silinemedi: ' + error.message);
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice("workshop") : ctx.syncFromCloud());
         ctx.renderCurrentView();
         ctx.showToast('Cihaz silindi.');
       });
@@ -900,7 +900,7 @@
           notes: fd.get('notes').toString().trim()
         });
         if (error) return ctx.showToast('Eklenemedi: ' + error.message);
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice("workshop") : ctx.syncFromCloud());
         ctx.closeModal();
         ctx.renderCurrentView();
       });
@@ -945,7 +945,7 @@
           location: fd.get('location').toString().trim() || 'Ana Atölye'
         });
         if (error) return ctx.showToast('Eklenemedi: ' + error.message);
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice("workshop") : ctx.syncFromCloud());
         ctx.closeModal();
         ctx.renderCurrentView();
       });
@@ -954,7 +954,7 @@
     content.querySelectorAll('[data-ws-req-loan]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const itemId = btn.getAttribute('data-ws-req-loan');
-        const note = prompt('Kullanım amacı / teslim notu:') || '';
+        const note = await window.PikDialog.prompt('Kullanım amacı / teslim notu:') || '';
         const due = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
         const { error } = await ctx.sb.from('inventory_loans').insert({
           item_id: itemId,
@@ -964,7 +964,7 @@
           note
         });
         if (error) return ctx.showToast('Talep gönderilemedi: ' + error.message);
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice("workshop") : ctx.syncFromCloud());
         ctx.renderCurrentView();
         ctx.showToast('Ödünç talebiniz yönetime iletildi! 📦');
       });
@@ -978,7 +978,7 @@
         const patch = { status: nextSt, approved_by: ctx.currentUser().id };
         if (nextSt === 'returned') patch.returned_at = new Date().toISOString();
         await ctx.sb.from('inventory_loans').update(patch).eq('id', loanId);
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice("workshop") : ctx.syncFromCloud());
         ctx.renderCurrentView();
         ctx.showToast('Zimmet durumu güncellendi.');
       });
@@ -1012,7 +1012,7 @@
           description: fd.get('desc').toString().trim()
         });
         if (error) return ctx.showToast('Gönderilemedi: ' + error.message);
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice("workshop") : ctx.syncFromCloud());
         ctx.closeModal();
         ctx.renderCurrentView();
         ctx.showToast('Bildirim kaydedildi! 🔧');
@@ -1023,7 +1023,7 @@
       btn.addEventListener('click', async () => {
         if (!ctx.isSiteAdmin()) return;
         await ctx.sb.from('workshop_issues').update({ status: btn.getAttribute('data-next') }).eq('id', btn.getAttribute('data-ws-issue-st'));
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice("workshop") : ctx.syncFromCloud());
         ctx.renderCurrentView();
       });
     });
@@ -1035,7 +1035,7 @@
       const uid = document.getElementById('ws-clean-user').value;
       if (!week || !uid) return;
       await ctx.sb.from('workshop_cleaning_roster').insert({ week_start: week, assigned_user_id: uid });
-      await ctx.syncFromCloud();
+      await (ctx.syncSlice ? ctx.syncSlice("workshop") : ctx.syncFromCloud());
       ctx.renderCurrentView();
       ctx.showToast('Temizlik nöbeti atandı 🧹');
     });
@@ -1054,7 +1054,7 @@
             ctx.showToast('Temizlik fotoğrafı yükleniyor...');
             const url = await uploadWorkshopPhoto(ctx, f, 'TEMİZLİK');
             await ctx.sb.from('workshop_cleaning_roster').update({ status: 'submitted', proof_photo_url: url }).eq('id', rid);
-            await ctx.syncFromCloud();
+            await (ctx.syncSlice ? ctx.syncSlice("workshop") : ctx.syncFromCloud());
             ctx.renderCurrentView();
             ctx.showToast('Temizlik nöbeti fotoğrafı yüklendi! 🧹');
           } catch (err) {
@@ -1069,7 +1069,7 @@
       btn.addEventListener('click', async () => {
         if (!ctx.isSiteAdmin()) return;
         await ctx.sb.from('workshop_cleaning_roster').update({ status: 'approved', approved_by: ctx.currentUser().id }).eq('id', btn.getAttribute('data-ws-clean-approve'));
-        await ctx.syncFromCloud();
+        await (ctx.syncSlice ? ctx.syncSlice("workshop") : ctx.syncFromCloud());
         ctx.renderCurrentView();
         ctx.showToast('Temizlik nöbeti onaylandı ✓');
       });

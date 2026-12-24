@@ -553,6 +553,102 @@
     }
   }
 
+  // Performans için modül bazlı kısmi senkronizasyon (35+ tablo yerine yalnızca ilgili 1-3 tabloyu yeniler)
+  async function syncSlice(slice) {
+    if (!sb || !state.currentUserId) return;
+    const safeQ = (p) => p.then((r) => (r && !r.error && Array.isArray(r.data) ? r.data : null)).catch(() => null);
+    try {
+      if (slice === 'chat') {
+        const [msgData, grpData] = await Promise.all([
+          safeQ(sb.from('messages').select('*').order('created_at', { ascending: true }).limit(200)),
+          safeQ(sb.from('chat_groups').select('*').order('created_at', { ascending: false }))
+        ]);
+        if (msgData) {
+          state.messages = msgData.map((m) => ({
+            id: m.id, senderId: m.sender_id, recipientId: m.recipient_id, groupId: m.group_id || null,
+            body: m.body || '', imageUrl: m.image_url || '', imageApproved: m.image_approved !== false, createdAt: m.created_at
+          }));
+        }
+        if (grpData) {
+          state.chatGroups = grpData.map((g) => ({
+            id: g.id, name: g.name, createdBy: g.created_by, memberIds: g.member_ids || [], createdAt: g.created_at
+          }));
+        }
+        return;
+      }
+      if (slice === 'wiki') {
+        const [wiki, kp] = await Promise.all([
+          safeQ(sb.from('knowledge_resources').select('*').order('is_pinned', { ascending: false }).order('created_at', { ascending: false }).limit(100)),
+          safeQ(sb.from('knowledge_progress').select('*').eq('user_id', state.currentUserId).limit(300))
+        ]);
+        if (wiki) state.v3.wiki = wiki;
+        if (kp) state.v4.knowledgeProgress = kp;
+        return;
+      }
+      if (slice === 'gallery') {
+        const tg = await safeQ(sb.from('team_gallery_photos').select('*').order('created_at', { ascending: false }).limit(80));
+        if (tg) state.v4.teamGallery = tg;
+        return;
+      }
+      if (slice === 'sponsors' && isSiteAdmin()) {
+        const so = await safeQ(sb.from('sponsorship_offers').select('*').order('created_at', { ascending: false }).limit(100));
+        if (so) state.v4.sponsorshipOffers = so;
+        return;
+      }
+      if (slice === 'workshop' && hasWorkshopAccess()) {
+        const [sessions, reservations, keys, machines, machineCerts, machineBookings, inventoryItems, inventoryLoans, issues, cleaningRoster, filamentSpools] = await Promise.all([
+          safeQ(sb.from('workshop_sessions').select('*').order('checkin_at', { ascending: false }).limit(100)),
+          safeQ(sb.from('workshop_reservations').select('*').order('start_time', { ascending: true }).limit(100)),
+          safeQ(sb.from('workshop_keys').select('*').order('key_name', { ascending: true })),
+          safeQ(sb.from('workshop_machines').select('*').order('name', { ascending: true })),
+          safeQ(sb.from('machine_certifications').select('*').limit(200)),
+          safeQ(sb.from('machine_bookings').select('*').order('start_time', { ascending: false }).limit(100)),
+          safeQ(sb.from('inventory_items').select('*').order('name', { ascending: true }).limit(200)),
+          safeQ(sb.from('inventory_loans').select('*').order('created_at', { ascending: false }).limit(150)),
+          safeQ(sb.from('workshop_issues').select('*').order('created_at', { ascending: false }).limit(100)),
+          safeQ(sb.from('workshop_cleaning_roster').select('*').order('week_start', { ascending: false }).limit(60)),
+          safeQ(sb.from('filament_spools').select('*').order('created_at', { ascending: false }).limit(50))
+        ]);
+        state.workshop = {
+          sessions: sessions || state.workshop.sessions || [],
+          reservations: reservations || state.workshop.reservations || [],
+          keys: keys || state.workshop.keys || [],
+          machines: machines || state.workshop.machines || [],
+          machineCerts: machineCerts || state.workshop.machineCerts || [],
+          machineBookings: machineBookings || state.workshop.machineBookings || [],
+          inventoryItems: inventoryItems || state.workshop.inventoryItems || [],
+          inventoryLoans: inventoryLoans || state.workshop.inventoryLoans || [],
+          issues: issues || state.workshop.issues || [],
+          cleaningRoster: cleaningRoster || state.workshop.cleaningRoster || []
+        };
+        if (filamentSpools) state.v4.filamentSpools = filamentSpools;
+        return;
+      }
+      if (slice === 'hub') {
+        const [polls, pollVotes, milestones, pitches, pitchApps, mechathonScores, careers] = await Promise.all([
+          safeQ(sb.from('polls').select('*').order('created_at', { ascending: false }).limit(50)),
+          safeQ(sb.from('poll_votes').select('*').limit(500)),
+          safeQ(sb.from('competition_milestones').select('*').order('due_date', { ascending: true }).limit(100)),
+          safeQ(sb.from('project_pitches').select('*').order('created_at', { ascending: false }).limit(80)),
+          safeQ(sb.from('project_pitch_applicants').select('*').limit(300)),
+          safeQ(sb.from('mechathon_scores').select('*').limit(300)),
+          safeQ(sb.from('career_posts').select('*').order('created_at', { ascending: false }).limit(80))
+        ]);
+        if (polls) state.v3.polls = polls;
+        if (pollVotes) state.v3.pollVotes = pollVotes;
+        if (milestones) state.v3.milestones = milestones;
+        if (pitches) state.v3.pitches = pitches;
+        if (pitchApps) state.v3.pitchApps = pitchApps;
+        if (mechathonScores) state.v3.mechathonScores = mechathonScores;
+        if (careers) state.v3.careers = careers;
+        return;
+      }
+      await syncFromCloud();
+    } catch (_) {
+      await syncFromCloud();
+    }
+  }
+
   async function sendLiveNotification(title, body) {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     try {
@@ -781,6 +877,7 @@
       downloadFile,
       logAudit,
       syncFromCloud,
+      syncSlice,
       renderCurrentView,
       t: (k, fb) => (i18n ? i18n.t(k, fb) : (fb || k))
     };
@@ -2591,6 +2688,19 @@
   }
 
   function getLeaderboard() {
+    if (window.PikModulesV4 && typeof window.PikModulesV4.computeMemberGamification === 'function') {
+      const ctx = getV3Context();
+      return state.users
+        .map((u) => {
+          const g = window.PikModulesV4.computeMemberGamification(ctx, u);
+          return {
+            user: u,
+            score: g.points,
+            badges: (g.badges || []).map((b) => b.label)
+          };
+        })
+        .sort((a, b) => b.score - a.score);
+    }
     return state.users
       .map((u) => ({ user: u, score: getMemberScore(u), badges: getMemberBadges(u) }))
       .sort((a, b) => b.score - a.score);
@@ -5613,16 +5723,16 @@
       openModal('Şifre Değiştir', `
         <form id="modal-change-pass-form">
           <div class="form-group">
-            <label class="form-label" for="cp-new">Yeni Şifre (En az 6 karakter)</label>
+            <label class="form-label" for="cp-new">Yeni Şifre (En az 8 karakter)</label>
             <div class="input-wrap">
-              <input id="cp-new" class="form-input" type="password" minlength="6" placeholder="Yeni şifreniz" required />
+              <input id="cp-new" class="form-input" type="password" minlength="8" placeholder="Yeni şifreniz" required />
               <button type="button" class="pass-toggle" data-toggle-pass="cp-new" aria-label="Şifreyi göster"></button>
             </div>
           </div>
           <div class="form-group">
             <label class="form-label" for="cp-confirm">Yeni Şifre Tekrar</label>
             <div class="input-wrap">
-              <input id="cp-confirm" class="form-input" type="password" minlength="6" placeholder="Tekrar yazın" required />
+              <input id="cp-confirm" class="form-input" type="password" minlength="8" placeholder="Tekrar yazın" required />
               <button type="button" class="pass-toggle" data-toggle-pass="cp-confirm" aria-label="Şifreyi göster"></button>
             </div>
           </div>
@@ -5633,7 +5743,7 @@
         e.preventDefault();
         const p1 = document.getElementById('cp-new').value;
         const p2 = document.getElementById('cp-confirm').value;
-        if (p1.length < 6) return showToast('Şifreniz en az 6 karakter olmalıdır.');
+        if (p1.length < 8) return showToast('Şifreniz en az 8 karakter olmalıdır.');
         if (p1 !== p2) return showToast('Şifreler birbiriyle eşleşmiyor.');
         const { error } = await sb.auth.updateUser({ password: p1 });
         if (error) return showToast('Şifre güncellenemedi: ' + error.message);
@@ -5709,7 +5819,7 @@
     }));
 
     content.querySelectorAll('[data-del-group]').forEach((el) => el.addEventListener('click', async () => {
-      if (!confirm('Bu grup sohbetini ve mesajlarını silmek istediğinize emin misiniz?')) return;
+      if (!await window.PikDialog.confirm('Bu grup sohbetini ve mesajlarını silmek istediğinize emin misiniz?')) return;
       await sb.from('chat_groups').delete().eq('id', el.getAttribute('data-del-group'));
       ui.chatGroupId = null;
       await syncFromCloud();
@@ -5733,7 +5843,7 @@
           group_id: ui.chatGroupId || null,
           body
         });
-        await syncFromCloud();
+        await syncSlice('chat');
         renderCurrentView();
       });
     }
@@ -5839,7 +5949,7 @@
         await navigator.clipboard.writeText(url);
         showToast('Katılım Belgesi doğrulama linki kopyalandı! 🔗');
       } catch (_) {
-        prompt('Doğrulama Bağlantısı:', url);
+        await window.PikDialog.prompt('Doğrulama Bağlantısı:', url);
       }
     }));
 
@@ -5895,7 +6005,7 @@
     }));
 
     content.querySelectorAll('[data-del-ann]').forEach((el) => el.addEventListener('click', async () => {
-      if (!confirm('Bu duyuruyu silmek istediğinize emin misiniz?')) return;
+      if (!await window.PikDialog.confirm('Bu duyuruyu silmek istediğinize emin misiniz?')) return;
       await sb.from('announcements').delete().eq('id', el.getAttribute('data-del-ann'));
       await syncFromCloud();
       renderCurrentView();
@@ -5937,7 +6047,7 @@
     }));
 
     content.querySelectorAll('[data-del-event]').forEach((el) => el.addEventListener('click', async () => {
-      if (!confirm('Bu etkinliği silmek istediğinize emin misiniz?')) return;
+      if (!await window.PikDialog.confirm('Bu etkinliği silmek istediğinize emin misiniz?')) return;
       await sb.from('events').delete().eq('id', el.getAttribute('data-del-event'));
       await syncFromCloud();
       renderCurrentView();
@@ -5956,7 +6066,7 @@
     }));
 
     content.querySelectorAll('[data-del-task]').forEach((el) => el.addEventListener('click', async () => {
-      if (!confirm('Bu görevi silmek istediğinize emin misiniz?')) return;
+      if (!await window.PikDialog.confirm('Bu görevi silmek istediğinize emin misiniz?')) return;
       await sb.from('tasks').delete().eq('id', el.getAttribute('data-del-task'));
       await syncFromCloud();
       renderShellChrome();
@@ -5980,7 +6090,7 @@
     }));
 
     content.querySelectorAll('[data-remove-member]').forEach((el) => el.addEventListener('click', async () => {
-      if (!confirm('Bu üyeyi listeden çıkarmak istediğinize emin misiniz?')) return;
+      if (!await window.PikDialog.confirm('Bu üyeyi listeden çıkarmak istediğinize emin misiniz?')) return;
       await sb.from('profiles').delete().eq('id', el.getAttribute('data-remove-member'));
       await logAudit('Üye Çıkarıldı', 'Bir üye listeden çıkarıldı.');
       await syncFromCloud();
@@ -6021,7 +6131,7 @@
     content.querySelectorAll('[data-del-role]').forEach((el) => el.addEventListener('click', async () => {
       if (!isSiteAdmin()) return showToast('Bu işlem için Admin, Başkan veya Başkan Yardımcısı yetkisi gereklidir.');
       const rid = el.getAttribute('data-del-role');
-      if (!confirm('Bu rolü silmek istediğinize emin misiniz?')) return;
+      if (!await window.PikDialog.confirm('Bu rolü silmek istediğinize emin misiniz?')) return;
       await sb.from('roles').delete().eq('id', rid);
       await syncFromCloud();
       renderCurrentView();
@@ -6082,7 +6192,7 @@
     }));
 
     content.querySelectorAll('[data-del-board]').forEach((el) => el.addEventListener('click', async () => {
-      if (!confirm('Bu proje ilanını silmek istediğinize emin misiniz?')) return;
+      if (!await window.PikDialog.confirm('Bu proje ilanını silmek istediğinize emin misiniz?')) return;
       await sb.from('project_boards').delete().eq('id', el.getAttribute('data-del-board'));
       await syncFromCloud();
       renderCurrentView();
@@ -6133,7 +6243,7 @@
     }));
 
     content.querySelectorAll('[data-del-post]').forEach((btn) => btn.addEventListener('click', async () => {
-      if (!confirm('Bu gönderiyi silmek istediğinize emin misiniz?')) return;
+      if (!await window.PikDialog.confirm('Bu gönderiyi silmek istediğinize emin misiniz?')) return;
       await sb.from('posts').delete().eq('id', btn.getAttribute('data-del-post'));
       await syncFromCloud();
       renderCurrentView();
