@@ -1953,7 +1953,7 @@
       e.preventDefault();
       const p1 = document.getElementById('forgot-new-pass').value;
       const p2 = document.getElementById('forgot-new-pass-confirm').value;
-      if (p1.length < 6) return setAuthAlert('Yeni şifreniz en az 6 karakter olmalıdır.');
+      if (p1.length < 8) return setAuthAlert('Yeni şifreniz en az 8 karakter olmalıdır.');
       if (p1 !== p2) return setAuthAlert('Yeni şifreler eşleşmiyor.');
 
       setAuthAlert('Şifreniz güncelleniyor...', 'info');
@@ -6482,6 +6482,7 @@
 
   function renderCurrentView() {
     const content = document.getElementById('app-content');
+    document.getElementById('app-shell')?.classList.toggle('tab-messages', ui.activeTab === 'messages');
     if (ui.activeTab === 'admin') content.innerHTML = renderAdminDashboard();
     else if (ui.activeTab === 'dashboard') content.innerHTML = renderDashboard();
     else if (ui.activeTab === 'feed') content.innerHTML = renderFeed();
