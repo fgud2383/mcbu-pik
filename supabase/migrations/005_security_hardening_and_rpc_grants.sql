@@ -87,6 +87,17 @@ GRANT EXECUTE ON FUNCTION public.toggle_announcement_like(uuid) TO authenticated
 REVOKE EXECUTE ON FUNCTION public.toggle_event_rsvp(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.toggle_event_rsvp(uuid) TO authenticated;
 
+-- 5. push_subscriptions: .upsert() için eksik UPDATE yetkisi ve RLS politikası
+GRANT UPDATE ON public.push_subscriptions TO authenticated;
+
+DROP POLICY IF EXISTS "push_subs_update" ON public.push_subscriptions;
+CREATE POLICY "push_subs_update"
+  ON public.push_subscriptions
+  FOR UPDATE
+  TO authenticated
+  USING (user_id = auth.uid() OR public.is_club_leadership(auth.uid()))
+  WITH CHECK (user_id = auth.uid());
+
 -- Not: resolve_student_email(text) ve verify_certificate(text) giriş/sertifika doğrulama ekranları için anon erişiminde kalır.
 
 COMMIT;
