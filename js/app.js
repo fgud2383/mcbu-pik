@@ -1651,6 +1651,7 @@
       if (e.target.id === 'modal-backdrop') closeModal();
     });
     setupPasswordToggles(root);
+    window.PikI18n?.translateSubtree(root);
   }
 
   function closeModal() {
@@ -2277,32 +2278,35 @@
       return `<button type="button" class="nav-item ${ui.activeTab === item.id ? 'active' : ''}" data-nav="${item.id}">${item.icon}<span>${item.label}</span>${badge}</button>`;
     }).join('');
 
+    const i18n = window.PikI18n;
+    const tr = (k, fb) => (i18n ? i18n.t(k, fb) : fb);
+
     document.getElementById('sidebar-user').innerHTML = `
       <div class="avatar">${renderAvatarInner(user)}</div>
       <div class="sidebar-user-info">
         <div class="sidebar-user-name">${escapeHtml(user.name)}</div>
         <div class="sidebar-user-role">${escapeHtml(roleLabelText)}</div>
       </div>
-      <button type="button" class="icon-btn" id="sidebar-logout" title="Çıkış Yap" style="width:34px;height:34px">${ICONS.logout}</button>
+      <button type="button" class="icon-btn" id="sidebar-logout" title="${tr('logout_label', 'Çıkış Yap')}" style="width:34px;height:34px">${ICONS.logout}</button>
     `;
     document.getElementById('sidebar-logout').addEventListener('click', logout);
 
     const mobileNavItems = isSiteAdmin()
       ? [
-          { id: 'dashboard', label: 'Ana Sayfa', icon: ICONS.home },
-          { id: 'admin', label: 'Admin', icon: ICONS.shield },
-          { id: 'teams', label: 'Takımlar', icon: ICONS.rocket },
-          { id: 'events', label: 'Etkinlik', icon: ICONS.calendar },
-          { id: 'messages', label: 'Mesajlar', icon: ICONS.chat },
-          { id: 'members', label: 'Üyeler', icon: ICONS.users }
+          { id: 'dashboard', label: tr('nav_dashboard', 'Ana Sayfa'), icon: ICONS.home },
+          { id: 'admin', label: tr('nav_admin', 'Admin'), icon: ICONS.shield },
+          { id: 'teams', label: tr('nav_teams', 'Takımlar'), icon: ICONS.rocket },
+          { id: 'events', label: tr('nav_events_short', 'Etkinlik'), icon: ICONS.calendar },
+          { id: 'messages', label: tr('nav_messages', 'Mesajlar'), icon: ICONS.chat },
+          { id: 'members', label: tr('nav_members', 'Üyeler'), icon: ICONS.users }
         ]
       : [
-          { id: 'dashboard', label: 'Ana Sayfa', icon: ICONS.home },
-          { id: 'teams', label: 'Takımlar', icon: ICONS.rocket },
-          { id: 'events', label: 'Etkinlik', icon: ICONS.calendar },
-          { id: 'messages', label: 'Mesajlar', icon: ICONS.chat },
-          { id: 'members', label: 'Üyeler', icon: ICONS.users },
-          { id: 'profile', label: 'Profil', icon: ICONS.profile }
+          { id: 'dashboard', label: tr('nav_dashboard', 'Ana Sayfa'), icon: ICONS.home },
+          { id: 'teams', label: tr('nav_teams', 'Takımlar'), icon: ICONS.rocket },
+          { id: 'events', label: tr('nav_events_short', 'Etkinlik'), icon: ICONS.calendar },
+          { id: 'messages', label: tr('nav_messages', 'Mesajlar'), icon: ICONS.chat },
+          { id: 'members', label: tr('nav_members', 'Üyeler'), icon: ICONS.users },
+          { id: 'profile', label: tr('nav_profile', 'Profil'), icon: ICONS.profile }
         ];
 
     const bottomNav = document.getElementById('bottom-nav');
@@ -2321,8 +2325,8 @@
     });
 
     const activeItem = navItems.find((n) => n.id === ui.activeTab) || navItems[0];
-    document.getElementById('topbar-title').textContent = activeItem.id === 'admin' ? 'Admin Kontrol Merkezi' : activeItem.label;
-    document.getElementById('topbar-subtitle').textContent = `MCBÜ PİK • ${getUserPrimaryRole(user).name}`;
+    document.getElementById('topbar-title').textContent = activeItem.id === 'admin' ? tr('topbar_admin', 'Admin Kontrol Merkezi') : activeItem.label;
+    document.getElementById('topbar-subtitle').textContent = `${i18n && i18n.getLang() === 'en' ? 'MCBU PIK' : 'MCBÜ PİK'} • ${getUserPrimaryRole(user).name}`;
 
     const seenIds = new Set(getSeenNotifIds());
     const unreadNotifsCount = getLiveNotifications().filter((n) => !seenIds.has(n.id)).length;
@@ -6495,6 +6499,7 @@
     else if (ui.activeTab === 'members') content.innerHTML = renderMembers();
     else if (ui.activeTab === 'profile') content.innerHTML = renderProfile();
     bindViewEvents();
+    window.PikI18n?.translateSubtree(content);
   }
 
   function hideSplash() {
