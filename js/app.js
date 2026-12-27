@@ -1823,11 +1823,6 @@
       e.preventDefault();
       if (!sb) return setAuthAlert('Supabase bağlantısı yüklenemedi.');
 
-      const { data: setRow } = await sb.from('site_settings').select('allow_registration').eq('id', 1).maybeSingle();
-      if (setRow && setRow.allow_registration === false) {
-        return setAuthAlert('Yeni üye kayıtları şu anda yönetim tarafından geçici olarak kapatılmıştır.');
-      }
-
       const studentNo = document.getElementById('reg-student-no').value.trim();
       const team = 'Üye';
       const name = document.getElementById('reg-name').value.trim();
@@ -1846,39 +1841,62 @@
       if (password !== confirmPass) return setAuthAlert('Şifreler birbiriyle eşleşmiyor.');
       if (!kvkkAccepted) return setAuthAlert('Devam etmek için KVKK Aydınlatma Metni onay kutusunu işaretlemelisiniz.');
 
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
       setAuthAlert('Hesabınız oluşturuluyor...', 'info');
-      const { data, error } = await sb.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: REDIRECT_URL,
-          data: { student_no: studentNo, name, department, grade, team }
-        }
-      });
 
-      if (error) {
-        const raw = (error.message || '').toLowerCase();
-        if (raw.includes('confirmation email') || raw.includes('rate limit')) {
-          return setAuthAlert('E-posta gönderim limiti doldu. Yönetici Supabase panelinden "Confirm email" ayarını kapattığında veya SMTP bağladığında kayıt anında açılacaktır.');
+      try {
+        const { data: setRow } = await sb.from('site_settings').select('allow_registration').eq('id', 1).maybeSingle();
+        if (setRow && setRow.allow_registration === false) {
+          return setAuthAlert('Yeni üye kayıtları şu anda yönetim tarafından geçici olarak kapatılmıştır.');
         }
-        if (raw.includes('already registered') || raw.includes('already been registered')) {
-          return setAuthAlert('Bu e-posta adresiyle zaten kayıtlı bir hesap var. Giriş Yap sekmesini kullanın.');
+
+        const existingStudentEmail = await resolveLoginEmail(studentNo);
+        if (existingStudentEmail) {
+          return setAuthAlert('Bu öğrenci numarası ile zaten kayıtlı bir hesap bulunuyor. Giriş Yap sekmesini veya Şifremi Unuttum seçeneğini kullanın.');
         }
-        return setAuthAlert('Kayıt hatası: ' + error.message);
-      }
 
-      e.target.reset();
-      strengthFill.style.width = '0%';
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: REDIRECT_URL,
+            data: { student_no: studentNo, name, department, grade, team }
+          }
+        });
 
-      if (data.session && data.user) {
-        await handleSignedIn(data.user);
-        showToast('Hesabınız oluşturuldu ve giriş yapıldı!');
-      } else {
-        ui.pendingVerifyEmail = email;
-        document.getElementById('verify-email-desc').textContent =
-          `${maskEmail(email)} adresine gerçek doğrulama e-postası gönderildi!`;
-        showAuthPanel('verify-email-form');
-        showToast('Doğrulama e-postası gelen kutunuza gönderildi!');
+        if (error) {
+          const raw = (error.message || '').toLowerCase();
+          if (raw.includes('confirmation email') || raw.includes('rate limit')) {
+            return setAuthAlert('E-posta gönderim limiti doldu. Yönetici Supabase panelinden "Confirm email" ayarını kapattığında veya SMTP bağladığında kayıt anında açılacaktır.');
+          }
+          if (raw.includes('already registered') || raw.includes('already been registered')) {
+            return setAuthAlert('Bu e-posta adresiyle zaten kayıtlı bir hesap var. Giriş Yap sekmesini kullanın.');
+          }
+          if (raw.includes('database error saving new user') || raw.includes('duplicate key') || raw.includes('profiles_student_no_key')) {
+            return setAuthAlert('Bu öğrenci numarası veya e-posta adresi ile zaten kayıtlı bir hesap bulunuyor. Giriş Yap sekmesini kullanın.');
+          }
+          return setAuthAlert('Kayıt hatası: ' + error.message);
+        }
+
+        e.target.reset();
+        strengthFill.style.width = '0%';
+
+        if (data.session && data.user) {
+          await handleSignedIn(data.user);
+          showToast('Hesabınız oluşturuldu ve giriş yapıldı!');
+        } else {
+          ui.pendingVerifyEmail = email;
+          document.getElementById('verify-email-desc').textContent =
+            `${maskEmail(email)} adresine gerçek doğrulama e-postası gönderildi!`;
+          showAuthPanel('verify-email-form');
+          showToast('Doğrulama e-postası gelen kutunuza gönderildi!');
+        }
+      } catch (err) {
+        console.error('Kayıt hatası:', err);
+        setAuthAlert('Bağlantı hatası oluştu. Lütfen tekrar deneyin.');
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
     });
 
@@ -1935,7 +1953,7 @@
       e.preventDefault();
       const p1 = document.getElementById('forgot-new-pass').value;
       const p2 = document.getElementById('forgot-new-pass-confirm').value;
-      if (p1.length < 6) return setAuthAlert('Yeni şifreniz en az 6 karakter olmalıdır.');
+      if (p1.length < 8) return setAuthAlert('Yeni şifreniz en az 8 karakter olmalıdır.');
       if (p1 !== p2) return setAuthAlert('Yeni şifreler eşleşmiyor.');
 
       setAuthAlert('Şifreniz güncelleniyor...', 'info');
@@ -6464,6 +6482,7 @@
 
   function renderCurrentView() {
     const content = document.getElementById('app-content');
+    document.getElementById('app-shell')?.classList.toggle('tab-messages', ui.activeTab === 'messages');
     if (ui.activeTab === 'admin') content.innerHTML = renderAdminDashboard();
     else if (ui.activeTab === 'dashboard') content.innerHTML = renderDashboard();
     else if (ui.activeTab === 'feed') content.innerHTML = renderFeed();

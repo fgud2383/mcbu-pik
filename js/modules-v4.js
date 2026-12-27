@@ -671,9 +671,19 @@
         const perm = await Notification.requestPermission();
         if (perm !== 'granted') return ctx.showToast('Bildirim izni verilmedi.');
         const reg = await navigator.serviceWorker.ready;
-        const sub = await reg.pushManager.subscribe({
+        if (!reg.pushManager) {
+          return ctx.showToast('Bu cihazda Web Push için uygulamayı önce Ana Ekrana Ekle (PWA) ile kurmalısınız.');
+        }
+        const appServerKey = urlBase64ToUint8Array(vapidKey);
+        let sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          try {
+            await sub.unsubscribe();
+          } catch (_) {}
+        }
+        sub = await reg.pushManager.subscribe({
           userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(vapidKey)
+          applicationServerKey: appServerKey
         });
         const j = sub.toJSON();
         const { error } = await ctx.sb.from('push_subscriptions').upsert({
