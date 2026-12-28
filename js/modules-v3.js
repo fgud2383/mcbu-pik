@@ -1283,6 +1283,7 @@
         reason: reason.trim()
       });
       if (error) return ctx.showToast('Talep gönderilemedi: ' + error.message);
+      ctx.sendLeadershipPush?.('🗑️ KVKK Hesap Silme Talebi', `${ctx.currentUser().name} hesap silme / anonimleştirme talebi gönderdi.`);
       ctx.showToast('KVKK hesap silme talebiniz Üst Yönetime iletildi.');
     });
   }
