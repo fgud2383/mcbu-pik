@@ -68,7 +68,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=53" />
+  <link rel="stylesheet" href="./css/styles.css?v=54" />
   <style>
     /* İlk milisaniyede CSS yüklenmeden önce ekran yanıp sönmesini engelle */
     body { background: #000000; }
@@ -117,6 +117,7 @@
        HERKESE AÇIK TANITIM SAYFASI (LANDING PAGE)
        ========================================================= -->
   <div id="landing-screen" class="landing-screen hidden">
+    <div id="st-progress-bar" class="st-progress-bar" aria-hidden="true"></div>
     <header class="landing-nav">
       <div class="landing-container landing-nav-inner">
         <a href="#landing-top" class="landing-brand">
@@ -150,7 +151,7 @@
     <main id="landing-top">
       <section class="landing-hero">
         <div class="landing-container landing-hero-grid">
-          <div class="landing-hero-text">
+          <div class="landing-hero-text" data-st-parallax="-0.25">
             <div class="landing-pill" data-i18n="landing_pill">Manisa Celal Bayar Üniversitesi • Kuruluş 2021</div>
             <h1 data-i18n="landing_hero_title" data-i18n-html>Fikirden Prototipe,<br /><span>Birlikte Üretiyoruz.</span></h1>
             <p data-i18n="landing_hero_desc" data-i18n-html>
@@ -168,7 +169,7 @@
             </div>
           </div>
 
-          <div class="landing-hero-card">
+          <div class="landing-hero-card" data-st-parallax="0.35">
             <div class="landing-preview-badge">MOBİL & WEB PORTAL</div>
             <h3>Tek Uygulamayla Tüm Kulüp Yönetimi</h3>
             <p>Web tarayıcısından veya telefonuna tek dokunuşla kurarak anında eriş:</p>
@@ -211,6 +212,17 @@
       </section>
 
       <section id="takimlar" class="landing-section landing-section-alt">
+        <svg class="st-route-svg" viewBox="0 0 1120 1200" preserveAspectRatio="none" fill="none" aria-hidden="true">
+          <path id="st-route-path" d="M 80 40 C 420 140, 1020 220, 960 440 C 900 660, 140 680, 180 900 C 220 1080, 740 1120, 1040 1170" stroke="url(#stRouteGrad)" stroke-width="2.5" stroke-linecap="round" />
+          <circle id="st-route-dot" cx="80" cy="40" r="6" fill="#60a5fa" style="opacity:0" />
+          <defs>
+            <linearGradient id="stRouteGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2563eb" stop-opacity="0.2" />
+              <stop offset="50%" stop-color="#3b82f6" stop-opacity="0.9" />
+              <stop offset="100%" stop-color="#60a5fa" stop-opacity="0.3" />
+            </linearGradient>
+          </defs>
+        </svg>
         <div class="landing-container">
           <div class="landing-sec-head">
             <span class="landing-kicker" data-i18n="landing_teams_kicker">TEKNOLOJİ TAKIMLARIMIZ</span>
@@ -810,12 +822,13 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script defer src="./js/supabase-client.js?v=53"></script>
-  <script defer src="./js/data.js?v=53"></script>
-  <script defer src="./js/i18n.js?v=53"></script>
-  <script defer src="./js/workshop.js?v=53"></script>
-  <script defer src="./js/modules-v3.js?v=53"></script>
-  <script defer src="./js/modules-v4.js?v=53"></script>
-  <script defer src="./js/app.js?v=53"></script>
+  <script defer src="./js/supabase-client.js?v=54"></script>
+  <script defer src="./js/data.js?v=54"></script>
+  <script defer src="./js/i18n.js?v=54"></script>
+  <script defer src="./js/workshop.js?v=54"></script>
+  <script defer src="./js/modules-v3.js?v=54"></script>
+  <script defer src="./js/modules-v4.js?v=54"></script>
+  <script defer src="./js/scrolltide.js?v=54"></script>
+  <script defer src="./js/app.js?v=54"></script>
 </body>
 </html>
