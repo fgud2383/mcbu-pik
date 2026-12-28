@@ -2269,20 +2269,62 @@
     }
   }
 
+  const CHAT_SEEN_KEY = 'mcbu_pik_chat_seen_at';
+
+  function getUnreadChatCount(user) {
+    if (!user) return 0;
+    const seenAt = localStorage.getItem(CHAT_SEEN_KEY) || '';
+    if (!seenAt) return 0;
+    const myGroupIds = new Set((state.chatGroups || []).filter((g) => (g.memberIds || []).includes(user.id)).map((g) => g.id));
+    return (state.messages || []).filter((m) => {
+      if (!m || m.senderId === user.id || !m.createdAt) return false;
+      if (m.createdAt <= seenAt) return false;
+      if (m.groupId) return myGroupIds.has(m.groupId);
+      if (m.recipientId) return m.recipientId === user.id;
+      return true;
+    }).length;
+  }
+
+  function markChatSeen() {
+    try {
+      const latest = (state.messages || []).reduce((max, m) => (m && m.createdAt > max ? m.createdAt : max), '');
+      localStorage.setItem(CHAT_SEEN_KEY, latest || new Date().toISOString());
+    } catch (_) {}
+  }
+
+  function renderPendingApprovalBanner(user) {
+    const banner = document.getElementById('pending-approval-banner');
+    if (!banner) return;
+    if (!user || user.status !== 'pending') {
+      banner.classList.add('hidden');
+      banner.innerHTML = '';
+      return;
+    }
+    const isEn = window.PikI18n && window.PikI18n.getLang() === 'en';
+    banner.classList.remove('hidden');
+    banner.innerHTML = isEn
+      ? `<div>⏳ <strong>Membership Pending Approval:</strong> Your account is awaiting club leadership approval. You will be notified as soon as it is approved.</div>`
+      : `<div>⏳ <strong>Üyeliğiniz Onay Bekliyor:</strong> Hesabınız kulüp yönetimi tarafından inceleniyor. Onaylandığında bildirim alacaksınız.</div>`;
+  }
+
   function renderShellChrome() {
     const user = currentUser();
     if (!user) return;
+    if (ui.activeTab === 'messages') markChatSeen();
+    else if (!localStorage.getItem(CHAT_SEEN_KEY)) markChatSeen();
     const roleLabelText = formatUserRoleNames(user);
     const openTasksCount = state.tasks.filter((t) => t.status !== 'done').length;
     const pendingMembersCount = state.users.filter((u) => u.status === 'pending').length;
     const pendingRoleReqsCount = state.roleRequests.filter((rq) => rq.status === 'pending').length;
     const pendingPhotosCount = state.messages.filter((m) => m.imageUrl && !m.imageApproved).length;
     const adminPendingTotal = pendingMembersCount + pendingRoleReqsCount + pendingPhotosCount;
+    const unreadChatCount = ui.activeTab === 'messages' ? 0 : getUnreadChatCount(user);
     const navItems = getNavItems();
 
     document.getElementById('sidebar-nav').innerHTML = navItems.map((item) => {
       let badge = '';
       if (item.id === 'tasks' && openTasksCount > 0) badge = `<span class="nav-badge">${openTasksCount}</span>`;
+      else if (item.id === 'messages' && unreadChatCount > 0) badge = `<span class="nav-badge" style="background:var(--danger)">${unreadChatCount > 99 ? '99+' : unreadChatCount}</span>`;
       else if (item.id === 'admin' && adminPendingTotal > 0) badge = `<span class="nav-badge" style="background:var(--warning)">${adminPendingTotal}</span>`;
       else if (item.id === 'members' && hasPerm('manage_members') && pendingMembersCount > 0) badge = `<span class="nav-badge" style="background:var(--warning)">${pendingMembersCount}</span>`;
       return `<button type="button" class="nav-item ${ui.activeTab === item.id ? 'active' : ''}" data-nav="${item.id}">${item.icon}<span>${item.label}</span>${badge}</button>`;
@@ -2322,7 +2364,7 @@
     const bottomNav = document.getElementById('bottom-nav');
     bottomNav.classList.toggle('cols-6', mobileNavItems.length === 6);
     bottomNav.innerHTML = mobileNavItems.map((item) => `
-      <button type="button" class="bottom-nav-btn ${ui.activeTab === item.id ? 'active' : ''}" data-nav="${item.id}">${item.icon}<span>${item.label}</span></button>
+      <button type="button" class="bottom-nav-btn ${ui.activeTab === item.id ? 'active' : ''}" data-nav="${item.id}">${item.icon}<span>${item.label}</span>${item.id === 'messages' && unreadChatCount > 0 ? `<span class="bottom-nav-badge">${unreadChatCount > 9 ? '9+' : unreadChatCount}</span>` : ''}</button>
     `).join('');
 
     document.querySelectorAll('[data-nav]').forEach((btn) => {
@@ -2344,6 +2386,7 @@
     document.getElementById('btn-profile-shortcut').innerHTML = renderAvatarInner(user);
     renderEmailVerifyBanner(user);
     renderGradeMissingBanner(user);
+    renderPendingApprovalBanner(user);
     applyTheme();
   }
 
@@ -3709,6 +3752,10 @@
               ${activeGroup && (activeGroup.createdBy === me.id || isSiteAdmin()) ? `<button type="button" class="btn btn-danger btn-sm" data-del-group="${activeGroup.id}">Grubu Sil</button>` : ''}
               <span class="badge badge-green">● Canlı</span>
             </div>
+          </div>
+
+          <div class="chat-search-bar">
+            <input type="search" id="chat-search-input" placeholder="Sohbette ara..." autocomplete="off" />
           </div>
 
           <div class="chat-messages" id="chat-messages-box">
@@ -6003,6 +6050,18 @@
       });
     }
 
+    const chatSearchInp = document.getElementById('chat-search-input');
+    if (chatSearchInp) {
+      chatSearchInp.addEventListener('input', () => {
+        const q = chatSearchInp.value.trim().toLocaleLowerCase('tr-TR');
+        const rows = document.querySelectorAll('#chat-messages-box .chat-bubble-row');
+        rows.forEach((row) => {
+          const txt = (row.textContent || '').toLocaleLowerCase('tr-TR');
+          row.style.display = !q || txt.includes(q) ? '' : 'none';
+        });
+      });
+    }
+
     on('btn-chat-photo', () => {
       const inp = document.getElementById('chat-photo-input');
       if (inp) inp.click();
@@ -6232,11 +6291,12 @@
     content.querySelectorAll('[data-approve-member]').forEach((el) => el.addEventListener('click', async () => {
       const uid = el.getAttribute('data-approve-member');
       await sb.from('profiles').update({ status: 'active' }).eq('id', uid);
+      sendWebPush([uid], '🎉 Üyeliğiniz Onaylandı!', 'MCBÜ PİK üye portalına hoş geldiniz!', './index.html?portal=1');
       await logAudit('Üye Onayı', 'Üyelik başvurusu onaylandı.');
       await syncFromCloud();
       renderShellChrome();
       renderCurrentView();
-      showToast('Üyelik onaylandı.');
+      showToast('Üyelik onaylandı ve bildirim gönderildi.');
     }));
 
     content.querySelectorAll('[data-assign-role]').forEach((el) => el.addEventListener('click', () => {
@@ -6829,6 +6889,13 @@
       }
     });
     window.PikI18n?.applyStaticDom();
+    const syncOfflineBanner = () => {
+      const ob = document.getElementById('offline-banner');
+      if (ob) ob.classList.toggle('hidden', navigator.onLine !== false);
+    };
+    window.addEventListener('online', syncOfflineBanner);
+    window.addEventListener('offline', syncOfflineBanner);
+    syncOfflineBanner();
     window.PikModulesV3?.initSiteFeedbackWidget(getV3Context);
     window.PikModulesV4?.initLandingSponsorForm(getV3Context);
     if (sb) window.PikModulesV4?.hydrateLandingTeamGalleries(sb);
