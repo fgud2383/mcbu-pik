@@ -260,6 +260,8 @@
     'Özel Mesajlar': 'Direct Messages',
     'Kulüp genel sohbetine mesaj yaz...': 'Write a message to general chat...',
     'Mesaj yaz...': 'Write a message...',
+    'Sohbette ara...': 'Search in chat...',
+    '📡 İnternet bağlantısı yok — çevrimdışı önbellek görüntüleniyor.': '📡 No internet connection — viewing offline cache.',
     'Fotoğraf Gönder': 'Send Photo',
     'Emoji Ekle': 'Add Emoji',
 
