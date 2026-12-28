@@ -68,12 +68,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=47" />
+  <link rel="stylesheet" href="./css/styles.css?v=48" />
   <style>
     /* İlk milisaniyede CSS yüklenmeden önce ekran yanıp sönmesini engelle */
-    body { background: #0d0e11; }
+    body { background: #050506; }
     .hidden { display: none !important; }
-    .splash-screen { position: fixed; inset: 0; z-index: 300; background: #0d0e11; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+    .splash-screen { position: fixed; inset: 0; z-index: 300; background: #050506; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
   </style>
 </head>
 <body>
@@ -169,17 +169,38 @@
             </div>
           </div>
 
-          <div class="landing-hero-card">
-            <div class="landing-preview-badge">PORTAL ERİŞİMİ</div>
-            <h3>Tüm Kulüp Operasyonu Tek Ekranda</h3>
-            <p>Tarayıcıdan ya da telefonuna uygulama olarak kurup doğrudan kullan:</p>
-            <ul class="landing-feature-list">
-              <li>Dijital QR üye kartı ve etkinlik yoklaması</li>
-              <li>Etkinlik takvimi, duyurular ve görev takibi</li>
-              <li>Genel sohbet, grup kanalları ve birebir mesajlaşma</li>
-              <li>Atölye rezervasyonu, 3D yazıcı ve envanter kaydı</li>
-            </ul>
-            <button type="button" class="btn btn-primary btn-full" data-goto-portal="login-form">Portala Git →</button>
+          <div class="zajno-stage" aria-label="MCBÜ PİK Ekosistem Diyagramı">
+            <div class="zajno-beam" aria-hidden="true"></div>
+            <div class="zajno-corner zajno-tl"><span>MCBÜ PİK</span><span>PROJE &amp; İNOVASYON</span></div>
+            <div class="zajno-corner zajno-tr"><span>MÜHENDİSLİK EKOSİSTEMİ</span><span>MANİSA • TR</span></div>
+
+            <div class="zajno-orbit-wrap">
+              <svg class="zajno-svg" viewBox="0 0 420 300" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <g class="zajno-rings" stroke="currentColor" stroke-opacity="0.22" stroke-width="1">
+                  <ellipse cx="210" cy="150" rx="158" ry="62" />
+                  <ellipse cx="210" cy="150" rx="158" ry="62" transform="rotate(60 210 150)" />
+                  <ellipse cx="210" cy="150" rx="158" ry="62" transform="rotate(-60 210 150)" />
+                </g>
+                <!-- Isometric Wireframe Cube -->
+                <g class="zajno-cube" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round">
+                  <polygon points="210,104 252,128 210,152 168,128" fill="currentColor" fill-opacity="0.06" />
+                  <polygon points="168,128 210,152 210,198 168,174" fill="currentColor" fill-opacity="0.03" />
+                  <polygon points="252,128 210,152 210,198 252,174" fill="currentColor" fill-opacity="0.09" />
+                  <line x1="210" y1="104" x2="210" y2="152" stroke-opacity="0.25" />
+                </g>
+                <text x="210" y="133" text-anchor="middle" fill="currentColor" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" letter-spacing="2.2">PİK</text>
+              </svg>
+
+              <a href="#takimlar" class="zajno-node zn-1"><span class="zn-dot"></span>Vorion İHA</a>
+              <a href="#takimlar" class="zajno-node zn-2"><span class="zn-dot"></span>A2 Stardust</a>
+              <a href="#takimlar" class="zajno-node zn-3"><span class="zn-dot"></span>UARTEK Rover</a>
+              <a href="#hakkimizda" class="zajno-node zn-4"><span class="zn-dot"></span>MECHATHON</a>
+              <button type="button" class="zajno-node zn-5" data-goto-portal="login-form"><span class="zn-dot"></span>Atölye &amp; 3D</button>
+              <button type="button" class="zajno-node zn-6" data-goto-portal="login-form"><span class="zn-dot"></span>Üye Portalı</button>
+            </div>
+
+            <div class="zajno-corner zajno-bl"><span>EST. 2021</span></div>
+            <div class="zajno-corner zajno-br"><span>FUTURE</span></div>
           </div>
         </div>
       </section>
@@ -799,12 +820,12 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script defer src="./js/supabase-client.js?v=47"></script>
-  <script defer src="./js/data.js?v=47"></script>
-  <script defer src="./js/i18n.js?v=47"></script>
-  <script defer src="./js/workshop.js?v=47"></script>
-  <script defer src="./js/modules-v3.js?v=47"></script>
-  <script defer src="./js/modules-v4.js?v=47"></script>
-  <script defer src="./js/app.js?v=47"></script>
+  <script defer src="./js/supabase-client.js?v=48"></script>
+  <script defer src="./js/data.js?v=48"></script>
+  <script defer src="./js/i18n.js?v=48"></script>
+  <script defer src="./js/workshop.js?v=48"></script>
+  <script defer src="./js/modules-v3.js?v=48"></script>
+  <script defer src="./js/modules-v4.js?v=48"></script>
+  <script defer src="./js/app.js?v=48"></script>
 </body>
 </html>

@@ -4155,6 +4155,265 @@ h1, h2, h3, .section-title, .topbar-title, .stat-value, .landing-hero-text h1, .
   border-color: transparent;
 }
 
+/* ==========================================================================
+   ZAJNO MONOCHROME EDITORIAL SYSTEM (v48)
+   Yüksek kontrastlı saf siyah/beyaz monokrom palet, izometrik yörünge sahnesi,
+   gümüş ışık hüzmesi ve pill CTA butonları
+   ========================================================================== */
+:root {
+  --bg: #fafafa;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #f1f1f3;
+  --bg-input: #ffffff;
+  --text: #0a0a0c;
+  --text-secondary: #3a3a40;
+  --text-muted: #71717a;
+  --border: rgba(10, 10, 12, 0.1);
+  --border-strong: rgba(10, 10, 12, 0.22);
+
+  --brand-primary: #0a0a0c;
+  --brand-primary-hover: #27272a;
+  --brand-soft: rgba(10, 10, 12, 0.06);
+  --purple: #27272a;
+  --purple-soft: rgba(10, 10, 12, 0.06);
+}
+
+[data-theme="dark"] {
+  --bg: #050506;
+  --bg-elevated: #0c0c0f;
+  --bg-subtle: #141418;
+  --bg-input: #0a0a0d;
+  --text: #ffffff;
+  --text-secondary: #c7c7cf;
+  --text-muted: #84848f;
+  --border: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.22);
+
+  --brand-primary: #ffffff;
+  --brand-primary-hover: #e4e4e7;
+  --brand-soft: rgba(255, 255, 255, 0.09);
+  --purple: #d4d4d8;
+  --purple-soft: rgba(255, 255, 255, 0.08);
+}
+
+.splash-screen {
+  background: #050506 !important;
+}
+
+.splash-spinner {
+  border-color: rgba(255, 255, 255, 0.14);
+  border-top-color: #ffffff;
+}
+
+/* Zajno Pill Primary Buttons */
+.btn-primary {
+  background: var(--brand-primary) !important;
+  color: #ffffff !important;
+  border-radius: 9999px !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+}
+
+[data-theme="dark"] .btn-primary {
+  background: #ffffff !important;
+  color: #050506 !important;
+}
+
+[data-theme="dark"] .btn-primary:hover {
+  background: #e4e4e7 !important;
+  color: #050506 !important;
+}
+
+.btn-secondary,
+.btn-outline {
+  border-radius: 9999px !important;
+}
+
+[data-theme="dark"] .auth-tab.active {
+  background: #ffffff !important;
+  color: #050506 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="dark"] .chat-bubble-row.me .chat-bubble {
+  background: #ffffff !important;
+  color: #050506 !important;
+}
+
+[data-theme="dark"] .chat-bubble-row.me .chat-time,
+[data-theme="dark"] .chat-bubble-row.me .chat-time button {
+  color: rgba(5, 5, 6, 0.65) !important;
+}
+
+[data-theme="dark"] .fab {
+  background: #ffffff !important;
+  color: #050506 !important;
+  border-radius: 9999px !important;
+}
+
+.fab {
+  border-radius: 9999px !important;
+}
+
+.landing-hero-text h1 span {
+  color: var(--text-muted) !important;
+}
+
+.landing-pill {
+  border-left-color: var(--text) !important;
+}
+
+.landing-kicker,
+.landing-card-index {
+  color: var(--text-muted) !important;
+}
+
+.hero-banner,
+.admin-hero,
+.auth-hero,
+[data-theme="light"] .auth-hero {
+  background: #0a0a0c !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
+.id-card {
+  background: linear-gradient(145deg, #070709 0%, #141418 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+}
+
+/* ==========================================================================
+   ZAJNO ORBITAL WIREFRAME HERO STAGE
+   ========================================================================== */
+.zajno-stage {
+  position: relative;
+  min-height: 360px;
+  border-radius: 16px;
+  background: #050506;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 46px 18px;
+  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.55);
+}
+
+.zajno-beam {
+  position: absolute;
+  inset: -40%;
+  background:
+    linear-gradient(128deg, transparent 36%, rgba(255, 255, 255, 0.06) 46%, rgba(255, 255, 255, 0.13) 50%, rgba(255, 255, 255, 0.04) 54%, transparent 64%),
+    linear-gradient(135deg, transparent 68%, rgba(255, 255, 255, 0.11) 76%, transparent 82%);
+  pointer-events: none;
+}
+
+.zajno-corner {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.48);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.zajno-tl { top: 16px; left: 18px; }
+.zajno-tr { top: 16px; right: 18px; text-align: right; }
+.zajno-bl { bottom: 14px; left: 18px; }
+.zajno-br { bottom: 14px; right: 18px; text-align: right; }
+
+.zajno-orbit-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  aspect-ratio: 420 / 300;
+  z-index: 2;
+}
+
+.zajno-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.zajno-rings {
+  transform-origin: 210px 150px;
+  animation: zajnoPulse 18s linear infinite;
+}
+
+@keyframes zajnoPulse {
+  0% { opacity: 0.72; }
+  50% { opacity: 1; }
+  100% { opacity: 0.72; }
+}
+
+.zajno-node {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  background: rgba(16, 16, 20, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: rgba(255, 255, 255, 0.92);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+}
+
+.zajno-node:hover {
+  background: #ffffff;
+  color: #050506;
+  border-color: #ffffff;
+  transform: translate(-50%, -50%) scale(1.04);
+}
+
+.zajno-node:hover .zn-dot {
+  border-color: #050506;
+  background: #050506;
+}
+
+.zn-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  flex-shrink: 0;
+}
+
+.zn-1 { top: 12%; left: 50%; }
+.zn-2 { top: 34%; left: 18%; }
+.zn-3 { top: 34%; left: 82%; }
+.zn-4 { top: 68%; left: 18%; }
+.zn-5 { top: 68%; left: 82%; }
+.zn-6 { top: 89%; left: 50%; }
+
+@media (max-width: 520px) {
+  .zajno-stage {
+    min-height: 290px;
+    padding: 40px 10px;
+  }
+  .zajno-node {
+    padding: 5px 9px;
+    font-size: 0.66rem;
+    gap: 5px;
+  }
+  .zn-2, .zn-4 { left: 22%; }
+  .zn-3, .zn-5 { left: 78%; }
+}
+
 
 
 
