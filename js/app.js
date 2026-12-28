@@ -768,6 +768,21 @@
     } catch (_) {}
   }
 
+  // Onay gerektiren durumlarda tüm Üst Yönetime (Admin / Başkan / Başkan Yrd.) anlık telefon bildirimi gönder
+  function sendLeadershipPush(title, body, url) {
+    if (!sb) return;
+    try {
+      sb.functions.invoke('send-web-push', {
+        body: {
+          target: 'leadership',
+          title: String(title || 'MCBÜ PİK — Onay Bekliyor').slice(0, 100),
+          body: String(body || '').slice(0, 240),
+          url: url || './index.html?portal=1'
+        }
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
   async function toggleBrowserNotifications() {
     if (!('Notification' in window)) {
       return showToast('Bu tarayıcı anlık bildirimleri desteklemiyor. iOS’ta önce Ana Ekrana Ekle yapın.');
@@ -984,6 +999,7 @@
       syncFromCloud,
       syncSlice,
       sendWebPush,
+      sendLeadershipPush,
       renderCurrentView,
       t: (k, fb) => (i18n ? i18n.t(k, fb) : (fb || k))
     };
@@ -1275,6 +1291,7 @@
       if (isSiteAdmin()) {
         showToast('Fotoğraf paylaşıldı! 📸');
       } else {
+        sendLeadershipPush('📸 Fotoğraf Onayı Bekliyor', `${u.name} sohbette onay bekleyen bir fotoğraf paylaştı.`);
         showToast('Fotoğrafınız gönderildi — Admin/Başkan onayından sonra herkese görünecek.');
       }
     } catch (err) {
@@ -1950,6 +1967,7 @@
         strengthFill.style.width = '0%';
 
         if (data.session && data.user) {
+          sendLeadershipPush('🆕 Yeni Üye Kaydı / Onay Bekliyor', `${name} (${studentNo} • ${department}) kulübe kayıt oldu.`);
           await handleSignedIn(data.user);
           showToast('Hesabınız oluşturuldu ve giriş yapıldı!');
         } else {
@@ -3354,6 +3372,7 @@
         return showToast('Başvuru kaydedilemedi: ' + (error.message || 'Veritabanı göçü henüz uygulanmamış olabilir.'));
       }
       await logAudit('Takım Başvurusu', `${me.name} → ${team.name} (${subteam})`);
+      sendLeadershipPush('🚀 Yeni Takım Başvurusu', `${me.name} → ${team.name} (${subteam}) takımına başvurdu.`);
       await syncFromCloud();
       closeModal();
       renderCurrentView();
@@ -5852,7 +5871,9 @@
       const roleId = fd.get('roleId').toString();
       const note = fd.get('note').toString().trim();
       await sb.from('role_requests').insert({ user_id: u.id, role_id: roleId, note, status: 'pending' });
-      await logAudit('Rol İsteği', `${u.name} → "${getRoleById(roleId).name}" rolünü talep etti.`);
+      const reqRoleName = getRoleById(roleId).name;
+      await logAudit('Rol İsteği', `${u.name} → "${reqRoleName}" rolünü talep etti.`);
+      sendLeadershipPush('🛡️ Yeni Rol Talebi', `${u.name} "${reqRoleName}" rolü için onay bekliyor.`);
       await syncFromCloud();
       closeModal();
       renderShellChrome();

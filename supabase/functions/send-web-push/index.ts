@@ -49,10 +49,12 @@ Deno.serve(async (req) => {
     }
 
     const callerId = userData.user.id;
-    const { user_ids, title, body, url } = await req.json();
+    const { user_ids, target, title, body, url } = await req.json();
 
-    // Toplu bildirim (user_ids verilmemişse) yalnızca kulüp yetkilisi/yönetimi gönderebilir
-    const isBroadcast = !Array.isArray(user_ids) || user_ids.length === 0;
+    const isLeadershipTarget = target === 'leadership';
+    const isBroadcast = !isLeadershipTarget && (!Array.isArray(user_ids) || user_ids.length === 0);
+
+    // Toplu bildirim (herkese) yalnızca kulüp yetkilisi/yönetimi gönderebilir
     if (isBroadcast) {
       const { data: isStaff } = await adminClient.rpc('is_club_staff', { p_uid: callerId });
       if (!isStaff) {
@@ -66,8 +68,40 @@ Deno.serve(async (req) => {
     webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
 
     let query = adminClient.from('push_subscriptions').select('*');
-    if (!isBroadcast) {
-      query = query.in('user_id', user_ids.filter((id: string) => id && id !== callerId));
+    if (isLeadershipTarget) {
+      const { data: fullRoles } = await adminClient
+        .from('roles')
+        .select('id')
+        .eq('full_access', true);
+      const leaderRoleIds = Array.from(
+        new Set([
+          'role-admin',
+          'role-baskan',
+          'role-baskan-yardimcisi',
+          ...(fullRoles || []).map((r: any) => r.id),
+        ])
+      );
+      const { data: leaders } = await adminClient
+        .from('profiles')
+        .select('id')
+        .overlaps('role_ids', leaderRoleIds);
+      const leaderIds = (leaders || [])
+        .map((p: any) => p.id)
+        .filter((id: string) => id && id !== callerId);
+      if (!leaderIds.length) {
+        return new Response(JSON.stringify({ ok: true, sent: 0, cleaned: 0 }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      query = query.in('user_id', leaderIds);
+    } else if (!isBroadcast) {
+      const targetIds = user_ids.filter((id: string) => id && id !== callerId);
+      if (!targetIds.length) {
+        return new Response(JSON.stringify({ ok: true, sent: 0, cleaned: 0 }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      query = query.in('user_id', targetIds);
     } else {
       query = query.neq('user_id', callerId);
     }
@@ -87,10 +121,12 @@ Deno.serve(async (req) => {
     await Promise.all(
       (subs || []).map(async (s) => {
         try {
+          const authSecret = s.auth_key || s.auth || '';
+          if (!s.p256dh || !authSecret) return;
           await webpush.sendNotification(
             {
               endpoint: s.endpoint,
-              keys: { p256dh: s.p256dh, auth: s.auth },
+              keys: { p256dh: s.p256dh, auth: authSecret },
             },
             payload
           );
