@@ -4274,18 +4274,70 @@
       </div>`;
   }
 
+  function groupRolesByCategory(roles) {
+    const groups = [
+      { id: 'leadership', title: '👑 Üst Yönetim (Tam Yetki)', items: [] },
+      { id: 'departments', title: '🏛️ Yönetim & Departmanlar', items: [] },
+      { id: 'teams', title: '🚀 Teknoloji Takımları', items: [] },
+      { id: 'membership', title: '🎓 Üyelik & Atölye', items: [] }
+    ];
+    const orderWeight = {
+      'role-admin': 1,
+      'role-baskan': 2,
+      'role-baskan-yardimcisi': 3,
+      'role-genel-sekreter': 10,
+      'role-coord': 11,
+      'role-proje-strateji': 12,
+      'role-organizasyon': 13,
+      'role-sponsorluk': 14,
+      'role-sosyal-medya': 15,
+      'role-vorion-kaptan': 20,
+      'role-a2-stardust-kaptan': 21,
+      'role-uartek-kaptan': 22,
+      'role-takim-kaptani': 23,
+      'role-takim-yardimcisi': 24,
+      'role-takim-uyesi': 25,
+      'role-atolye': 30,
+      'role-member': 31
+    };
+    const sorted = [...(roles || [])].sort((a, b) => {
+      const wa = orderWeight[a.id] ?? 50;
+      const wb = orderWeight[b.id] ?? 50;
+      if (wa !== wb) return wa - wb;
+      return (a.name || '').localeCompare(b.name || '', 'tr');
+    });
+
+    sorted.forEach((r) => {
+      const nameLower = (r.name || '').toLocaleLowerCase('tr-TR');
+      if (r.fullAccess || r.id === 'role-admin' || r.id === 'role-baskan' || r.id === 'role-baskan-yardimcisi') {
+        groups[0].items.push(r);
+      } else if (r.id === 'role-member' || r.id === 'role-atolye' || nameLower === 'üye' || nameLower.includes('atölye')) {
+        groups[3].items.push(r);
+      } else if (
+        /kaptan|takım|takim|lider|vorion|stardust|uartek|mekanik|aviyonik|otonom|bilim/i.test(nameLower) ||
+        r.id.includes('kaptan') || r.id.includes('takim')
+      ) {
+        groups[2].items.push(r);
+      } else {
+        groups[1].items.push(r);
+      }
+    });
+    return groups.filter((g) => g.items.length > 0);
+  }
+
   function renderRolesSection() {
     if (!isSiteAdmin()) {
       return `<div class="empty-state">Bu alana yalnızca Admin, Başkan ve Başkan Yardımcısı erişebilir.</div>`;
     }
     const permMap = Object.fromEntries(window.PikData.PERMISSION_DEFS.map((p) => [p.id, p.label]));
     const quickPresets = ['Takım Kaptanı', 'Mekanik Lideri', 'Aviyonik Lideri', 'Otonom Yazılım Lideri', 'Bilim Lideri', 'Sponsorluk Sorumlusu'];
+    const grouped = groupRolesByCategory(state.roles);
     return `
-      <div class="card" style="margin-bottom:14px">
+      <div class="card" style="margin-bottom:16px">
         <div class="section-header" style="margin-bottom:10px">
           <div>
-            <h3 class="section-title">🛡️ Yeni Rol Oluşturma & Yetki Yönetimi</h3>
-            <p style="font-size:0.78rem;color:var(--text-muted)">Bu ekran yalnızca <strong>Admin, Başkan ve Başkan Yardımcısı</strong> tarafından görüntülenebilir. Takımlar ve birimler için yeni roller oluşturabilirsiniz.</p>
+            <h3 class="section-title">🛡️ Rol & Yetki Yönetimi</h3>
+            <p style="font-size:0.78rem;color:var(--text-muted)">Toplam <strong>${state.roles.length}</strong> rol, <strong>${grouped.length}</strong> kategori altında düzenlendi. Yalnızca Admin, Başkan ve Başkan Yardımcısı düzenleyebilir.</p>
           </div>
           <button type="button" class="btn btn-primary btn-sm" id="btn-create-role-inline">+ Yeni Rol Oluştur</button>
         </div>
@@ -4294,25 +4346,37 @@
           ${quickPresets.map((preset) => `<button type="button" class="chip" data-quick-role-preset="${escapeHtml(preset)}">+ ${escapeHtml(preset)}</button>`).join('')}
         </div>
       </div>
-      <div class="grid-2">
-        ${state.roles.map((r) => {
-          const count = state.users.filter((u) => getUserRoles(u).some((ur) => ur.id === r.id)).length;
-          return `
-            <div class="card">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
-                <span class="badge ${roleBadgeClass(r.color)}" style="font-size:0.8rem;padding:5px 11px">${escapeHtml(r.name)}</span>
-                <span style="font-size:0.78rem;color:var(--text-muted)"><strong>${count}</strong> üye</span>
-              </div>
-              <div style="font-size:0.78rem;color:var(--text-secondary);margin-bottom:10px">
-                ${r.permissions.length ? r.permissions.map((pid) => `• ${escapeHtml(permMap[pid] || pid)}`).join('<br/>') : 'Standart üye / takım yetkileri'}
-              </div>
-              <div style="display:flex;gap:8px;padding-top:10px;border-top:1px solid var(--border)">
-                <button type="button" class="btn btn-secondary btn-sm" data-edit-role="${r.id}">Düzenle</button>
-                ${!r.system ? `<button type="button" class="btn btn-danger btn-sm" data-del-role="${r.id}">Sil</button>` : `<span style="font-size:0.74rem;color:var(--text-muted);align-self:center">Sistem Rolü</span>`}
-              </div>
-            </div>`;
-        }).join('')}
-      </div>`;
+      ${grouped.map((g) => `
+        <div style="margin-bottom:18px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px">
+            <h4 style="font-size:0.86rem;font-weight:800;color:var(--text)">${g.title}</h4>
+            <span class="badge badge-gray">${g.items.length} rol</span>
+          </div>
+          <div class="grid-2">
+            ${g.items.map((r) => {
+              const count = state.users.filter((u) => getUserRoles(u).some((ur) => ur.id === r.id)).length;
+              return `
+                <div class="card" style="padding:13px 14px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+                    <span class="badge ${roleBadgeClass(r.color)}" style="font-size:0.79rem;padding:4px 10px">${escapeHtml(r.name)}</span>
+                    <span style="font-size:0.76rem;color:var(--text-muted)"><strong>${count}</strong> üye</span>
+                  </div>
+                  <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;min-height:22px">
+                    ${r.fullAccess
+                      ? `<span class="badge badge-blue" style="font-size:0.68rem">Tüm Sistem Yetkileri</span>`
+                      : r.permissions.length
+                        ? r.permissions.map((pid) => `<span class="badge badge-gray" style="font-size:0.68rem">${escapeHtml(permMap[pid] || pid)}</span>`).join('')
+                        : `<span style="font-size:0.75rem;color:var(--text-muted)">Standart üye / atölye erişimi</span>`}
+                  </div>
+                  <div style="display:flex;gap:8px;padding-top:9px;border-top:1px solid var(--border)">
+                    <button type="button" class="btn btn-secondary btn-sm" data-edit-role="${r.id}">Düzenle</button>
+                    ${!r.system ? `<button type="button" class="btn btn-danger btn-sm" data-del-role="${r.id}">Sil</button>` : `<span style="font-size:0.72rem;color:var(--text-muted);align-self:center">Sistem Rolü</span>`}
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>
+      `).join('')}`;
   }
 
   function renderProfile() {
@@ -5721,9 +5785,12 @@
       <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:14px"><strong>${escapeHtml(member.name)}</strong> için birden fazla rol ve teknoloji takımı seçebilirsiniz:</p>
       <form id="modal-assign-role-form">
         <div class="form-group">
-          <label class="form-label">Roller (Çoklu Seçim)</label>
-          <div class="perm-grid">${state.roles.map((r) => `
-            <label class="perm-item"><input type="checkbox" name="roleIds" value="${r.id}" ${currentIds.includes(r.id) ? 'checked' : ''} /><span class="badge ${roleBadgeClass(r.color)}">${escapeHtml(r.name)}</span></label>`).join('')}</div>
+          <label class="form-label">Roller (Kategoriye Göre Çoklu Seçim)</label>
+          ${groupRolesByCategory(state.roles).map((g) => `
+            <div style="margin-top:8px;margin-bottom:4px;font-size:0.74rem;font-weight:700;color:var(--text-muted)">${g.title}</div>
+            <div class="perm-grid">${g.items.map((r) => `
+              <label class="perm-item"><input type="checkbox" name="roleIds" value="${r.id}" ${currentIds.includes(r.id) ? 'checked' : ''} /><span class="badge ${roleBadgeClass(r.color)}">${escapeHtml(r.name)}</span></label>`).join('')}</div>
+          `).join('')}
         </div>
         <div class="form-group">
           <label class="form-label">Teknoloji Takımları (Rozet & Üyelik)</label>
