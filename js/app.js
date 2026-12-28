@@ -1745,17 +1745,17 @@
     document.getElementById('btn-open-kvkk')?.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      openModal('KVKK Aydınlatma Metni — MCBÜ PİK', `
-        <div style="font-size:0.84rem;line-height:1.6;color:var(--text-secondary)">
-          <p style="margin-bottom:10px"><strong>6698 Sayılı Kişisel Verilerin Korunması Kanunu (KVKK)</strong> kapsamında Manisa Celal Bayar Üniversitesi Proje ve İnovasyon Kulübü (MCBÜ PİK) üye portalında paylaştığınız ad-soyad, öğrenci numarası, bölüm, sınıf, e-posta, telefon, etkinlik yoklama ve takım başvuru bilgileriniz;</p>
+      openModal('6698 Sayılı KVKK Aydınlatma Metni ve Açık Rıza Beyanı', `
+        <div style="font-size:0.83rem;line-height:1.6;color:var(--text-secondary)">
+          <p style="margin-bottom:10px"><strong>6698 Sayılı Kişisel Verilerin Korunması Kanunu (KVKK)</strong> kapsamında Manisa Celal Bayar Üniversitesi Proje ve İnovasyon Kulübü (MCBÜ PİK) üye portalında paylaştığınız ad-soyad, öğrenci numarası, bölüm, sınıf, aktif e-posta, telefon, etkinlik/gezi yoklama, atölye giriş-çıkış ve takım başvuru bilgileriniz;</p>
           <ul style="padding-left:18px;margin-bottom:10px">
-            <li>Kulüp üyelik kayıtlarının ve dijital üye kartının oluşturulması,</li>
-            <li>Etkinlik, teknik gezi yoklamaları ve katılım belgelerinin düzenlenmesi,</li>
-            <li>Vorion Robotics, A2 Stardust ve UARTEK Rover Team başvurularının değerlendirilmesi,</li>
+            <li>Kulüp üyelik kayıtlarının, üniversite SKS bildirimlerinin ve dijital üye kartının oluşturulması,</li>
+            <li>Etkinlik, teknik gezi yoklamaları, İSG sorumluluk kayıtları ve katılım belgelerinin düzenlenmesi,</li>
+            <li>Vorion Robotics, A2 Stardust ve UARTEK Rover Team başvurularının ve görev süreçlerinin yürütülmesi,</li>
             <li>Acil durumlarda yetkili kulüp yönetimince iletişim kurulması</li>
           </ul>
-          <p style="margin-bottom:10px">amaçlarıyla sınırlı olarak işlenmektedir. Kişisel iletişim bilgileriniz standart üyelere maskelenerek gösterilir; yalnızca yetkili kulüp yönetimi (Admin, Başkan, Başkan Yardımcısı) tarafından erişilebilir.</p>
-          <p style="margin-bottom:14px">Verilerinizin güncellenmesi veya silinmesi talepleriniz için <a href="mailto:mcbuprojeveinovasyon@gmail.com" class="link-btn">mcbuprojeveinovasyon@gmail.com</a> adresinden kulüp yönetimine ulaşabilirsiniz.</p>
+          <p style="margin-bottom:10px">amaçlarıyla sınırlı olarak işlenmekte ve güvenli veritabanı politikaları (RLS) altında saklanmaktadır. İletişim bilgileriniz standart üyelere maskelenir; yalnızca yetkili kulüp yönetimi tarafından görüntülenebilir.</p>
+          <p style="margin-bottom:14px">KVKK'nın 11. maddesi uyarınca verilerinize erişme, düzeltme, dışa aktarma (JSON) ve silme/anonimleştirme haklarınızı Profil → KVKK Self-Servis alanından veya <a href="mailto:mcbuprojeveinovasyon@gmail.com" class="link-btn">mcbuprojeveinovasyon@gmail.com</a> adresinden kullanabilirsiniz.</p>
           <button type="button" id="btn-accept-kvkk-modal" class="btn btn-primary btn-full">✓ Okudum ve Onaylıyorum</button>
         </div>
       `);
@@ -1763,7 +1763,48 @@
         const cb = document.getElementById('reg-kvkk-accept');
         if (cb) cb.checked = true;
         closeModal();
-        showToast('KVKK Aydınlatma Metni onaylandı.');
+        showToast('KVKK Aydınlatma Metni ve Açık Rıza Beyanı onaylandı.');
+      });
+    });
+
+    document.getElementById('btn-open-terms')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openModal('Kullanım Koşulları, Gizlilik Politikası ve Kulüp Kuralları', `
+        <div style="font-size:0.83rem;line-height:1.6;color:var(--text-secondary)">
+          <ul style="padding-left:18px;margin-bottom:12px">
+            <li><strong>Doğru Bilgi Beyanı:</strong> Kayıt sırasında girilen öğrenci numarası, ad-soyad, bölüm ve aktif e-posta bilgilerinin doğruluğundan üye sorumludur.</li>
+            <li><strong>Hesap Güvenliği:</strong> Şifre güvenliği ve hesabın yalnızca üyenin kendisi tarafından kullanılması üyenin sorumluluğundadır.</li>
+            <li><strong>Topluluk ve İletişim Kuralları:</strong> Kulüp içi sohbet, paylaşım ve yorum alanlarında hakaret, spam, izinsiz kişisel veri paylaşımı ve üniversite öğrenci disiplin yönetmeliğine aykırı davranışlar yasaktır.</li>
+            <li><strong>Atölye, Cihaz ve Teknik Gezi Kuralları:</strong> Atölye kullanımında İSG kontrol listesine, 3D yazıcı/ekipman zimmet kurallarına ve teknik gezi taahhütnamelerine uymak zorunludur.</li>
+            <li><strong>Gizlilik:</strong> Portal üzerinde tutulan veriler üçüncü taraflara ticari amaçla satılmaz veya devredilmez.</li>
+          </ul>
+          <button type="button" id="btn-accept-terms-modal" class="btn btn-primary btn-full">✓ Okudum ve Kabul Ediyorum</button>
+        </div>
+      `);
+      document.getElementById('btn-accept-terms-modal')?.addEventListener('click', () => {
+        const cb = document.getElementById('reg-terms-accept');
+        if (cb) cb.checked = true;
+        closeModal();
+        showToast('Kullanım Koşulları ve Gizlilik Politikası onaylandı.');
+      });
+    });
+
+    document.getElementById('btn-open-comms')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openModal('Elektronik İletişim ve Etkinlik Medya İzni', `
+        <div style="font-size:0.83rem;line-height:1.6;color:var(--text-secondary)">
+          <p style="margin-bottom:10px"><strong>1. Elektronik Bilgilendirme (6563 Sayılı Kanun):</strong> Aktif olarak kullandığınız e-posta adresi ve isteğe bağlı mobil bildirimler (Web Push) üzerinden kulüp etkinlikleri, atölye rezervasyonları, şifre sıfırlama, katılım belgeleri ve duyurular hakkında bilgilendirme yapılmasını kabul edersiniz.</p>
+          <p style="margin-bottom:14px"><strong>2. Etkinlik Medya ve Fotoğraf İzni:</strong> MCBÜ PİK tarafından düzenlenen etkinlik, atölye, teknik gezi ve yarışmalarda çekilen fotoğraf ve videoların kulübün resmi web sitesi, sosyal medya hesapları ve üniversite tanıtım materyallerinde kullanılmasına onay verirsiniz. Bu izni dilediğiniz zaman kulüp yönetimine başvurarak geri çekebilirsiniz.</p>
+          <button type="button" id="btn-accept-comms-modal" class="btn btn-primary btn-full">✓ Okudum ve Onaylıyorum</button>
+        </div>
+      `);
+      document.getElementById('btn-accept-comms-modal')?.addEventListener('click', () => {
+        const cb = document.getElementById('reg-comms-accept');
+        if (cb) cb.checked = true;
+        closeModal();
+        showToast('Elektronik İletişim ve Medya İzni onaylandı.');
       });
     });
 
@@ -1843,13 +1884,17 @@
       const confirmPass = document.getElementById('reg-password-confirm').value;
 
       const kvkkAccepted = !!document.getElementById('reg-kvkk-accept')?.checked;
+      const termsAccepted = !!document.getElementById('reg-terms-accept')?.checked;
+      const commsAccepted = !!document.getElementById('reg-comms-accept')?.checked;
 
       if (!/^\d{8,12}$/.test(studentNo)) return setAuthAlert('Öğrenci numarası 8–12 haneli sadece rakamlardan oluşmalıdır.');
       if (!name || !department || !grade) return setAuthAlert('Lütfen ad soyad, bölüm ve sınıf bilgilerini eksiksiz seçin.');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setAuthAlert('Geçerli bir e-posta adresi girin.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setAuthAlert('Lütfen aktif olarak kullandığınız geçerli bir e-posta adresi girin.');
       if (password.length < 8) return setAuthAlert('Şifreniz en az 8 karakter olmalıdır.');
       if (password !== confirmPass) return setAuthAlert('Şifreler birbiriyle eşleşmiyor.');
-      if (!kvkkAccepted) return setAuthAlert('Devam etmek için KVKK Aydınlatma Metni onay kutusunu işaretlemelisiniz.');
+      if (!kvkkAccepted || !termsAccepted || !commsAccepted) {
+        return setAuthAlert('Devam etmek için KVKK, Kullanım Koşulları/Gizlilik ve Elektronik İletişim onay kutularının tamamını işaretlemelisiniz.');
+      }
 
       const submitBtn = e.target.querySelector('button[type="submit"]');
       if (submitBtn) submitBtn.disabled = true;
@@ -1872,7 +1917,18 @@
           password,
           options: {
             emailRedirectTo: REDIRECT_URL,
-            data: { student_no: studentNo, name, department, grade, team, kvkk_accepted: true, kvkk_accepted_at: kvkkAcceptedAt }
+            data: {
+              student_no: studentNo,
+              name,
+              department,
+              grade,
+              team,
+              kvkk_accepted: true,
+              terms_accepted: true,
+              comms_accepted: true,
+              legal_consent_version: '2026-v1',
+              kvkk_accepted_at: kvkkAcceptedAt
+            }
           }
         });
 
