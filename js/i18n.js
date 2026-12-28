@@ -364,84 +364,21 @@
     'Mesaj / Teklif Detayı *': 'Message / Proposal Details *'
   };
 
-  let currentLang = localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'tr';
+  const currentLang = 'tr';
+  try { localStorage.removeItem(LANG_KEY); } catch (_) {}
 
   function getLang() {
-    return currentLang;
+    return 'tr';
   }
 
   function t(key, fallback) {
-    return (DICT[currentLang] && DICT[currentLang][key]) || (DICT.tr && DICT.tr[key]) || fallback || key;
+    return (DICT.tr && DICT.tr[key]) || fallback || key;
   }
 
-  function translateTextValue(rawText) {
-    if (!rawText) return null;
-    const trimmed = rawText.trim();
-    if (!trimmed) return null;
-    const mapped = PHRASE_MAP[trimmed];
-    if (!mapped) return null;
-    const lead = rawText.match(/^\s*/)[0];
-    const trail = rawText.match(/\s*$/)[0];
-    return lead + mapped + trail;
-  }
-
-  function translateSubtree(root) {
-    if (!root) return;
-    const isEn = currentLang === 'en';
-    const skipTags = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE']);
-
-    // 1. Metin düğümleri (veri kayıpsız TR <-> EN)
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
-    let node;
-    while ((node = walker.nextNode())) {
-      const parent = node.parentElement;
-      if (!parent || skipTags.has(parent.tagName)) continue;
-      if (parent.hasAttribute('data-i18n') || parent.hasAttribute('data-lang-toggle')) continue;
-
-      if (isEn) {
-        const src = node.__pikTr !== undefined ? node.__pikTr : node.nodeValue;
-        const translated = translateTextValue(src);
-        if (translated && translated !== node.nodeValue) {
-          if (node.__pikTr === undefined) node.__pikTr = src;
-          node.nodeValue = translated;
-        }
-      } else if (node.__pikTr !== undefined) {
-        node.nodeValue = node.__pikTr;
-      }
-    }
-
-    // 2. placeholder ve title öznitelikleri
-    root.querySelectorAll('input[placeholder], textarea[placeholder], [title]').forEach((el) => {
-      if (el.hasAttribute('data-lang-toggle')) return;
-      if (el.hasAttribute('placeholder')) {
-        if (isEn) {
-          const orig = el.dataset.pikTrPh !== undefined ? el.dataset.pikTrPh : el.getAttribute('placeholder');
-          const mapped = PHRASE_MAP[(orig || '').trim()];
-          if (mapped) {
-            if (el.dataset.pikTrPh === undefined) el.dataset.pikTrPh = orig;
-            el.setAttribute('placeholder', mapped);
-          }
-        } else if (el.dataset.pikTrPh !== undefined) {
-          el.setAttribute('placeholder', el.dataset.pikTrPh);
-        }
-      }
-      if (el.hasAttribute('title')) {
-        if (isEn) {
-          const orig = el.dataset.pikTrTitle !== undefined ? el.dataset.pikTrTitle : el.getAttribute('title');
-          const mapped = PHRASE_MAP[(orig || '').trim()];
-          if (mapped) {
-            if (el.dataset.pikTrTitle === undefined) el.dataset.pikTrTitle = orig;
-            el.setAttribute('title', mapped);
-          }
-        } else if (el.dataset.pikTrTitle !== undefined) {
-          el.setAttribute('title', el.dataset.pikTrTitle);
-        }
-      }
-    });
-  }
+  function translateSubtree() {}
 
   function applyStaticDom() {
-    document.documentElement.lang = currentLang;
+    document.documentElement.lang = 'tr';
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       const key = el.getAttribute('data-i18n');
       const val = t(key, '');
@@ -449,31 +386,14 @@
       if (el.hasAttribute('data-i18n-html')) el.innerHTML = val;
       else el.textContent = val;
     });
-    document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
-      const key = el.getAttribute('data-i18n-placeholder');
-      const val = t(key, '');
-      if (val) el.setAttribute('placeholder', val);
-    });
-    document.querySelectorAll('[data-lang-toggle]').forEach((btn) => {
-      btn.textContent = currentLang === 'tr' ? '🌐 EN' : '🌐 TR';
-      btn.title = currentLang === 'tr' ? 'Switch to English' : 'Türkçeye Geç';
-    });
-    // Statik ekranları ve açık modalları da seçili dile senkronize et
-    ['landing-screen', 'auth-screen', 'site-feedback-wrap', 'modal-root'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) translateSubtree(el);
-    });
   }
 
-  function setLang(lang) {
-    currentLang = lang === 'en' ? 'en' : 'tr';
-    try { localStorage.setItem(LANG_KEY, currentLang); } catch (_) {}
+  function setLang() {
     applyStaticDom();
-    global.dispatchEvent(new CustomEvent('pik:langchange', { detail: { lang: currentLang } }));
   }
 
   function toggleLang() {
-    setLang(currentLang === 'tr' ? 'en' : 'tr');
+    applyStaticDom();
   }
 
   // ========================================================================
