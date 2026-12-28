@@ -67,13 +67,13 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://nguesxkhvtvdthjplnua.supabase.co https://*.supabase.co; connect-src 'self' https://nguesxkhvtvdthjplnua.supabase.co wss://nguesxkhvtvdthjplnua.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=48" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css?v=49" />
   <style>
     /* İlk milisaniyede CSS yüklenmeden önce ekran yanıp sönmesini engelle */
-    body { background: #050506; }
+    body { background: #000000; }
     .hidden { display: none !important; }
-    .splash-screen { position: fixed; inset: 0; z-index: 300; background: #050506; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+    .splash-screen { position: fixed; inset: 0; z-index: 300; background: #000000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
   </style>
 </head>
 <body>
@@ -169,38 +169,17 @@
             </div>
           </div>
 
-          <div class="zajno-stage" aria-label="MCBÜ PİK Ekosistem Diyagramı">
-            <div class="zajno-beam" aria-hidden="true"></div>
-            <div class="zajno-corner zajno-tl"><span>MCBÜ PİK</span><span>PROJE &amp; İNOVASYON</span></div>
-            <div class="zajno-corner zajno-tr"><span>MÜHENDİSLİK EKOSİSTEMİ</span><span>MANİSA • TR</span></div>
-
-            <div class="zajno-orbit-wrap">
-              <svg class="zajno-svg" viewBox="0 0 420 300" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <g class="zajno-rings" stroke="currentColor" stroke-opacity="0.22" stroke-width="1">
-                  <ellipse cx="210" cy="150" rx="158" ry="62" />
-                  <ellipse cx="210" cy="150" rx="158" ry="62" transform="rotate(60 210 150)" />
-                  <ellipse cx="210" cy="150" rx="158" ry="62" transform="rotate(-60 210 150)" />
-                </g>
-                <!-- Isometric Wireframe Cube -->
-                <g class="zajno-cube" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round">
-                  <polygon points="210,104 252,128 210,152 168,128" fill="currentColor" fill-opacity="0.06" />
-                  <polygon points="168,128 210,152 210,198 168,174" fill="currentColor" fill-opacity="0.03" />
-                  <polygon points="252,128 210,152 210,198 252,174" fill="currentColor" fill-opacity="0.09" />
-                  <line x1="210" y1="104" x2="210" y2="152" stroke-opacity="0.25" />
-                </g>
-                <text x="210" y="133" text-anchor="middle" fill="currentColor" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" letter-spacing="2.2">PİK</text>
-              </svg>
-
-              <a href="#takimlar" class="zajno-node zn-1"><span class="zn-dot"></span>Vorion İHA</a>
-              <a href="#takimlar" class="zajno-node zn-2"><span class="zn-dot"></span>A2 Stardust</a>
-              <a href="#takimlar" class="zajno-node zn-3"><span class="zn-dot"></span>UARTEK Rover</a>
-              <a href="#hakkimizda" class="zajno-node zn-4"><span class="zn-dot"></span>MECHATHON</a>
-              <button type="button" class="zajno-node zn-5" data-goto-portal="login-form"><span class="zn-dot"></span>Atölye &amp; 3D</button>
-              <button type="button" class="zajno-node zn-6" data-goto-portal="login-form"><span class="zn-dot"></span>Üye Portalı</button>
-            </div>
-
-            <div class="zajno-corner zajno-bl"><span>EST. 2021</span></div>
-            <div class="zajno-corner zajno-br"><span>FUTURE</span></div>
+          <div class="landing-hero-card">
+            <div class="landing-preview-badge">MOBİL & WEB PORTAL</div>
+            <h3>Tek Uygulamayla Tüm Kulüp Yönetimi</h3>
+            <p>Web tarayıcısından veya telefonuna tek dokunuşla kurarak anında eriş:</p>
+            <ul class="landing-feature-list">
+              <li>🪪 Dijital QR Üye Kartı ve etkinlik yoklaması</li>
+              <li>📅 Etkinlik takvimi, duyurular ve görev takibi</li>
+              <li>💬 Üyeler arası anlık mesajlaşma ve ekip koordinasyonu</li>
+              <li>📱 Android & iOS ana ekrana kolay kurulum (PWA)</li>
+            </ul>
+            <button type="button" class="btn btn-primary btn-full" data-goto-portal="login-form">Portala Git →</button>
           </div>
         </div>
       </section>
@@ -214,17 +193,17 @@
           </div>
           <div class="landing-cards-3">
             <article class="landing-card">
-              <div class="landing-card-index">01</div>
+              <div class="landing-card-icon">🚀</div>
               <h3>Ar-Ge & Proje Üretimi</h3>
               <p>TÜBİTAK 2209-A/B, ÜNİDES ve ulusal teknoloji yarışmalarına yönelik disiplinlerarası proje takımları kuruyoruz.</p>
             </article>
             <article class="landing-card">
-              <div class="landing-card-index">02</div>
+              <div class="landing-card-icon">⚡</div>
               <h3>MECHATHON & Atölyeler</h3>
               <p>Gerçek endüstriyel problemlere kısıtlı sürede prototip geliştirilen fikir ve mühendislik maratonları düzenliyoruz.</p>
             </article>
             <article class="landing-card">
-              <div class="landing-card-index">03</div>
+              <div class="landing-card-icon">🤝</div>
               <h3>Sanayi & Kariyer Ağı</h3>
               <p>Manisa OSB, Teknokent ve sektör profesyonelleriyle teknik geziler ve kariyer buluşmaları gerçekleştiriyoruz.</p>
             </article>
@@ -399,12 +378,12 @@
           </div>
           <div class="landing-cards-2">
             <article class="landing-card">
-              <div class="landing-card-index">01 / ÜYELİK</div>
+              <div class="landing-card-icon">🎓</div>
               <h3>Üye</h3>
               <p>Etkinliklere, teknik gezilere, atölyelere ve proje takımlarına katılan; dijital üye kartı ve QR yoklama ile tüm kulüp faaliyetlerinden yararlanan MCBÜ öğrencileri.</p>
             </article>
             <article class="landing-card">
-              <div class="landing-card-index">02 / YÖNETİM</div>
+              <div class="landing-card-icon">🛡️</div>
               <h3>Yetkili</h3>
               <p>Etkinlik, gezi, proje ve duyuru süreçlerini koordine eden; QR yoklama, görev dağıtımı ve kulüp operasyonlarını yöneten sorumlu ekip.</p>
             </article>
@@ -820,12 +799,12 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script defer src="./js/supabase-client.js?v=48"></script>
-  <script defer src="./js/data.js?v=48"></script>
-  <script defer src="./js/i18n.js?v=48"></script>
-  <script defer src="./js/workshop.js?v=48"></script>
-  <script defer src="./js/modules-v3.js?v=48"></script>
-  <script defer src="./js/modules-v4.js?v=48"></script>
-  <script defer src="./js/app.js?v=48"></script>
+  <script defer src="./js/supabase-client.js?v=49"></script>
+  <script defer src="./js/data.js?v=49"></script>
+  <script defer src="./js/i18n.js?v=49"></script>
+  <script defer src="./js/workshop.js?v=49"></script>
+  <script defer src="./js/modules-v3.js?v=49"></script>
+  <script defer src="./js/modules-v4.js?v=49"></script>
+  <script defer src="./js/app.js?v=49"></script>
 </body>
 </html>
