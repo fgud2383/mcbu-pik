@@ -169,6 +169,8 @@
     'Şifre Tekrar *': 'Confirm Password *',
     'Tekrar yazın': 'Re-enter password',
     'KVKK Aydınlatma Metni': 'KVKK Privacy Notice',
+    'KVKK Aydınlatma Metni — MCBÜ PİK': 'KVKK Privacy Notice — MCBU PIK',
+    '✓ Okudum ve Onaylıyorum': '✓ I Have Read & Accept',
     'E-posta Doğrulama': 'Email Verification',
     '6 Haneli Doğrulama Kodu *': '6-Digit Verification Code *',
     'Doğrula ve Giriş Yap': 'Verify & Sign In',

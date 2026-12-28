@@ -864,7 +864,8 @@
         team: meta.team || 'Üye',
         role_ids: ['role-member'],
         status: 'active',
-        email_verified: Boolean(authUser.email_confirmed_at)
+        email_verified: Boolean(authUser.email_confirmed_at),
+        kvkk_accepted_at: meta.kvkk_accepted_at || new Date().toISOString()
       });
     } else if (!data.grade && meta.grade) {
       await sb.from('profiles').update({ grade: meta.grade }).eq('id', authUser.id);
@@ -1743,6 +1744,7 @@
 
     document.getElementById('btn-open-kvkk')?.addEventListener('click', (e) => {
       e.preventDefault();
+      e.stopPropagation();
       openModal('KVKK Aydınlatma Metni — MCBÜ PİK', `
         <div style="font-size:0.84rem;line-height:1.6;color:var(--text-secondary)">
           <p style="margin-bottom:10px"><strong>6698 Sayılı Kişisel Verilerin Korunması Kanunu (KVKK)</strong> kapsamında Manisa Celal Bayar Üniversitesi Proje ve İnovasyon Kulübü (MCBÜ PİK) üye portalında paylaştığınız ad-soyad, öğrenci numarası, bölüm, sınıf, e-posta, telefon, etkinlik yoklama ve takım başvuru bilgileriniz;</p>
@@ -1753,9 +1755,16 @@
             <li>Acil durumlarda yetkili kulüp yönetimince iletişim kurulması</li>
           </ul>
           <p style="margin-bottom:10px">amaçlarıyla sınırlı olarak işlenmektedir. Kişisel iletişim bilgileriniz standart üyelere maskelenerek gösterilir; yalnızca yetkili kulüp yönetimi (Admin, Başkan, Başkan Yardımcısı) tarafından erişilebilir.</p>
-          <p>Verilerinizin güncellenmesi veya silinmesi talepleriniz için <a href="mailto:mcbuprojeveinovasyon@gmail.com" class="link-btn">mcbuprojeveinovasyon@gmail.com</a> adresinden kulüp yönetimine ulaşabilirsiniz.</p>
+          <p style="margin-bottom:14px">Verilerinizin güncellenmesi veya silinmesi talepleriniz için <a href="mailto:mcbuprojeveinovasyon@gmail.com" class="link-btn">mcbuprojeveinovasyon@gmail.com</a> adresinden kulüp yönetimine ulaşabilirsiniz.</p>
+          <button type="button" id="btn-accept-kvkk-modal" class="btn btn-primary btn-full">✓ Okudum ve Onaylıyorum</button>
         </div>
       `);
+      document.getElementById('btn-accept-kvkk-modal')?.addEventListener('click', () => {
+        const cb = document.getElementById('reg-kvkk-accept');
+        if (cb) cb.checked = true;
+        closeModal();
+        showToast('KVKK Aydınlatma Metni onaylandı.');
+      });
     });
 
     // Giriş alanı canlı uyarı (ad soyad yazılırsa anında uyar)
@@ -1857,12 +1866,13 @@
           return setAuthAlert('Bu öğrenci numarası ile zaten kayıtlı bir hesap bulunuyor. Giriş Yap sekmesini veya Şifremi Unuttum seçeneğini kullanın.');
         }
 
+        const kvkkAcceptedAt = new Date().toISOString();
         const { data, error } = await sb.auth.signUp({
           email,
           password,
           options: {
             emailRedirectTo: REDIRECT_URL,
-            data: { student_no: studentNo, name, department, grade, team }
+            data: { student_no: studentNo, name, department, grade, team, kvkk_accepted: true, kvkk_accepted_at: kvkkAcceptedAt }
           }
         });
 
